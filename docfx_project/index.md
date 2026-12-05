@@ -16,10 +16,14 @@ Welcome to the Wolfgang.Conflict.Classic documentation. This site contains compr
 
 A modern implementation of the classic NES conflict game
 
-## Installation
+## Running the game
+
+This is a game, not a NuGet package. Clone the repository and run the Blazor WebAssembly app:
 
 ```bash
-dotnet add package Wolfgang.Conflict.Classic
+git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git
+cd Conflict.Classic
+dotnet run --project src/Wolfgang.Conflict.Classic.UI.Blazor
 ```
 
 ## Documentation Sections
