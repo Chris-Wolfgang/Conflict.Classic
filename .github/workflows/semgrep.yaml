@@ -22,7 +22,9 @@ permissions:
 
 concurrency:
   group: semgrep-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a superseded pull_request run is cancelled; a push to main is never cancelled, so
+  # every merge commit keeps its own run and code-scanning analysis.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   semgrep:
