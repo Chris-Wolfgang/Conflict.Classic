@@ -41,14 +41,16 @@ on:
 **Protected files** — everything that shapes what CI checks:
 - `.github/workflows/*.yml` / `*.yaml` — the workflows themselves
 - `.editorconfig` (root and nested), `*.globalconfig`, `*.ruleset`, `*.DotSettings` — analyzer and InspectCode severities
-- `Directory.Build.props`, `Directory.Build.targets`, `BannedSymbols.txt` — build properties and banned-API rules
+- `Directory.Build.props`, `Directory.Build.targets` (root and nested: MSBuild imports them by directory), `BannedSymbols.txt` — build properties and banned-API rules
 - `coverlet.runsettings` — coverage collection (exclusions, instrumentation)
 - `.config/dotnet-tools.json` — the pinned versions of every CI tool (`dotnet tool restore`); a PR must not be able to redirect which tool code CI executes
+- `.github/requirements/*` — the hash-pinned Python dependencies CI installs and then EXECUTES (`pip install --require-hashes -r .github/requirements/zizmor.txt`, and the same for semgrep); the hashes live in the same file, so they are no defence against a PR editing it
 - `.github/license-audit/*.json` — license-audit policy (allow-list, ignored packages, URL mappings, overrides), read by `license-audit.yaml`
-- `.gitleaks.toml` — secrets-scan rules and allowlist
+- `.gitleaks.toml`, `.gitleaksignore` — secrets-scan rules, allowlist and ignored fingerprints (a PR must not add a secret and its fingerprint together)
+- `stryker-config.json` (root and nested) — the mutation-test floor `stryker.yaml` enforces
 - `scripts/changelog.ps1`, `scripts/tfm-parity.ps1`, `scripts/build-pr.ps1`, `scripts/third-party-notices.ps1` — the CI scripts `pr.yaml` and `license-audit.yaml` run from the PR's tree
 
-Wildcards are matched case-insensitively (Windows and ReSharper resolve `foo.dotsettings` and `foo.DotSettings` to the same file). Renames count for both the old and the new name; deletions count.
+Every name is matched case-insensitively (Windows, macOS and ReSharper resolve `directory.build.props` and `Directory.Build.props` to the same file). If the guard cannot list the PR's changed files completely (API failure, empty list, or fewer files than the PR's `changed_files`), it fails rather than passing. Renames count for both the old and the new name; deletions count.
 
 **Why the mixed-PR rule still exists.** Under `pull_request` a mixed PR *is* fully validated — the PR's config applies to the PR's code — so the old "validated against stale config" argument is gone. The rule stays for reviewability: a weakened `.editorconfig` hidden among forty code files is exactly the change that must not slip through, and forcing it into a PR of its own makes it the only thing the reviewer looks at.
 
