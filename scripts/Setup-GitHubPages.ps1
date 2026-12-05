@@ -215,7 +215,12 @@ if ($Repository -eq "{{GITHUB_OWNER}}/{{REPO_NAME}}" -or -not $Repository) {
     # Placeholders not replaced or no repository specified - auto-detect
     Write-Info "Detecting current repository..."
     try {
+        # gh exits non-zero without throwing outside a git repository; treat that, or an empty
+        # answer, as a failure rather than carrying on with a blank name (/repos//... is a 404).
         $repoInfo = gh repo view --json nameWithOwner | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or -not $repoInfo -or -not $repoInfo.nameWithOwner) {
+            throw "gh repo view did not return a repository."
+        }
         $Repository = $repoInfo.nameWithOwner
         Write-Success "Using repository: $Repository"
     } catch {
