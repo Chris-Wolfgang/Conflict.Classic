@@ -22,7 +22,8 @@
           "**/*.{md,yml}"
         ],
         "exclude": [
-          "_site/**"
+          "_site/**",
+          "api/README.md"
         ]
       }
     ],
@@ -33,7 +34,9 @@
           "favicon.svg",
           "favicon.ico",
           "apple-touch-icon.png",
-          "images/**"
+          "images/**",
+          "public/**",
+          "versions.json"
         ]
       }
     ],
