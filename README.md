@@ -11,11 +11,7 @@ A modern implementation of the classic NES conflict game
 
 ## 📦 Installation
 
-```bash
-dotnet add package Wolfgang.Conflict.Classic
-```
-
-**NuGet Package:** Not applicable
+This is a game, not a library: it is not published as a NuGet package. Build and run it from source (see Quick Start).
 
 ---
 
@@ -36,26 +32,30 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 
 ## 🚀 Quick Start
 
-{{QUICK_START_EXAMPLE}}
+The game is a Blazor WebAssembly app (`src/Wolfgang.Conflict.Classic.UI.Blazor`) on top of a game engine library (`src/Wolfgang.Conflict.Classic.Engine`). Both are being built on the `initial-dev` branch and have not reached `main` yet. Once they have:
+
+```bash
+git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git
+cd Conflict.Classic
+dotnet run --project src/Wolfgang.Conflict.Classic.UI.Blazor
+```
 
 ---
 
 ## ✨ Features
 
-{{FEATURES_TABLE}}
-
-**Examples:**
-{{FEATURE_EXAMPLES}}
+- A remake of the NES turn-based strategy game *Conflict*.
+- Game rules in a UI-independent engine library (`Wolfgang.Conflict.Classic.Engine`).
+- Playable in the browser through a Blazor WebAssembly front end.
 
 ---
 
 ## 🎯 Target Frameworks
 
-| Framework | Versions |
-|-----------|----------|
-| .NET Framework | .NET 4.6.2, .NET 4.7.0, .NET 4.7.1, .NET 4.7.2, .NET 4.8, .NET 4.8.1 |
-| .NET Core | .NET Core 3.1 |
-| .NET | .NET 5.0, .NET 6.0, .NET 7.0, .NET 8.0, .NET 9.0, .NET 10.0 |
+| Project | Target frameworks |
+|---------|-------------------|
+| `Wolfgang.Conflict.Classic.Engine` | .NET Standard 2.0, .NET 10.0 |
+| `Wolfgang.Conflict.Classic.UI.Blazor` | .NET 10.0 (Blazor WebAssembly) |
 
 Pull requests run the tests on five legs: Linux x64 (`netcoreapp3.1` and `net5.0`+), Windows x64 (every TFM), macOS ARM64 (`net6.0`+), and two ARM64 gates, `Stage 4: Linux ARM64 Tests` (`ubuntu-24.04-arm`) and `Stage 5: Windows ARM64 Tests` (`windows-11-arm`), both `net6.0` and later. .NET Framework runs on Windows x64 only.
 
@@ -174,11 +174,3 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for:
 - Build and test instructions
 - Pull request guidelines
 - Analyzer configuration details
-
----
-
-
-## 🙏 Acknowledgments
-
-{{ACKNOWLEDGMENTS}}
-

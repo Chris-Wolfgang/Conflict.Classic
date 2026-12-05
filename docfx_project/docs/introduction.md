@@ -4,17 +4,12 @@ Welcome to Wolfgang.Conflict.Classic!
 
 ## Overview
 
-A modern implementation of the classic NES conflict game
-
-<!-- Add your project overview here -->
+A modern implementation of the classic NES conflict game: a remake of the NES turn-based strategy game *Conflict*.
 
 ## Key Features
 
-<!-- List the main features of your project. For example:
-- Feature 1: Description
-- Feature 2: Description
-- Feature 3: Description
--->
+- Game rules in a UI-independent engine library (`Wolfgang.Conflict.Classic.Engine`).
+- Playable in the browser through a Blazor WebAssembly front end (`Wolfgang.Conflict.Classic.UI.Blazor`).
 
 ## Getting Help
 
