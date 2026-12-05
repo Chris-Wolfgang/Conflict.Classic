@@ -64,20 +64,14 @@ This is a **repository template** for creating new .NET repositories. It provide
 ### Standard Directory Structure
 ```
 root/
-├── MySolution.sln              # Solution file (create in root)
+├── Conflict.Classic.slnx       # Solution file (Conflict-Nes.slnx until initial-dev reaches main)
 ├── src/                        # Application projects
-│   ├── MyApp/
-│   │   └── MyApp.csproj
-│   └── MyLib/
-│       └── MyLib.csproj
+│   ├── Wolfgang.Conflict.Classic.Engine/
+│   └── Wolfgang.Conflict.Classic.UI.Blazor/
 ├── tests/                      # Test projects (required)
-│   ├── MyApp.Tests/
-│   │   └── MyApp.Tests.csproj
-│   └── MyLib.Tests/
-│       └── MyLib.Tests.csproj
+│   ├── Wolfgang.Conflict.Classic.Engine.Tests.Unit/
+│   └── Wolfgang.Conflict.Classic.UI.Blazor.Tests.Unit/
 ├── benchmarks/                 # Performance benchmarks (optional)
-│   └── MyApp.Benchmarks/
-│       └── MyApp.Benchmarks.csproj
 ├── examples/                   # Example projects (optional)
 ├── docs/                       # Documentation
 └── .github/                    # GitHub configuration
@@ -86,7 +80,6 @@ root/
 ### Key Configuration Files
 - **`.editorconfig`**: Code style rules (C# file-scoped namespaces, var preferences, analyzer severity)
 - **`.gitignore`**: Comprehensive .NET gitignore (Visual Studio, build artifacts, packages)
-- **`REPO-INSTRUCTIONS.md`**: Template setup instructions (delete after setup)
 - **`CONTRIBUTING.md`**: Contribution guidelines
 - **`CODE_OF_CONDUCT.md`**: Standard Contributor Covenant v2.0
 
@@ -137,7 +130,6 @@ Branch protection rules are configured by running the local PowerShell script `s
 ### Root Directory Files
 - `README.md` - Basic template description (update for your project)
 - `LICENSE` - MIT License
-- `REPO-INSTRUCTIONS.md` - Template setup instructions (delete after setup)
 - `.editorconfig` - Code style configuration
 - `.gitignore` - .NET-specific gitignore
 
@@ -161,7 +153,7 @@ Branch protection rules are configured by running the local PowerShell script `s
 This information has been validated against the template structure and GitHub workflows. **Only search for additional information if these instructions are incomplete or found to be incorrect.**
 
 ### When Working with This Template
-1. **Creating New Projects**: Follow the structure outlined in `REPO-INSTRUCTIONS.md`
+1. **Creating New Projects**: Follow the standard directory structure above (`src/`, `tests/`, `benchmarks/`, `examples/`)
 2. **Adding Dependencies**: Use `dotnet add package` commands
 3. **Code Style**: Follow `.editorconfig` rules (file-scoped namespaces, explicit typing)
 4. **Testing**: Ensure test projects follow `*Test*.csproj` naming convention
