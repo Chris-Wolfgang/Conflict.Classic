@@ -254,6 +254,9 @@ $rulesetConfig = @{
                     @{ context = "Security Scan (DevSkim)" },
                     @{ context = "Security Scan (CodeQL) (csharp)" },
                     @{ context = "Secrets Scan (gitleaks)" },
+                    @{ context = "ReSharper InspectCode" },
+                    @{ context = "Stage 4: Linux ARM64 Tests" },
+                    @{ context = "Stage 5: Windows ARM64 Tests" },
                     @{ context = "Changelog Fragment Check" }
                 )
             }
@@ -345,6 +348,10 @@ try {
         Write-Host "      - Security Scan (DevSkim)" -ForegroundColor DarkGray
         Write-Host "      - Security Scan (CodeQL) (csharp)" -ForegroundColor DarkGray
         Write-Host "      - Secrets Scan (gitleaks)" -ForegroundColor DarkGray
+        Write-Host "      - ReSharper InspectCode" -ForegroundColor DarkGray
+        Write-Host "      - Stage 4: Linux ARM64 Tests" -ForegroundColor DarkGray
+        Write-Host "      - Stage 5: Windows ARM64 Tests" -ForegroundColor DarkGray
+        Write-Host "      - Changelog Fragment Check" -ForegroundColor DarkGray
         Write-Host "   ✅ Branches must be up to date before merging" -ForegroundColor Gray
         Write-Host "   ✅ Conversation resolution required before merging" -ForegroundColor Gray
         Write-Host "   ✅ Stale reviews dismissed when new commits are pushed" -ForegroundColor Gray
