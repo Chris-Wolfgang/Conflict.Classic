@@ -64,7 +64,7 @@ This is a **repository template** for creating new .NET repositories. It provide
 ### Standard Directory Structure
 ```
 root/
-├── Conflict.Classic.slnx       # Solution file (Conflict-Nes.slnx until initial-dev reaches main)
+├── Conflict.Classic.slnx       # Solution file
 ├── src/                        # Application projects
 │   ├── Wolfgang.Conflict.Classic.Engine/
 │   └── Wolfgang.Conflict.Classic.UI.Blazor/
