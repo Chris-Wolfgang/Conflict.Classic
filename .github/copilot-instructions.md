@@ -5,14 +5,14 @@
 This is a **repository template** for creating new .NET repositories. It provides a standardized structure with comprehensive GitHub integration, CI/CD workflows, and development tooling. The template supports multi-TFM .NET projects using C# and follows Microsoft's recommended project organization patterns.
 
 **Repository Type**: Template (not a working project)
-**Target Platforms**: .NET Framework 4.6.2–4.8.1, .NET Core 3.1, .NET 5.0–10.0
+**Target Platforms**: not defined yet (no project files on `main`); the game runs as Blazor WebAssembly
 **Primary Language**: C#
 **Size**: Small template (~15 configuration files, empty project folders)  
 
 ## Build and Validation Instructions
 
 ### Prerequisites
-- .NET SDK (8.0+ recommended; CI tests against .NET 5.0–10.0 and .NET Framework 4.6.2–4.8.1)
+- .NET 10.0 SDK (10.0.100 or a later 10.0 feature band, as pinned in `global.json`); a build requirement only, since this game is not a library
 - ReportGenerator tool (installed via `dotnet tool install -g dotnet-reportgenerator-globaltool`)
 - DevSkim CLI (installed via `dotnet tool install --global Microsoft.CST.DevSkim.CLI`)
 
