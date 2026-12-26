@@ -447,60 +447,93 @@ public sealed class ConflictService
     {
         const int safetyCap = 200;
         var actions = 0;
-        while (CurrentState is { Phase: GamePhase.PlayerTurn } s
-               && s.NextToAct != HumanSide
-               && actions++ < safetyCap)
+        try
         {
-            var action = await _aiStrategy.ChooseNextActionAsync(s, s.NextToAct, cancellationToken).ConfigureAwait(false);
-
-            if (action.Kind == StrategyActionKind.Build)
+            while (CurrentState is { Phase: GamePhase.PlayerTurn } s
+                   && s.NextToAct != HumanSide
+                   && actions++ < safetyCap)
             {
-                // Pop the factory menu open with the chosen unit highlighted
-                // so the player can see what the AI is buying. The try/finally
-                // guarantees we tear that preview down even if BuildUnit
-                // throws — otherwise the menu would stay locked on the next
-                // human turn with Cancel disabled and "Red is building..."
-                // stuck on screen.
-                try
-                {
-                    OpenedFactory = action.Hex;
-                    AiBuildPreviewTypeId = action.ProduceTypeId;
-                    Notify();
-                    await Task.Delay(AiBuildPreviewMs, cancellationToken).ConfigureAwait(false);
-                    CurrentState = ApplyAction(action, s);
-                    Log($"AI build queued: {action.ProduceTypeId} at ({action.Hex.Q},{action.Hex.R})");
-                }
-                finally
-                {
-                    OpenedFactory = null;
-                    AiBuildPreviewTypeId = null;
-                }
+                await RunAiActionAsync(s, cancellationToken).ConfigureAwait(false);
             }
-            else
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The engine rejected the AI's command. Asking the strategy again
+            // would most likely get the same answer, so give up on its turn.
+            Log($"AI action rejected: {ex.Message}");
+        }
+        finally
+        {
+            // However the loop ended (safety cap, rejected action, cancelled
+            // delay), never leave the game on the AI's turn: every human
+            // command is ignored until the turn comes back.
+            ForceEndAiTurn();
+        }
+    }
+
+    private void ForceEndAiTurn()
+    {
+        if (CurrentState is not { Phase: GamePhase.PlayerTurn } s || s.NextToAct == HumanSide)
+        {
+            return;
+        }
+
+        Log($"AI {s.NextToAct} turn force-ended.");
+        CurrentState = _engine.EndTurn(s);
+        Notify();
+    }
+
+    private async Task RunAiActionAsync(GameState s, CancellationToken cancellationToken)
+    {
+        var action = await _aiStrategy.ChooseNextActionAsync(s, s.NextToAct, cancellationToken).ConfigureAwait(false);
+
+        if (action.Kind == StrategyActionKind.Build)
+        {
+            // Pop the factory menu open with the chosen unit highlighted
+            // so the player can see what the AI is buying. The try/finally
+            // guarantees we tear that preview down even if BuildUnit
+            // throws — otherwise the menu would stay locked on the next
+            // human turn with Cancel disabled and "Red is building..."
+            // stuck on screen.
+            try
             {
-                LogAiAction(action, s);
-                var blueBefore = s.Funds[Side.Blue];
-                var redBefore = s.Funds[Side.Red];
+                OpenedFactory = action.Hex;
+                AiBuildPreviewTypeId = action.ProduceTypeId;
+                Notify();
+                await Task.Delay(AiBuildPreviewMs, cancellationToken).ConfigureAwait(false);
                 CurrentState = ApplyAction(action, s);
-                if (action.Kind == StrategyActionKind.Attack)
+                Log($"AI build queued: {action.ProduceTypeId} at ({action.Hex.Q},{action.Hex.R})");
+            }
+            finally
+            {
+                OpenedFactory = null;
+                AiBuildPreviewTypeId = null;
+            }
+        }
+        else
+        {
+            LogAiAction(action, s);
+            var blueBefore = s.Funds[Side.Blue];
+            var redBefore = s.Funds[Side.Red];
+            CurrentState = ApplyAction(action, s);
+            if (action.Kind == StrategyActionKind.Attack)
+            {
+                var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
+                var redDelta = CurrentState.Funds[Side.Red] - redBefore;
+                if (blueDelta != 0 || redDelta != 0)
                 {
-                    var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
-                    var redDelta = CurrentState.Funds[Side.Red] - redBefore;
-                    if (blueDelta != 0 || redDelta != 0)
-                    {
-                        Log($"  F.P. swing: Blue {Signed(blueDelta)}, Red {Signed(redDelta)}");
-                    }
+                    Log($"  F.P. swing: Blue {Signed(blueDelta)}, Red {Signed(redDelta)}");
                 }
             }
+        }
 
-            Notify();
+        Notify();
 
-            // Pace the AI so the player can watch each move/attack/supply
-            // play out one step at a time rather than all at once.
-            if (action.Kind != StrategyActionKind.EndTurn && action.Kind != StrategyActionKind.Build)
-            {
-                await Task.Delay(AiActionDelayMs, cancellationToken).ConfigureAwait(false);
-            }
+        // Pace the AI so the player can watch each move/attack/supply
+        // play out one step at a time rather than all at once.
+        if (action.Kind != StrategyActionKind.EndTurn && action.Kind != StrategyActionKind.Build)
+        {
+            await Task.Delay(AiActionDelayMs, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -511,7 +544,7 @@ public sealed class ConflictService
         StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId),
         StrategyActionKind.Supply  => _engine.SupplyUnit(state, action.UnitId),
         StrategyActionKind.Build   => _engine.BuildUnit(state, action.Hex, action.ProduceTypeId),
-        _ => state,
+        _ => throw new InvalidOperationException($"Unknown action kind {action.Kind}."),
     };
 
     private static string Signed(int n) => n >= 0 ? "+" + n : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
