@@ -10,7 +10,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 
 /// <summary>
 /// Pure rules for the manual's Production Screen. Factories build ground
-/// units; air factories build air units; ports (future) build sea units. A side
+/// units; air factories build air units and infantry; ports build nothing yet. A side
 /// may not produce after all of its existing units have moved this turn.
 /// </summary>
 public static class ProductionRules
@@ -47,18 +47,18 @@ public static class ProductionRules
     /// <summary>
     /// Curated production roster per (factory, side). Each list has exactly
     /// six unit-type ids. Land factories lead with infantry; air factories
-    /// carry six aircraft. Red and Blue rosters are complementary — every
+    /// carry infantry and five aircraft. Red and Blue rosters are complementary — every
     /// NATO unit has a matched Soviet counterpart on the opposite side.
     /// </summary>
     /// <remarks>
-    /// Rule of thumb: if a unit appears on the mission's starting map, it
-    /// must be in its side's factory roster, and its counterpart must be
-    /// in the other side's matching roster (e.g. Blue's M48 SAM is paired
+    /// Rule of thumb: apart from the commanders (M1A1 and T-80), a unit that
+    /// appears on the mission's starting map must be in its side's factory
+    /// roster, and its counterpart must be in the other side's matching roster (e.g. Blue's M48 SAM is paired
     /// with Red's SA-8; Blue's M247 AA-gun is paired with Red's ZSU-23).
     /// </remarks>
     private static readonly Dictionary<(BuildingKind Building, Side Side), string[]> Rosters = new()
     {
-        // Land factories: infantry first, then commando, jeep, MBT, SAM, AA-gun.
+        // Land factories: infantry, commando, missile launcher, MBT, SAM, AA-gun.
         [(BuildingKind.LandFactory, Side.Blue)] =
             ["us-infantry", "us-commando", "m151", "m60a3", "m48", "m247"],
 
@@ -189,7 +189,7 @@ public static class ProductionRules
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="side">The side requesting the build.</param>
-    /// <param name="buildingCoord">The factory or airbase hex.</param>
+    /// <param name="buildingCoord">The land or air factory hex.</param>
     /// <param name="typeId">The catalog id of the unit type to produce.</param>
     /// <returns>The resolved unit type definition.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>

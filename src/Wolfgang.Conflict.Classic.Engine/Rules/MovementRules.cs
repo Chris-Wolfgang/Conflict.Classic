@@ -128,9 +128,8 @@ public static class MovementRules
         {
             return null;
         }
-        // Factories are bound to the commander and cannot be entered by any
-        // unit. (Cities, airbases and ports are still traversable — they're
-        // the supply / capture buildings.)
+        // Land factories cannot be entered by any unit. (UnitStats.TerrainCost
+        // decides who may enter the other buildings.)
         if (tile.Building == Map.BuildingKind.LandFactory)
         {
             return null;

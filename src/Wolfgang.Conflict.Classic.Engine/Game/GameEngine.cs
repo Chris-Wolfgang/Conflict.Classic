@@ -20,7 +20,7 @@ public sealed class GameEngine
     /// side's starting units. Blue moves first.
     /// </summary>
     /// <param name="mission">The mission to start.</param>
-    /// <param name="randomSeed">Seed for the combat RNG; preserved across states.</param>
+    /// <param name="randomSeed">Seed for the combat RNG; each attack advances it.</param>
     /// <returns>The starting state with <c>NextToAct = Blue</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="mission"/> is null.</exception>
     /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side).</exception>
@@ -439,10 +439,11 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Ends the current side's turn. Applies infantry-captures of enemy
-    /// cities/airbases/ports, transfers control to the other side, refreshes
-    /// per-turn fields on the new side's units, accrues +100 income per
-    /// owned City and Airbase, and checks for victory.
+    /// Ends the current side's turn. Captures the cities, air factories and
+    /// ports its units stand on, drains fuel from the units that moved,
+    /// transfers control to the other side, delivers that side's pending
+    /// order, refreshes per-turn fields on its units, accrues its +100 income
+    /// per owned city and air factory, and checks for victory.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The game has already ended.</exception>
@@ -460,7 +461,7 @@ public sealed class GameEngine
         var endingSide = state.NextToAct;
         var nextSide = endingSide == Side.Blue ? Side.Red : Side.Blue;
 
-        // 1. Capture buildings on which the ending side has infantry.
+        // 1. Capture the buildings the ending side has units on.
         var flips = CaptureRules.ComputeFlips(state, endingSide);
         var newOwners = MergeOwners(state.BuildingOwners, flips);
 
@@ -476,7 +477,7 @@ public sealed class GameEngine
         //    materialised unit so it gets full movement this turn).
         var refreshedUnits = RefreshUnitsForTurn(withPending, nextSide);
 
-        // 4. Accrue income for the next side from its City and Airbase holdings.
+        // 4. Accrue income for the next side from its cities and air factories.
         var newFunds = CopyFunds(state.Funds);
         newFunds[nextSide] += ComputeIncome(state.Map, newOwners, nextSide, state.BuildingHitPoints);
 
@@ -487,7 +488,6 @@ public sealed class GameEngine
         // cleared so it can build again. The ending side's flag is also
         // dropped — it's only meaningful within a turn.
         var newBuildThisTurn = new Dictionary<Side, HexCoord>();
-        _ = newPending; // pendingProduction passed into the new GameState below.
 
         var next = new GameState(
             map: state.Map,

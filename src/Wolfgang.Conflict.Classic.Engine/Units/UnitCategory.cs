@@ -13,7 +13,7 @@ public enum UnitCategory
     /// <summary>Elite foot soldiers with anti-armour rockets; can capture.</summary>
     Commando = 1,
 
-    /// <summary>Light wheeled scout vehicle.</summary>
+    /// <summary>Light wheeled scout vehicle. No unit type in the catalog uses it yet.</summary>
     Jeep = 2,
 
     /// <summary>Main battle tank; ground-to-ground.</summary>
@@ -34,9 +34,9 @@ public enum UnitCategory
     /// <summary>Fixed-wing air-superiority aircraft; air-to-air.</summary>
     Fighter = 8,
 
-    /// <summary>Ground supply vehicle; refuels/rearms adjacent friendlies.</summary>
+    /// <summary>Ground supply vehicle. Supplying adjacent friendlies is not implemented yet.</summary>
     SupplyVehicle = 9,
 
-    /// <summary>Aerial tanker; refuels adjacent friendly aircraft.</summary>
+    /// <summary>Aerial tanker. Supplying adjacent friendly aircraft is not implemented yet.</summary>
     SupplyPlane = 10,
 }

@@ -14,7 +14,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Game;
 /// </summary>
 public sealed class GameState
 {
-    /// <summary>Maximum hit points for a building (Factory, Airbase, City, ...).</summary>
+    /// <summary>Maximum hit points for a building (land factory, air factory, city, ...).</summary>
     public const int MaxBuildingHitPoints = 15;
 
     private readonly IReadOnlyDictionary<UnitId, Unit> _units;
@@ -55,7 +55,7 @@ public sealed class GameState
     /// <summary>Winning side once <see cref="Phase"/> is <see cref="GamePhase.GameOver"/>; otherwise <see langword="null"/>.</summary>
     public Side? Winner { get; }
 
-    /// <summary>Seed for the combat RNG; preserved across states so combat is reproducible.</summary>
+    /// <summary>Seed for the next combat roll. Each attack advances it, so the same commands from the same seed give the same game.</summary>
     public int RandomSeed { get; }
 
     /// <summary>

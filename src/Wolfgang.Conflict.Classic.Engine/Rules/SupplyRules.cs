@@ -7,9 +7,9 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 
 /// <summary>
 /// Pure functions for the manual's supply rules. A unit may supply once per
-/// turn (start or end of turn) if it occupies a friendly matched building or
-/// is adjacent to a friendly matched supply vehicle. Buildings refuel and
-/// repair; supply vehicles only refuel.
+/// turn while it stands on a matching intact building, whoever owns it: a city
+/// for ground units, an air factory for aircraft. Buildings refuel, rearm and
+/// repair. Supply from an adjacent vehicle is not implemented yet.
 /// </summary>
 public static class SupplyRules
 {
@@ -19,10 +19,10 @@ public static class SupplyRules
     /// <summary>Where the supply came from; affects whether repairs are included.</summary>
     public enum SupplySource
     {
-        /// <summary>City (ground units) or Airport (air units): refuel + repair.</summary>
+        /// <summary>City (ground units) or air factory (air units): refuel, rearm and repair.</summary>
         Building,
 
-        /// <summary>Supply Truck (ground) / Supply Plane (air): refuel only.</summary>
+        /// <summary>Supply truck (ground) / supply plane (air): refuel and rearm, no repair. Never returned yet.</summary>
         Vehicle,
     }
 
@@ -56,14 +56,14 @@ public static class SupplyRules
             return SupplySource.Building;
         }
 
-        // Supply Truck / Supply Plane support not in MVP roster; the adjacency
-        // check returns false today and will activate when those kinds land.
+        // Supply trucks and planes are not implemented: nothing checks for an
+        // adjacent one, so SupplySource.Vehicle is never returned.
         return null;
     }
 
     /// <summary>
-    /// Returns a new <see cref="Unit"/> with fuel (and, for building sources,
-    /// HP) replenished. Does not check eligibility; the engine layer must
+    /// Returns a new <see cref="Unit"/> with fuel and ammo (and, for building
+    /// sources, HP) replenished. Does not check eligibility; the engine layer must
     /// gate the call with <see cref="AvailableSource"/>.
     /// </summary>
     /// <param name="unit">The unit receiving supply.</param>
@@ -106,7 +106,7 @@ public static class SupplyRules
         }
 
         // Per the original game, a unit refuels and repairs at any city or
-        // airport regardless of ownership — if it is an enemy building the
+        // air factory regardless of ownership — if it is an enemy building the
         // unit also captures it by holding it through end of turn.
         return unit.Type.MovementDomain switch
         {
