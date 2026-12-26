@@ -26,8 +26,8 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         return (engine, state);
     }
 
-    private static HexCoord BlueFactory { get; } = new(1, 6);
-    private static HexCoord BlueAirbase { get; } = new(1, 5);
+    private static HexCoord BlueFactory { get; } = new(5, 7);
+    private static HexCoord BlueAirbase { get; } = new(5, 6);
 
     /// <summary>A unit the land factory of Mission 01 can build.</summary>
     private static UnitTypeDefinition Sam => TestCatalog.Get("m48");

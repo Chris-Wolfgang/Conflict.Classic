@@ -39,10 +39,27 @@ public class StartGameTests : IClassFixture<CatalogFixture>
         var blue = state.Units.Values.Count(u => u.Side == Side.Blue);
         var red = state.Units.Values.Count(u => u.Side == Side.Red);
 
-        Assert.Equal(9, blue);
-        Assert.Equal(9, red);
-        Assert.Equal(blue, red);
+        Assert.Equal(6, blue);
+        Assert.Equal(6, red);
     }
+
+
+
+    [Theory]
+    [InlineData(Side.Blue, "ah1s, m151, m1a1, us-commando, us-infantry, us-supply-truck")]
+    [InlineData(Side.Red, "brdm2, mi24, red-commando, red-infantry, red-supply-truck, t80")]
+    public async Task Mission_01_starts_each_side_with_the_units_of_the_originals_first_map_on_open_ground(Side side, string typeIds)
+    {
+        var state = new GameEngine().StartGame(await Mission01(), 1);
+        var units = state.Units.Values.Where(u => u.Side == side).ToList();
+
+        Assert.Equal(typeIds, string.Join(", ", units.Select(u => u.Type.Id).OrderBy(id => id, StringComparer.Ordinal)));
+        Assert.All(units, u => Assert.Equal(Terrain.Plains, state.Map.Tiles[u.Coord].Terrain));
+        Assert.All(units, u => Assert.Null(state.Map.Tiles[u.Coord].Building));
+    }
+
+
+
 
     [Fact]
     public async Task StartGame_when_mission_is_mission01_each_side_has_exactly_one_commander()
@@ -93,15 +110,49 @@ public class StartGameTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public async Task StartGame_when_mission_is_mission01_both_sides_start_with_5000_FP()
+    public async Task Mission_01_gives_Blue_5000_and_Red_10000_FP_as_in_the_original()
     {
-        var sut = new GameEngine();
-
-        var state = sut.StartGame(await Mission01(), 1);
+        var state = new GameEngine().StartGame(await Mission01(), 1);
 
         Assert.Equal(5000, state.Funds[Side.Blue]);
-        Assert.Equal(5000, state.Funds[Side.Red]);
+        Assert.Equal(10000, state.Funds[Side.Red]);
     }
+
+
+
+    [Fact]
+    public async Task A_mission_starts_only_if_each_side_has_starting_FP_of_zero_or_more()
+    {
+        var mission = await Mission01();
+        var sut = new GameEngine();
+
+        Assert.Equal(0, sut.StartGame(mission with { StartingFunds = Funds(0, 1) }, 1).Funds[Side.Blue]);
+        Assert.Throws<ArgumentException>("mission", () => sut.StartGame(mission with { StartingFunds = Funds(1, -1) }, 1));
+        Assert.Throws<ArgumentException>("mission", () => sut.StartGame(mission with { StartingFunds = new Dictionary<Side, int> { [Side.Blue] = 1 } }, 1));
+    }
+
+
+
+    private static Dictionary<Side, int> Funds(int blue, int red) => new() { [Side.Blue] = blue, [Side.Red] = red };
+
+
+
+    [Fact]
+    public async Task Mission_01_has_the_terrain_and_buildings_of_the_originals_first_map()
+    {
+        var tiles = (await Mission01()).Map.Tiles.Values.ToList();
+
+        Assert.Equal(156, tiles.Count(t => t.Terrain == Terrain.Sea));
+        Assert.Equal(108, tiles.Count(t => t.Terrain == Terrain.Plains));
+        Assert.Equal(14, tiles.Count(t => t.Terrain == Terrain.Forest));
+        Assert.Equal(8, tiles.Count(t => t.Terrain == Terrain.Mountain));
+        Assert.Equal(2, tiles.Count(t => t.Terrain == Terrain.Bridge));
+        Assert.Equal(10, tiles.Count(t => t.Building == BuildingKind.City && t.Owner is null));
+        Assert.Equal(2, tiles.Count(t => t.Building == BuildingKind.Airport && t.Owner is null));
+        Assert.Equal(4, tiles.Count(t => t.Building is BuildingKind.AirFactory or BuildingKind.LandFactory && t.Owner is not null));
+    }
+
+
 
     [Fact]
     public async Task GetBuildingOwner_when_building_is_unmodified_falls_back_to_map_owner()
@@ -150,7 +201,7 @@ public class StartGameTests : IClassFixture<CatalogFixture>
             new(Side.Blue, TestCatalog.Tank.Id, new HexCoord(0, 0), IsCommander: true),
             new(Side.Red,  TestCatalog.Tank.Id, new HexCoord(0, 0), IsCommander: true),
         };
-        var mission = new MissionDefinition(map, TestCatalog.Catalog, placements);
+        var mission = new MissionDefinition(map, TestCatalog.Catalog, placements, Funds(5000, 5000));
 
         Assert.Throws<ArgumentException>(() => sut.StartGame(mission, 1));
     }
@@ -167,7 +218,7 @@ public class StartGameTests : IClassFixture<CatalogFixture>
             new(Side.Blue, TestCatalog.Tank.Id, new HexCoord(0, 0), IsCommander: true),
             new(Side.Red,  TestCatalog.Tank.Id, new HexCoord(1, 0), IsCommander: false),
         };
-        var mission = new MissionDefinition(map, TestCatalog.Catalog, placements);
+        var mission = new MissionDefinition(map, TestCatalog.Catalog, placements, Funds(5000, 5000));
 
         Assert.Throws<ArgumentException>(() => sut.StartGame(mission, 1));
     }
@@ -251,8 +302,8 @@ public class StartGameTests : IClassFixture<CatalogFixture>
         );
         var infantry = state.Units.Values.Single(u => u.Side == Side.Blue && u.Category == UnitCategory.Infantry);
 
-        var moved = engine.MoveUnit(state, infantry.Id, new HexCoord(3, 6));
-        var ordered = engine.BuildUnit(moved, new HexCoord(1, 6), "us-infantry");
+        var moved = engine.MoveUnit(state, infantry.Id, new HexCoord(4, 5));
+        var ordered = engine.BuildUnit(moved, new HexCoord(5, 7), "us-infantry");
         var redTurn = engine.EndTurn(ordered);
         var blueTurn = engine.EndTurn(redTurn);
 

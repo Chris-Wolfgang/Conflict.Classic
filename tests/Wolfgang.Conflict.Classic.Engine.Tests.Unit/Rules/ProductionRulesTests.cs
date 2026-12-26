@@ -119,14 +119,14 @@ public class ProductionRulesTests : IClassFixture<CatalogFixture>
             new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
             start.Winner, start.RandomSeed);
 
-        var after = engine.BuildUnit(broke, new HexCoord(1, 6), "us-infantry");
+        var after = engine.BuildUnit(broke, new HexCoord(5, 7), "us-infantry");
 
         Assert.Equal(0, after.Funds[Side.Blue]);
         // Infantry is queued like everything else — it materialises on
         // the factory hex at the start of Blue's next turn.
         Assert.True(after.PendingProduction.TryGetValue(Side.Blue, out var pending));
         Assert.Equal("us-infantry", pending!.TypeId);
-        Assert.Equal(new HexCoord(1, 6), pending.FactoryCoord);
+        Assert.Equal(new HexCoord(5, 7), pending.FactoryCoord);
     }
 
     [Fact]
