@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
@@ -9,28 +10,6 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests.Combat;
 
 public class RelationsTableTests : IClassFixture<CatalogFixture>
 {
-    // Every unit carries at least a machine gun, so every pair can engage —
-    // effectiveness is governed by the matchup tier, not by an engagement gate.
-    [Theory]
-    [InlineData(UnitCategory.Fighter, UnitCategory.Helicopter)]
-    [InlineData(UnitCategory.FlakPanzer, UnitCategory.Fighter)]
-    [InlineData(UnitCategory.BattleTank, UnitCategory.Infantry)]
-    [InlineData(UnitCategory.BattleTank, UnitCategory.Fighter)]
-    [InlineData(UnitCategory.Infantry, UnitCategory.Helicopter)]
-    [InlineData(UnitCategory.Commando, UnitCategory.Helicopter)]
-    [InlineData(UnitCategory.Helicopter, UnitCategory.Fighter)]
-    [InlineData(UnitCategory.SupplyVehicle, UnitCategory.Infantry)]
-    [InlineData(UnitCategory.SupplyPlane, UnitCategory.Fighter)]
-    [InlineData(UnitCategory.Attacker, UnitCategory.Helicopter)]
-    public void CanEngage_when_any_category_pair_is_given_returns_true(UnitCategory attacker, UnitCategory defender)
-    {
-        // CanEngage is constant true by design: every unit carries at least a
-        // machine gun, so any pairing may engage and the matchup tier decides
-        // effectiveness. Kept deliberately: it fails if an engagement gate is
-        // ever reintroduced without updating this doctrine.
-        Assert.True(RelationsTable.CanEngage(attacker, defender));
-    }
-
     // The manual's RELATIONS chart (pp. 32-33) in its own symbols: one string per
     // Blue row, one symbol per Red column, in the order of RedColumns.
     // ◎ total victory, ○ at advantage, □ equal, △ at disadvantage, × complete defeat.
@@ -77,8 +56,10 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
-    public void Every_catalog_unit_is_on_the_chart_and_can_hurt_every_enemy()
+    public void Every_unit_can_hurt_every_enemy_except_infantry_against_tanks_the_A10_and_the_Su25()
     {
+        string[] immuneToInfantry = ["m60a3", "m1a1", "a10", "t62", "t80", "su25"];
+
         foreach (var blueType in TestCatalog.Catalog.ForSide(Side.Blue))
         {
             foreach (var redType in TestCatalog.Catalog.ForSide(Side.Red))
@@ -86,10 +67,29 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
                 var blue = Unit.FullStrength(new UnitId(1), Side.Blue, blueType, HexCoord.Zero);
                 var red = Unit.FullStrength(new UnitId(2), Side.Red, redType, HexCoord.Zero);
 
-                Assert.True(RelationsTable.BaseAttack(blue, red) > 0, $"{blueType.Id} attacking {redType.Id}");
-                Assert.True(RelationsTable.BaseAttack(red, blue) > 0, $"{redType.Id} attacking {blueType.Id}");
+                AssertHurtsUnlessImmune(blue, red);
+                AssertHurtsUnlessImmune(red, blue);
             }
         }
+
+        void AssertHurtsUnlessImmune(Unit attacker, Unit defender)
+        {
+            var hurts = attacker.Type.Id is not ("us-infantry" or "red-infantry") || !immuneToInfantry.Contains(defender.Type.Id);
+
+            Assert.True(hurts == RelationsTable.CanEngage(attacker, defender), $"{attacker.Type.Id} engaging {defender.Type.Id}");
+            Assert.True(hurts == RelationsTable.BaseAttack(attacker, defender) > 0, $"{attacker.Type.Id} attacking {defender.Type.Id}");
+        }
+    }
+
+
+
+    [Fact]
+    public void CanEngage_rejects_a_missing_unit()
+    {
+        var unit = ChartUnit(Side.Blue, "m1a1");
+
+        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.CanEngage(null!, unit));
+        Assert.Throws<ArgumentNullException>("defender", () => RelationsTable.CanEngage(unit, null!));
     }
 
 

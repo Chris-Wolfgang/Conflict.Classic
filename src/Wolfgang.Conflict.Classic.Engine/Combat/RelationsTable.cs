@@ -76,17 +76,33 @@ public static class RelationsTable
     };
 
     /// <summary>
-    /// True if <paramref name="attacker"/> can engage <paramref name="defender"/>
-    /// at all. Every unit carries at least a machine gun, so every adjacent
-    /// engagement is permitted; the matchup tier and the resulting
-    /// <see cref="BaseAttack"/> value determine whether the attack does
-    /// anything useful.
+    /// True if <paramref name="attacker"/> can damage <paramref name="defender"/>
+    /// at all. Infantry has no weapon that hurts a battle tank, an A-10 or an
+    /// Su-25; every other pair can fight.
     /// </summary>
-    public static bool CanEngage(UnitCategory attacker, UnitCategory defender)
+    /// <remarks>
+    /// The chart gives those infantry matchups as complete defeat, which would
+    /// still do a little damage.
+    /// </remarks>
+    /// <param name="attacker">The attacking unit.</param>
+    /// <param name="defender">The defending unit.</param>
+    /// <returns><see langword="true"/> if an attack can do damage.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attacker"/> or <paramref name="defender"/> is null.
+    /// </exception>
+    public static bool CanEngage(Unit attacker, Unit defender)
     {
-        _ = attacker;
-        _ = defender;
-        return true;
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+        if (defender is null)
+        {
+            throw new ArgumentNullException(nameof(defender));
+        }
+
+        return attacker.Category != UnitCategory.Infantry
+            || (defender.Category != UnitCategory.BattleTank && defender.Type.Id is not ("a10" or "su25"));
     }
 
     /// <summary>
@@ -131,7 +147,8 @@ public static class RelationsTable
     }
 
     /// <summary>
-    /// Base attack value (0&#x2013;15 scale) derived from the matchup tier.
+    /// Base attack value (0&#x2013;15 scale) derived from the matchup tier, or 0
+    /// if the attacker cannot hurt the defender (<see cref="CanEngage"/>).
     /// </summary>
     /// <param name="attacker">The attacking unit.</param>
     /// <param name="defender">The defending unit.</param>
@@ -144,6 +161,7 @@ public static class RelationsTable
     /// </exception>
     public static int BaseAttack(Unit attacker, Unit defender) => Outlook(attacker, defender) switch
     {
+        _ when !CanEngage(attacker, defender) => 0,
         MatchupTier.TotalVictory => 11,
         MatchupTier.AtAdvantage => 8,
         MatchupTier.Equal => 6,

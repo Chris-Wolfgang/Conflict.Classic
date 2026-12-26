@@ -49,7 +49,7 @@ public static class AttackRules
             return false;
         }
 
-        if (!RelationsTable.CanEngage(attacker.Category, defender.Category))
+        if (!RelationsTable.CanEngage(attacker, defender))
         {
             return false;
         }
