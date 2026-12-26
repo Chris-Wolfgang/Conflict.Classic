@@ -12,7 +12,13 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests.Game;
 internal static class ManySeeds
 {
     public static List<GameState> Play(GameState state, Func<GameState, GameState> action, int count = 200)
-        => Enumerable.Range(1, count).Select(seed => action(WithSeed(state, seed))).ToList();
+        => States(state, count).Select(action).ToList();
+
+
+
+    /// <summary>The state itself with each of the seeds.</summary>
+    public static IEnumerable<GameState> States(GameState state, int count)
+        => Enumerable.Range(1, count).Select(seed => WithSeed(state, seed));
 
 
 

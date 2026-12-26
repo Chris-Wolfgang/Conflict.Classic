@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Strategy;
+using Wolfgang.Conflict.Classic.Engine.Tests.Strategy;
 using Wolfgang.Conflict.Classic.Engine.Units;
 using Xunit;
 
@@ -256,6 +260,40 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         Assert.All(escapes, r => Assert.Equal(4000, r.Funds[Side.Red]));
         Assert.All(escapes, r => Assert.Equal(5000, r.Funds[Side.Blue]));
         Assert.All(escapes, r => Assert.Equal(def.Coord, r.Units[def.Id].Coord));
+    }
+
+
+
+    [Fact]
+    public async Task A_computer_player_lets_its_attackers_run_for_1000_FP()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("ah1s"), new HexCoord(0, 0)) with { HitPoints = 9 };
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("mig23"), new HexCoord(1, 0));
+        var start = BuildPlainsState(blueFunds: 5000, redFunds: 5000, atk, def);
+        var before = ManySeeds.States(start, count: 1000).First(s => Escaped(new GameEngine().AttackUnit(s, atk.Id, def.Id, attackerMayRetreat: true)));
+
+        var after = await GameRunner.RunAsync(before, new OneAttack(atk.Id, def.Id), new RandomTestStrategy(1), maxFullTurns: 1);
+
+        Assert.Equal(4000, new GameEngine().AttackUnit(before, atk.Id, def.Id, attackerMayRetreat: true).Funds[Side.Blue]);
+        Assert.Equal(4000, after.Funds[Side.Blue]);
+        Assert.DoesNotContain(ManySeeds.States(start, count: 1000), s => Escaped(new GameEngine().AttackUnit(s, atk.Id, def.Id)));
+
+        bool Escaped(GameState result) => result.Units.ContainsKey(atk.Id) && result.Funds[Side.Blue] == 4000;
+    }
+
+
+
+    /// <summary>Attacks once, then ends every turn.</summary>
+    private sealed class OneAttack(UnitId attacker, UnitId target) : IPlayerStrategy
+    {
+        private bool _attacked;
+
+        public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken cancellationToken = default)
+        {
+            var action = _attacked ? StrategyAction.EndTurn : StrategyAction.Attack(attacker, target);
+            _attacked = true;
+            return Task.FromResult(action);
+        }
     }
 
 

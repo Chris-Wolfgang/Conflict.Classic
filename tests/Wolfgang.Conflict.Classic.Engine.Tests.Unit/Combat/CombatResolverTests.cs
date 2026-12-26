@@ -280,6 +280,29 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
 
 
 
+    // In the original game these attackers ran in 9 and 13 of 1,000 battles when
+    // the computer attacked, and never when a player did.
+    [Theory]
+    [InlineData("ah1s", 9, 8, "mig23", 8)]
+    [InlineData("kc135", 11, 0, "mig33", 8)]
+    public void An_attacker_runs_as_often_as_in_the_original_game_and_only_when_it_may(
+        string runner, int life, int shells, string threat, int threatShells)
+    {
+        var blue = Blue(runner) with { HitPoints = life, Ammo = shells };
+        var red = Red(threat) with { Ammo = threatShells };
+        var state = OnPlains(blue, red);
+
+        var results = Repeat(rng => CombatResolver.Resolve(state, blue, red, Weapon.Special, rng, attackerMayRetreat: true));
+        var escapes = results.Where(r => r.AttackerEscaped).ToList();
+
+        Assert.InRange(escapes.Count / (double)results.Count, 0.003, 0.021);
+        Assert.All(escapes, r => Assert.False(r.AttackerDestroyed || r.DefenderEscaped));
+        Assert.All(escapes, r => Assert.Equal(0, r.WinnerReward));
+        Assert.DoesNotContain(Repeat(rng => CombatResolver.Resolve(state, blue, red, Weapon.Special, rng)), r => r.AttackerEscaped);
+    }
+
+
+
     [Theory]
     [InlineData("f4e", "sa8")]
     [InlineData("a7", "mig23")]
@@ -326,7 +349,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
 
         var result = CombatResolver.Resolve(OnPlains(blue, red), blue, red, Weapon.Special, new ScriptedRng(255));
 
-        Assert.Equal(new BattleResult(15, 14, 15, 14, WinnerReward: 0, DefenderEscaped: false), result);
+        Assert.Equal(new BattleResult(15, 14, 15, 14, WinnerReward: 0, AttackerEscaped: false, DefenderEscaped: false), result);
     }
 
 

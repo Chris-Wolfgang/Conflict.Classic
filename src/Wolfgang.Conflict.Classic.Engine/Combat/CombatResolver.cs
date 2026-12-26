@@ -25,10 +25,11 @@ public static class CombatResolver
     /// to use the special weapon as well while it lasts.
     /// </param>
     /// <param name="rng">Source of all chances.</param>
+    /// <param name="attackerMayRetreat">True if the attacker may run too. The defender always may.</param>
     /// <returns>What is left of both units.</returns>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
     /// <exception cref="ArgumentException">A unit's model has no battle values.</exception>
-    public static BattleResult Resolve(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng)
+    public static BattleResult Resolve(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng, bool attackerMayRetreat = false)
     {
         if (state is null)
         {
@@ -49,8 +50,8 @@ public static class CombatResolver
 
         return new Battle
         (
-            Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun),
-            Combatant.FromUnit(state, defender),
+            Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun, mayRetreat: attackerMayRetreat),
+            Combatant.FromUnit(state, defender, mayRetreat: true),
             rng
         ).Fight();
     }

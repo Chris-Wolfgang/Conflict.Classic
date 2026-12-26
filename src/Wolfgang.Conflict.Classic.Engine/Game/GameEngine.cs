@@ -207,10 +207,14 @@ public sealed class GameEngine
     /// <see cref="Weapon.Gun"/> to save SHELL and keep to the gun. Otherwise the
     /// unit uses its special weapon where that works, for one SHELL a shot.
     /// </param>
+    /// <param name="attackerMayRetreat">
+    /// True if the attacker may run from a battle it is losing, as the units of
+    /// a computer player do on their own turn. The defender always may.
+    /// </param>
     /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal under <see cref="AttackRules"/>.</exception>
-    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null)
+    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null, bool attackerMayRetreat = false)
     {
         if (state is null)
         {
@@ -239,7 +243,7 @@ public sealed class GameEngine
 
         var rng = new SeededRandomSource(state.RandomSeed);
         var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
-        var result = CombatResolver.Resolve(state, attacker, defender, used, rng);
+        var result = CombatResolver.Resolve(state, attacker, defender, used, rng, attackerMayRetreat);
 
         var updatedUnits = CopyUnits(state.Units);
         ApplyToAttacker(updatedUnits, attacker, result);
@@ -388,6 +392,10 @@ public sealed class GameEngine
         if (result.AttackerDestroyed)
         {
             Lose(attacker.Side, attacker.Type.LossPenalty);
+        }
+        if (result.AttackerEscaped)
+        {
+            Lose(attacker.Side, EconomyRules.RetreatPenalty);
         }
         if (result.DefenderEscaped)
         {

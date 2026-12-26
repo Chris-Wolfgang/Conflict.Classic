@@ -91,6 +91,32 @@ public class AiPhaseTests
 
 
     [Fact]
+    public async Task An_attacking_unit_of_the_AI_may_run_and_costs_it_1000_FP()
+    {
+        var engine = new GameEngine();
+        var ai = ScriptedStrategy.Playing(StrategyAction.Attack(TestGame.RedTank, TestGame.BlueTank), StrategyAction.EndTurn);
+        var service = await CreateAsync(ai, s =>
+        {
+            var helicopter = s
+                .WithUnit(TestGame.RedTank, u => u with { Type = s.Catalog.Get("mi24"), HitPoints = 9, Ammo = 8 })
+                .WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get("f4e"), Ammo = 8 });
+            return Enumerable
+                .Range(1, 1000)
+                .Select(seed => helicopter.With(randomSeed: seed))
+                .First(x => Escaped(engine.AttackUnit(engine.EndTurn(x), TestGame.RedTank, TestGame.BlueTank, attackerMayRetreat: true)));
+        });
+
+        await service.EndTurnAsync();
+
+        Assert.True(Escaped(service.CurrentState!));
+        Assert.Contains(service.EventLog, l => l.EndsWith("F.P. swing: Blue +0, Red -1000", StringComparison.Ordinal));
+
+        static bool Escaped(GameState state) => state.Units.ContainsKey(TestGame.RedTank) && state.Funds[Side.Red] == 4000;
+    }
+
+
+
+    [Fact]
     public async Task An_AI_build_is_previewed_in_the_menu_which_then_closes()
     {
         var service = await CreateAsync(ScriptedStrategy.Playing(StrategyAction.Build(TestGame.RedLandFactory, "red-infantry"), StrategyAction.EndTurn));

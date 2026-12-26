@@ -562,7 +562,7 @@ public sealed class ConflictService
     {
         StrategyActionKind.EndTurn => _engine.EndTurn(state),
         StrategyActionKind.Move    => _engine.MoveUnit(state, action.UnitId, action.Hex),
-        StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId),
+        StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId, attackerMayRetreat: true),
         StrategyActionKind.Supply  => _engine.SupplyUnit(state, action.UnitId),
         StrategyActionKind.Build   => _engine.BuildUnit(state, action.Hex, action.ProduceTypeId),
         _ => throw new InvalidOperationException($"Unknown action kind {action.Kind}."),
