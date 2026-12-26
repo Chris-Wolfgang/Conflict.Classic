@@ -858,6 +858,111 @@ jobs:
     with:
       version: ${{ github.event.release.tag_name }}
 
+  # Publish the playable game to https://<owner>.github.io/<repo>/play/, next to the docs site.
+  # Built in a job of its own so that no build code runs with write access.
+  build-game:
+    name: Build the Game
+    needs: validate-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # WasmBuildNative=false: use the prebuilt runtime. Relinking it needs the wasm-tools
+      # workload, and an SDK that has the workload would otherwise try.
+      - name: Publish the Blazor app
+        run: |
+          dotnet publish src/Wolfgang.Conflict.Classic.UI.Blazor/Wolfgang.Conflict.Classic.UI.Blazor.csproj \
+            --configuration Release -p:WasmBuildNative=false --output "$RUNNER_TEMP/publish"
+
+      - name: Prepare the site for /play/
+        shell: bash
+        env:
+          BASE_HREF: /${{ github.event.repository.name }}/play/
+        run: |
+          site="$RUNNER_TEMP/publish/wwwroot"
+          # The app resolves every URL against <base href>, so it must name the folder it is served from.
+          if ! grep -qF '<base href="/" />' "$site/index.html"; then
+            echo '::error::index.html has no <base href="/" /> to rewrite'
+            exit 1
+          fi
+          sed -i "s|<base href=\"/\" />|<base href=\"$BASE_HREF\" />|" "$site/index.html"
+          # GitHub Pages compresses by itself and never serves these; index.html's are also stale now.
+          find "$site" -type f \( -name '*.br' -o -name '*.gz' \) -delete
+          # Pages has no fallback route: this is what /play/game serves when that page is reloaded.
+          cp "$site/index.html" "$site/game.html"
+          # The app checks the hash of every file it loads, so git must not touch their line endings.
+          echo '* -text' > "$site/.gitattributes"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$site/"
+
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: game-site
+          path: ${{ runner.temp }}/publish/wwwroot/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # After trigger-docs, because both push to gh-pages. docfx.yaml keeps play/ when it
+  # replaces the root of the site; this job touches nothing but play/ and .nojekyll.
+  deploy-game:
+    name: Deploy the Game to GitHub Pages
+    needs: [build-game, trigger-docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # Required to push to the gh-pages branch
+    steps:
+      - name: Checkout gh-pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: gh-pages
+          persist-credentials: false
+
+      - name: Remove the previous game
+        run: rm -rf play
+
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: game-site
+          path: play
+
+      - name: Commit and push
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          if [ ! -f play/index.html ]; then
+            echo "::error::The downloaded site has no index.html - not deploying"
+            exit 1
+          fi
+          # Without .nojekyll, Pages drops every folder whose name starts with "_", _framework included.
+          touch .nojekyll
+          git add --all -- play .nojekyll
+          if git diff --cached --quiet; then
+            echo "No changes to deploy."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "play: deploy $TAG_NAME"
+          # The token goes to git through the environment: never into .git/config or a command line.
+          basic="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          git push origin HEAD:gh-pages
+
   # Attach NuGet packages and coverage report to the GitHub Release page
   update-release-artifacts:
     name: Attach Artifacts to Release
