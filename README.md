@@ -9,9 +9,11 @@ A modern implementation of the classic NES conflict game
 
 ---
 
-## 📦 Installation
+## 🎮 Play
 
-This is a game, not a library: it is not published as a NuGet package. Build and run it from source (see Quick Start).
+Every release publishes the game to <https://chris-wolfgang.github.io/Conflict.Classic/play/>. No version has been released yet, so until then run it from source (see Quick Start).
+
+This is a game, not a library: it is not published as a NuGet package.
 
 ---
 

@@ -18,7 +18,9 @@ A modern implementation of the classic NES conflict game
 
 ## Running the game
 
-This is a game, not a NuGet package. Clone the repository and run the Blazor WebAssembly app:
+Every release publishes the game to <https://chris-wolfgang.github.io/Conflict.Classic/play/>. This is a game, not a NuGet package.
+
+To run it from source, clone the repository and start the Blazor WebAssembly app:
 
 ```bash
 git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git

@@ -3,6 +3,11 @@
 Anyone can check that a published release of Conflict.Classic was built from the tagged source, without
 trusting this repository's CI. This page is for a consumer who has never seen the repository.
 
+> **This repository publishes no packages.** The game is released as a web page (see
+> [Release workflow](RELEASE-WORKFLOW-SETUP.md)), and nothing under `src/` is packable. The hash list, the build
+> manifest and the package comparison below are produced only when there is a package, so releases carry none of them
+> and the Reproducible Build workflow has nothing to compare.
+
 > **Status.** All the pieces of the fleet reproducible-builds standard are in place: the build inputs (`global.json`
 > SDK pin, literal copyright year, LF-normalized generated sources), the `reproducible-build.yaml` workflow, and the
 > release's `SHA256SUMS.txt` / `BUILD-MANIFEST.txt` assets. No release has been cut with them yet, so until the next

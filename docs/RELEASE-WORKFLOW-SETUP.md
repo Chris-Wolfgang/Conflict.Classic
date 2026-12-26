@@ -1,33 +1,29 @@
 # Release Workflow Setup Guide
 
-This guide explains how to configure a repository to use the standard `release.yaml` workflow. The same checklist applies whether you are bootstrapping a new repo from `repo-template` or auditing an existing one.
+This guide explains what `release.yaml` does in this repository and the one-time setup it needs.
 
 ## Overview
 
-The release workflow triggers when you **publish a GitHub Release** and implements a comprehensive validation and automatic deployment process that:
+The workflow runs when you **publish a GitHub Release**. It:
 - ✅ Tests all target frameworks per test project on Windows
-- ✅ Enforces 95% code coverage threshold
-- ✅ Validates NuGet package integrity with smoke tests
-- ✅ Automatically publishes to NuGet.org after validation passes
-- ✅ Eliminates duplicate build work for faster releases
+- ✅ Enforces the 95% code coverage threshold
+- ✅ Publishes the versioned documentation to GitHub Pages
+- ✅ Publishes the playable game to `https://chris-wolfgang.github.io/Conflict.Classic/play/`
+
+The game is not published as a NuGet package: no project under `src/` is packable. The workflow is shared with the package repositories, so it still has the packaging jobs. `pack-and-validate` finds no package, and `publish-nuget` and `update-release-artifacts` are skipped. No `NUGET_API_KEY` secret is needed.
 
 ## Required Configuration
 
 Complete the following one-time setup so that the workflow can publish releases:
 
-### Add NuGet API Key Secret
+### Serve GitHub Pages from `gh-pages`
 
-**Location:** Settings → Secrets and variables → Actions → New repository secret
+**Location:** Settings → Pages → Build and deployment
 
-1. Click **"New repository secret"**
-2. **Name:** `NUGET_API_KEY`
-3. **Value:** Your NuGet.org API key
-   - Get your key from [NuGet.org Account → API Keys](https://www.nuget.org/account/apikeys)
-   - Recommended scopes: **Push new packages and package versions**
-   - Set expiration date (recommended: 1 year)
-4. Click **"Add secret"**
+- **Source:** Deploy from a branch
+- **Branch:** `gh-pages`, folder `/ (root)`
 
-**What this does:** Allows the workflow to authenticate with NuGet.org and publish packages. The workflow validates this secret exists before attempting to publish.
+**What this does:** Serves what the workflow pushes: the documentation at the root and in `versions/`, the game in `play/`, and the benchmark chart in `dev/`.
 
 ### Verify Branch Protection Rules
 
@@ -76,33 +72,34 @@ The workflow triggers automatically when the release is published.
    - Uploads coverage report
    - ✅ Auto-passes if tests succeed
 
-2. **Job 2: pack-and-validate** (2-5 minutes)
-   - Packs NuGet packages
-   - Performs smoke test installation
-   - Uploads packages as artifacts
-   - ✅ Auto-passes if packages are valid
+2. **Job 2: pack-and-validate**
+   - Builds, and finds nothing to pack
+   - `publish-nuget` and `update-release-artifacts` are skipped as a result
 
-3. **Job 3: publish-nuget** (1-2 minutes)
-   - Validates NUGET_API_KEY secret
-   - Publishes packages to NuGet.org automatically
-   - ✅ Auto-completes if secret is valid
+3. **Job 3: trigger-docs**
+   - Builds the documentation and pushes it to `gh-pages`, leaving `play/` and `dev/` alone
+
+4. **Job 4: build-game**
+   - Publishes the Blazor app, with `<base href>` set to the folder it is served from
+
+5. **Job 5: deploy-game** (after `trigger-docs` and `build-game`)
+   - Replaces `play/` on `gh-pages` and touches nothing else there
 
 ### Monitoring the Workflow
 
 - **Actions Tab:** Shows workflow progress in real-time
-- **Artifacts:** Each job uploads artifacts (coverage reports, packages)
-- **Releases:** Check the Releases page after successful completion
+- **Artifacts:** Each job uploads artifacts (coverage reports, the game)
+- **The game:** Open `https://chris-wolfgang.github.io/Conflict.Classic/play/` and start a mission
 
 ## Troubleshooting
 
-### "NUGET_API_KEY secret not configured" Error
+### The Game Stays on "Loading..."
 
-**Problem:** The `publish-nuget` job fails with secret validation error.
+**Problem:** The page opens, but the game never starts.
 
-**Solution:**
-1. Verify the secret name is exactly `NUGET_API_KEY` (case-sensitive)
-2. Re-add the secret in Settings → Secrets → Actions
-3. Re-run the workflow from the Actions tab (do not re-publish the release)
+**Solution:** Open the browser's developer tools and look at the failed requests.
+- 404 under `_framework/`: `.nojekyll` is missing from the root of `gh-pages`, or `<base href>` in `play/index.html` does not name the folder the game is served from
+- Integrity errors: the files on `gh-pages` differ from what was built. Check that `play/.gitattributes` is there
 
 ### Tests Fail on Specific Framework
 
@@ -123,16 +120,6 @@ The workflow triggers automatically when the release is published.
 2. Add tests for uncovered code paths
 3. Ensure tests run on all frameworks
 4. Push fix, then re-publish the release (or re-run the workflow from the Actions tab)
-
-### Smoke Test Fails to Install Package
-
-**Problem:** Package packs successfully but fails smoke test installation.
-
-**Solution:**
-1. Check package dependencies in `.csproj`
-2. Verify framework compatibility in `<TargetFrameworks>`
-3. Test locally: `dotnet pack` then try installing in a test project
-4. Fix packaging issues and re-publish the release (or re-run the workflow from the Actions tab)
 
 ## Production Release Checklist
 
@@ -155,58 +142,21 @@ Before creating a production GitHub Release (e.g., `v1.0.0`):
 5. Click **"Publish release"**
 
 **After workflow completes:**
-- [ ] Verify packages appear on NuGet.org
-- [ ] Test installing package from NuGet.org in a clean project
+- [ ] Open the game and play a turn
+- [ ] Check that the documentation site lists the new version
 - [ ] Announce release (if applicable)
 
 ## Workflow Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  Trigger: Published GitHub Release                          │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Job 1: validate-release (Windows)                          │
-│  • Restore & Build                                          │
-│  • Test all frameworks (net5.0-10.0, net462-481)           │
-│  • Collect coverage                                         │
-│  • Enforce 95% threshold                                    │
-│  • Upload coverage artifacts                                │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            ▼ (only if tests pass)
-┌─────────────────────────────────────────────────────────────┐
-│  Job 2: pack-and-validate (Windows)                         │
-│  • Restore & Build (fresh)                                  │
-│  • Pack NuGet packages                                      │
-│  • Smoke test installation                                  │
-│  • Upload package artifacts                                 │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            ▼ (only if packing succeeds)
-┌─────────────────────────────────────────────────────────────┐
-│  Job 3: publish-nuget (Windows)                             │
-│  • Download packages                                        │
-│  • Validate NUGET_API_KEY                                   │
-│  • Publish to NuGet.org automatically                       │
-└─────────────────────────────────────────────────────────────┘
+validate-release
+├── pack-and-validate ── verify-docs-build      (nothing to pack; publish-nuget and
+│                                                update-release-artifacts are skipped)
+├── trigger-docs ──┐
+└── build-game ────┴── deploy-game
 ```
 
-## Key Improvements Over Previous Workflow
-
-| Issue | Before | After |
-|-------|--------|-------|
-| **Framework Coverage** | Default framework only | All frameworks (net5.0-10.0, net462-481) |
-| **Code Coverage** | Not enforced | 95% threshold enforced |
-| **Package Validation** | None | Smoke test installation |
-| **Deployment** | Incomplete publish script | Automatic publishing after validation |
-| **Secret Validation** | None | Validates before publishing |
-| **GitHub Releases** | Not used as trigger | Workflow triggered by published release |
-| **Build Efficiency** | Duplicate builds in each job | Build once per job with dependencies |
-| **Test Logging** | No logger parameter | Console logging with verbosity |
-| **Permissions** | Read-only | Write access for releases |
+`deploy-game` waits for `trigger-docs` because both push to `gh-pages`.
 
 ## Support
 

@@ -9,7 +9,7 @@ This guide will help you quickly get up and running with Wolfgang.Conflict.Class
 
 ## Running the game
 
-Wolfgang.Conflict.Classic is a game, not a library, and is not published as a NuGet package. Run it from source:
+Wolfgang.Conflict.Classic is a game, not a library, and is not published as a NuGet package. Every release publishes it to <https://chris-wolfgang.github.io/Conflict.Classic/play/>. To run it from source:
 
 ```bash
 git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git
