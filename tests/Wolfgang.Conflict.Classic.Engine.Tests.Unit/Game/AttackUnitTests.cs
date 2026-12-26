@@ -18,11 +18,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var map = new MapDefinition("plains", 10, 5,
             MapDefinition.EnumerateCoords(10, 5)
                 .Select(c => new Tile(c, Terrain.Plains, Building: null, Owner: null)));
-        var dict = new Dictionary<UnitId, Unit>();
-        foreach (var u in units)
-        {
-            dict[u.Id] = u;
-        }
+        var dict = TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4));
         return new GameState(
             map,
             TestCatalog.Catalog,
@@ -46,6 +42,8 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
 
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
+        Assert.Equal(GamePhase.PlayerTurn, next.Phase);
+        Assert.Null(next.Winner);
         Assert.True(next.Units[atk.Id].HasAttacked);
         Assert.Equal(atk.Ammo - 1, next.Units[atk.Id].Ammo);
     }
@@ -61,6 +59,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
         Assert.False(next.Units.ContainsKey(def.Id));
+        Assert.Equal(GamePhase.PlayerTurn, next.Phase);
         // Equal matchup pays 300; the T-80 is worth 6000, so Red loses 3000.
         Assert.Equal(5300, next.Funds[Side.Blue]);
         Assert.Equal(2000, next.Funds[Side.Red]);
@@ -79,6 +78,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
         Assert.False(next.Units.ContainsKey(atk.Id));
+        Assert.Equal(GamePhase.PlayerTurn, next.Phase);
         // The M60A3 is worth 4200, so Blue loses 2100; Red earns 300.
         Assert.Equal(2900, next.Funds[Side.Blue]);
         Assert.Equal(5300, next.Funds[Side.Red]);
@@ -133,5 +133,35 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
         Assert.NotEqual(state.RandomSeed, next.RandomSeed);
+    }
+
+
+
+    [Fact]
+    public void Killing_the_enemy_commander_ends_the_game_for_the_attacker()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(1, 0), isCommander: true) with { HitPoints = 1 };
+        var state = BuildPlainsState(atk, def);
+
+        var next = new GameEngine().AttackUnit(state, atk.Id, def.Id);
+
+        Assert.Equal(GamePhase.GameOver, next.Phase);
+        Assert.Equal(Side.Blue, next.Winner);
+    }
+
+
+
+    [Fact]
+    public void Losing_the_attacking_commander_to_the_counter_ends_the_game_for_the_defender()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0), isCommander: true) with { HitPoints = 1 };
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(1, 0));
+        var state = BuildPlainsState(atk, def);
+
+        var next = new GameEngine().AttackUnit(state, atk.Id, def.Id);
+
+        Assert.Equal(GamePhase.GameOver, next.Phase);
+        Assert.Equal(Side.Red, next.Winner);
     }
 }
