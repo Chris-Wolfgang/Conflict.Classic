@@ -70,7 +70,7 @@ public class UnitStatsTests
     [InlineData(Terrain.Shoal,    0)]
     [InlineData(Terrain.Forest,   3)]
     [InlineData(Terrain.Mountain, 3)]
-    [InlineData(Terrain.Bridge,   2)]
+    [InlineData(Terrain.Bridge,   1)]
     public void DefenseBonus_when_terrain_is_open_matches_manual(Terrain terrain, int expected)
     {
         Assert.Equal(expected, UnitStats.DefenseBonus(terrain, building: null));
@@ -79,6 +79,7 @@ public class UnitStatsTests
     [Theory]
     [InlineData(BuildingKind.City,    2)]
     [InlineData(BuildingKind.Hq,      3)]
+    [InlineData(BuildingKind.LandFactory, 2)]
     [InlineData(BuildingKind.AirFactory, 0)]
     [InlineData(BuildingKind.Port,    0)]
     public void DefenseBonus_when_building_is_given_matches_manual(BuildingKind building, int expected)
