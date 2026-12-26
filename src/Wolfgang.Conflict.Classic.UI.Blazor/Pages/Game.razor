@@ -64,7 +64,7 @@
                         @if (pa.TargetUnitId is { } tid
                              && Service.CurrentState.Units.TryGetValue(tid, out var tgtUnit))
                         {
-                            var outlook = Engine.Combat.RelationsTable.Outlook(atkUnit.Category, tgtUnit.Category);
+                            var outlook = Engine.Combat.RelationsTable.Outlook(atkUnit, tgtUnit);
                             <p>
                                 <strong class="blue">@atkUnit.Type.ShortName</strong>
                                 &rarr;

@@ -12,12 +12,12 @@ public enum MatchupTier
     /// <summary>Attacker is at disadvantage (manual "△").</summary>
     AtDisadvantage = 1,
 
-    /// <summary>Equal strength (manual "○").</summary>
+    /// <summary>Equal strength (manual "□").</summary>
     Equal = 2,
 
-    /// <summary>Attacker is at advantage (manual "◐").</summary>
+    /// <summary>Attacker is at advantage (manual "○").</summary>
     AtAdvantage = 3,
 
-    /// <summary>Attacker is expected to score a total victory (manual "●").</summary>
+    /// <summary>Attacker is expected to score a total victory (manual "◎").</summary>
     TotalVictory = 4,
 }

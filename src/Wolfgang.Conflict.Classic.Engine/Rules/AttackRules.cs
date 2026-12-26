@@ -49,7 +49,7 @@ public static class AttackRules
             return false;
         }
 
-        if (RelationsTable.BaseAttack(attacker.Category, defender.Category) <= 0)
+        if (!RelationsTable.CanEngage(attacker.Category, defender.Category))
         {
             return false;
         }

@@ -2,8 +2,9 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 
 /// <summary>
 /// The functional role of a unit, per the manual's unit-type classification.
-/// Combat matchups, movement domain defaults and AI heuristics key off the
-/// category; specific models (M1A1, T-80, …) are data in the unit catalog.
+/// Production and attacks on buildings key off the category; combat matchups
+/// are per model (<c>Combat.RelationsTable</c>), and the models (M1A1, T-80, …)
+/// are data in the unit catalog.
 /// </summary>
 public enum UnitCategory
 {

@@ -47,7 +47,7 @@ public class GameRunnerSmokeTests
     }
 
     [Fact]
-    public async Task RunAsync_when_greedy_strategies_play_mission01_with_seed_42_blue_wins_on_turn_8()
+    public async Task RunAsync_when_greedy_strategies_play_mission01_with_seed_42_blue_wins_on_turn_7()
     {
         var engine = new GameEngine();
         var mission = await MissionLoader.LoadMission01Async();
@@ -65,7 +65,7 @@ public class GameRunnerSmokeTests
         // intended.
         Assert.Equal(GamePhase.GameOver, final.Phase);
         Assert.Equal(Side.Blue, final.Winner);
-        Assert.Equal(8, final.TurnNumber);
+        Assert.Equal(7, final.TurnNumber);
     }
 
     [Fact]

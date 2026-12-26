@@ -1,11 +1,13 @@
 using System;
 using Wolfgang.Conflict.Classic.Engine.Combat;
+using Wolfgang.Conflict.Classic.Engine.Hex;
+using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Units;
 using Xunit;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests.Combat;
 
-public class RelationsTableTests
+public class RelationsTableTests : IClassFixture<CatalogFixture>
 {
     // Every unit carries at least a machine gun, so every pair can engage —
     // effectiveness is governed by the matchup tier, not by an engagement gate.
@@ -29,50 +31,158 @@ public class RelationsTableTests
         Assert.True(RelationsTable.CanEngage(attacker, defender));
     }
 
+    // The manual's RELATIONS chart (pp. 32-33) in its own symbols: one string per
+    // Blue row, one symbol per Red column, in the order of RedColumns.
+    // ◎ total victory, ○ at advantage, □ equal, △ at disadvantage, × complete defeat.
     [Theory]
-    [InlineData(UnitCategory.BattleTank, UnitCategory.Infantry, MatchupTier.TotalVictory)]
-    [InlineData(UnitCategory.Fighter, UnitCategory.Helicopter, MatchupTier.TotalVictory)]
-    [InlineData(UnitCategory.Fighter, UnitCategory.Fighter, MatchupTier.Equal)]
-    [InlineData(UnitCategory.BattleMissileLauncher, UnitCategory.BattleTank, MatchupTier.AtAdvantage)]
-    [InlineData(UnitCategory.Infantry, UnitCategory.BattleTank, MatchupTier.CompleteDefeat)]
-    public void Outlook_when_category_pair_is_given_returns_designed_tier(UnitCategory attacker, UnitCategory defender, MatchupTier expected)
+    [InlineData("us-infantry",     "□△××××△△××××××××□□×")]
+    [InlineData("us-commando",     "○□△×××△△△△××××△×□○×")]
+    [InlineData("m151",            "◎○□△×□○△△△△×××××□◎×")]
+    [InlineData("m60a3",           "◎◎○□△◎◎□□□□×××△×○◎△")]
+    [InlineData("m1a1",            "◎◎○○□◎◎□□□□×××□×○◎△")]
+    [InlineData("m247",            "◎○□××□○◎○○○□□□□□◎◎×")]
+    [InlineData("m48",             "○○△××△□◎◎◎◎○□□○□◎□×")]
+    [InlineData("f4e",             "◎○○□□××□△△△◎○○◎○◎□△")]
+    [InlineData("f16c",            "◎○○□□△×○□□△◎◎◎◎◎◎○△")]
+    [InlineData("f15e",            "◎○○□□△×○□□△◎◎◎◎◎◎○△")]
+    [InlineData("f23",             "◎○○□□△×○○○□◎◎◎◎◎◎○△")]
+    [InlineData("a7",              "◎◎◎◎○□△××××□△△○□□◎□")]
+    [InlineData("a10",             "◎◎◎◎◎□□△×××○□□○□○◎○")]
+    [InlineData("av8b",            "◎◎◎◎◎□□△×××○□□○□○◎○")]
+    [InlineData("ah1s",            "◎○◎○□□△××××△△△□△□◎○")]
+    [InlineData("ah64",            "◎◎◎◎○□□△×××□□□○□○◎□")]
+    [InlineData("kc135",           "□□□△△××××××□△△□△□□△")]
+    [InlineData("us-supply-truck", "□△××××□□△△△×××××□□×")]
+    [InlineData("[H]",             "◎◎◎○○◎◎○○○○□△△○△○◎□")]
+    public void Every_cell_matches_the_manual_from_both_sides(string blueRow, string symbols)
     {
-        Assert.Equal(expected, RelationsTable.Outlook(attacker, defender));
+        if (symbols is null)
+        {
+            throw new ArgumentNullException(nameof(symbols));
+        }
+
+        Assert.Equal(RedColumns.Length, symbols.Length);
+        var blue = ChartUnit(Side.Blue, blueRow);
+
+        for (var i = 0; i < RedColumns.Length; i++)
+        {
+            var red = ChartUnit(Side.Red, RedColumns[i]);
+            var (forBlue, forRed) = Tiers(symbols[i]);
+
+            Assert.True(forBlue == RelationsTable.Outlook(blue, red), $"{blueRow} attacking {RedColumns[i]} should be {forBlue}");
+            Assert.True(forRed == RelationsTable.Outlook(red, blue), $"{RedColumns[i]} attacking {blueRow} should be {forRed}");
+        }
     }
 
+
+
     [Fact]
-    public void BaseAttack_when_any_category_pair_is_given_returns_positive_value()
+    public void Every_catalog_unit_is_on_the_chart_and_can_hurt_every_enemy()
     {
-        // Every unit carries at least a machine gun, so every matchup yields
-        // a positive (if sometimes very small) base attack value.
-        var categories = (UnitCategory[])Enum.GetValues(typeof(UnitCategory));
-        foreach (var atk in categories)
+        foreach (var blueType in TestCatalog.Catalog.ForSide(Side.Blue))
         {
-            foreach (var def in categories)
+            foreach (var redType in TestCatalog.Catalog.ForSide(Side.Red))
             {
-                Assert.True(RelationsTable.BaseAttack(atk, def) > 0,
-                    $"BaseAttack({atk}, {def}) should be > 0");
+                var blue = Unit.FullStrength(new UnitId(1), Side.Blue, blueType, HexCoord.Zero);
+                var red = Unit.FullStrength(new UnitId(2), Side.Red, redType, HexCoord.Zero);
+
+                Assert.True(RelationsTable.BaseAttack(blue, red) > 0, $"{blueType.Id} attacking {redType.Id}");
+                Assert.True(RelationsTable.BaseAttack(red, blue) > 0, $"{redType.Id} attacking {blueType.Id}");
             }
         }
     }
 
+
+
     [Fact]
-    public void BaseAttack_when_matchup_is_strong_returns_more_than_weak_matchup()
+    public void A_commander_is_read_from_the_H_row_whatever_its_model()
     {
-        var strong = RelationsTable.BaseAttack(UnitCategory.BattleTank, UnitCategory.Infantry);
-        var weak = RelationsTable.BaseAttack(UnitCategory.Infantry, UnitCategory.Fighter);
-        Assert.True(strong > weak);
+        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, HexCoord.Zero);
+        var commander = infantry with { IsCommander = true };
+        var t62 = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t62"), HexCoord.Zero);
+
+        Assert.Equal(MatchupTier.CompleteDefeat, RelationsTable.Outlook(infantry, t62));
+        Assert.Equal(MatchupTier.AtAdvantage, RelationsTable.Outlook(commander, t62));
     }
 
+
+
     [Theory]
-    [InlineData(UnitCategory.Fighter, true)]
-    [InlineData(UnitCategory.Helicopter, true)]
-    [InlineData(UnitCategory.Attacker, true)]
-    [InlineData(UnitCategory.SupplyPlane, true)]
-    [InlineData(UnitCategory.BattleTank, false)]
-    [InlineData(UnitCategory.Infantry, false)]
-    public void IsAir_when_category_is_given_returns_whether_it_is_air(UnitCategory category, bool expected)
+    [InlineData("red-infantry", 11)] // total victory
+    [InlineData("brdm2", 8)]         // at advantage
+    [InlineData("t62", 6)]           // equal
+    [InlineData("mig29", 3)]         // at disadvantage
+    [InlineData("sa8", 2)]           // complete defeat
+    public void Base_attack_follows_the_tier(string redTypeId, int expected)
     {
-        Assert.Equal(expected, RelationsTable.IsAir(category));
+        var f4 = ChartUnit(Side.Blue, "f4e");
+
+        Assert.Equal(expected, RelationsTable.BaseAttack(f4, ChartUnit(Side.Red, redTypeId)));
     }
+
+
+
+    [Theory]
+    [InlineData(UnitCategory.Infantry, 6)]
+    [InlineData(UnitCategory.Commando, 8)]
+    [InlineData(UnitCategory.Jeep, 6)]
+    [InlineData(UnitCategory.BattleTank, 11)]
+    [InlineData(UnitCategory.BattleMissileLauncher, 11)]
+    [InlineData(UnitCategory.FlakPanzer, 8)]
+    [InlineData(UnitCategory.Attacker, 11)]
+    [InlineData(UnitCategory.Helicopter, 8)]
+    [InlineData(UnitCategory.Fighter, 2)]
+    [InlineData(UnitCategory.SupplyVehicle, 2)]
+    [InlineData(UnitCategory.SupplyPlane, 2)]
+    public void Base_attack_on_a_building_depends_on_the_category(UnitCategory attacker, int expected)
+    {
+        Assert.Equal(expected, RelationsTable.BaseAttackOnBuilding(attacker));
+    }
+
+
+
+    [Fact]
+    public void Outlook_rejects_units_the_chart_does_not_cover()
+    {
+        var blue = ChartUnit(Side.Blue, "m1a1");
+        var red = ChartUnit(Side.Red, "t80");
+        var offChart = red with { Type = red.Type with { Id = "t99" } };
+
+        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.Outlook(null!, red));
+        Assert.Throws<ArgumentNullException>("defender", () => RelationsTable.Outlook(blue, null!));
+        Assert.Throws<ArgumentException>("defender", () => RelationsTable.Outlook(blue, blue));
+        Assert.Throws<ArgumentException>("defender", () => RelationsTable.Outlook(blue, offChart));
+        Assert.Throws<ArgumentException>("attacker", () => RelationsTable.Outlook(offChart, blue));
+    }
+
+
+
+    private static readonly string[] RedColumns =
+    [
+        "red-infantry", "red-commando", "brdm2", "t62", "t80", "zsu23", "sa8", "mig23", "mig29", "su27", "mig33",
+        "su17", "su25", "yak38", "mi24", "mi28", "il76", "red-supply-truck", CommanderLine,
+    ];
+
+    private const string CommanderLine = "[H]";
+
+
+
+    private static Unit ChartUnit(Side side, string line)
+    {
+        var isCommander = string.Equals(line, CommanderLine, StringComparison.Ordinal);
+        var commanderModel = side == Side.Blue ? "m1a1" : "t80";
+        return Unit.FullStrength(new UnitId(1), side, TestCatalog.Get(isCommander ? commanderModel : line), HexCoord.Zero, isCommander);
+    }
+
+
+
+    private static (MatchupTier ForBlue, MatchupTier ForRed) Tiers(char symbol) => symbol switch
+    {
+        '◎' => (MatchupTier.TotalVictory, MatchupTier.CompleteDefeat),
+        '○' => (MatchupTier.AtAdvantage, MatchupTier.AtDisadvantage),
+        '□' => (MatchupTier.Equal, MatchupTier.Equal),
+        '△' => (MatchupTier.AtDisadvantage, MatchupTier.AtAdvantage),
+        '×' => (MatchupTier.CompleteDefeat, MatchupTier.TotalVictory),
+        _ => throw new ArgumentOutOfRangeException(nameof(symbol), symbol, "Not a chart symbol."),
+    };
 }

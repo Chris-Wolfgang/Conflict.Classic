@@ -43,6 +43,22 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
+    public async Task ChooseNextActionAsync_attacks_the_model_with_the_best_outlook()
+    {
+        // Both targets are battle tanks, but on the chart the M1A1 is equal to
+        // a T-80 and at advantage against a T-62.
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("m1a1"), new HexCoord(1, 1));
+        var t80 = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(2, 1));
+        var t62 = Unit.FullStrength(new UnitId(3), Side.Red, TestCatalog.Get("t62"), new HexCoord(0, 1));
+        var state = OpenState(atk, t80, t62);
+
+        var action = await new GreedyAiStrategy().ChooseNextActionAsync(state, Side.Blue);
+
+        Assert.Equal(StrategyActionKind.Attack, action.Kind);
+        Assert.Equal(t62.Id, action.TargetId);
+    }
+
+    [Fact]
     public async Task ChooseNextActionAsync_when_no_adjacent_target_moves_toward_distant_enemy()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));

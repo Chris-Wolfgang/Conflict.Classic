@@ -344,13 +344,7 @@ public sealed class GameEngine
 
     private static int ComputeBuildingDamage(Unit attacker, IRandomSource rng)
     {
-        // Treat buildings as soft stationary ground targets — the attacker's
-        // power vs a SupplyVehicle-class defender is a reasonable proxy.
-        var baseAttack = RelationsTable.BaseAttack(attacker.Category, UnitCategory.SupplyVehicle);
-        if (baseAttack <= 0)
-        {
-            return 0;
-        }
+        var baseAttack = RelationsTable.BaseAttackOnBuilding(attacker.Category);
         var scaled = (baseAttack * attacker.HitPoints) / UnitStats.MaxHitPoints;
         var roll = rng.NextInt(-2, 2);
         return Math.Max(0, scaled + roll);
