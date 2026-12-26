@@ -17,7 +17,8 @@
     var cardOnLeft = hc.X > boardWidth * 0.6;
     var cardX = cardOnLeft ? hc.X - 158 : hc.X + 22;
     var cardY = Math.Max(2.0, hc.Y - 52);
-    <foreignObject x="@F(cardX)" y="@F(cardY)" width="150" height="104">
+    @* The card covers neighbouring hexes, so clicks must go through it. *@
+    <foreignObject x="@F(cardX)" y="@F(cardY)" width="150" height="104" pointer-events="none">
         <div xmlns="http://www.w3.org/1999/xhtml"
              class="unit-cue-card @(hu.Side == Engine.Players.Side.Blue ? "blue" : "red")">
             <div class="cue-name">@hu.Type.Name</div>
