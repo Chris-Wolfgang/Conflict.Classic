@@ -168,4 +168,139 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         var produced = Assert.Single(redTurn.Units.Values, u => u.Coord == factory);
         Assert.Equal(new UnitId(4), produced.Id);
     }
+
+
+
+    private static readonly HexCoord CityHex = new(2, 0);
+    private static readonly HexCoord RedAirFactoryHex = new(5, 0);
+
+
+
+    /// <summary>A plains map with a neutral city and a Red air factory; Blue to act, 0 F.P. each.</summary>
+    private static GameState BoardWithBuildings(
+        IReadOnlyDictionary<HexCoord, Side>? owners = null,
+        IReadOnlyDictionary<HexCoord, int>? hitPoints = null,
+        IReadOnlyDictionary<Side, PendingProductionOrder>? pending = null,
+        params Unit[] units)
+    {
+        var buildings = new Dictionary<HexCoord, (BuildingKind Kind, Side? Owner)>
+        {
+            [CityHex] = (BuildingKind.City, null),
+            [RedAirFactoryHex] = (BuildingKind.AirFactory, Side.Red),
+        };
+        var tiles = MapDefinition
+            .EnumerateCoords(10, 5)
+            .Select(c => buildings.TryGetValue(c, out var b)
+                ? new Tile(c, Terrain.Plains, b.Kind, b.Owner)
+                : new Tile(c, Terrain.Plains, Building: null, Owner: null));
+        return new GameState
+        (
+            new MapDefinition("buildings", 10, 5, tiles),
+            TestCatalog.Catalog,
+            TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4)),
+            owners ?? new Dictionary<HexCoord, Side>(),
+            Side.Blue,
+            turnNumber: 1,
+            phase: GamePhase.PlayerTurn,
+            funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+            winner: null,
+            randomSeed: 7,
+            buildingHitPoints: hitPoints,
+            pendingProduction: pending
+        );
+    }
+
+
+
+    private static Dictionary<Side, PendingProductionOrder> RedOrder()
+        => new() { [Side.Red] = new PendingProductionOrder(RedAirFactoryHex, "mig23") };
+
+
+
+    [Fact]
+    public void Ending_the_turn_on_a_neutral_city_captures_it_and_pays_from_the_next_own_turn()
+    {
+        var engine = new GameEngine();
+        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, CityHex);
+
+        var redTurn = engine.EndTurn(BoardWithBuildings(units: infantry));
+        var blueTurn = engine.EndTurn(redTurn);
+
+        Assert.Equal(Side.Blue, redTurn.GetBuildingOwner(CityHex));
+        Assert.Equal(0, redTurn.Funds[Side.Blue]);
+        Assert.Equal(100, blueTurn.Funds[Side.Blue]);
+    }
+
+
+
+    [Fact]
+    public void A_building_captured_this_turn_no_longer_pays_its_old_owner()
+    {
+        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, RedAirFactoryHex);
+
+        var redTurn = new GameEngine().EndTurn(BoardWithBuildings(units: infantry));
+
+        Assert.Equal(Side.Blue, redTurn.GetBuildingOwner(RedAirFactoryHex));
+        Assert.Equal(0, redTurn.Funds[Side.Red]);
+    }
+
+
+
+    [Theory]
+    [InlineData(15, 100)]
+    [InlineData(0, 0)]
+    public void A_destroyed_building_pays_no_income(int hitPoints, int expectedIncome)
+    {
+        var state = BoardWithBuildings(hitPoints: new Dictionary<HexCoord, int> { [RedAirFactoryHex] = hitPoints });
+
+        var redTurn = new GameEngine().EndTurn(state);
+
+        Assert.Equal(expectedIncome, redTurn.Funds[Side.Red]);
+    }
+
+
+
+    [Fact]
+    public void A_pending_order_is_dropped_when_a_unit_stands_on_the_factory()
+    {
+        var blocker = Unit.FullStrength(new UnitId(1), Side.Red, TestCatalog.Fighter, RedAirFactoryHex);
+
+        AssertRedOrderIsDropped(BoardWithBuildings(pending: RedOrder(), units: blocker));
+    }
+
+
+
+    [Fact]
+    public void A_pending_order_is_dropped_when_the_factory_is_destroyed()
+    {
+        AssertRedOrderIsDropped(BoardWithBuildings(hitPoints: new Dictionary<HexCoord, int> { [RedAirFactoryHex] = 0 }, pending: RedOrder()));
+    }
+
+
+
+    [Fact]
+    public void A_pending_order_is_dropped_when_the_factory_has_changed_hands()
+    {
+        AssertRedOrderIsDropped(BoardWithBuildings(owners: new Dictionary<HexCoord, Side> { [RedAirFactoryHex] = Side.Blue }, pending: RedOrder()));
+    }
+
+
+
+    [Fact]
+    public void A_pending_order_for_a_type_missing_from_the_catalog_is_dropped()
+    {
+        var order = new Dictionary<Side, PendingProductionOrder> { [Side.Red] = new(RedAirFactoryHex, "does-not-exist") };
+
+        AssertRedOrderIsDropped(BoardWithBuildings(pending: order));
+    }
+
+
+
+    private static void AssertRedOrderIsDropped(GameState state)
+    {
+        var redTurn = new GameEngine().EndTurn(state);
+
+        Assert.Equal(state.Units.Keys.OrderBy(id => id.Value), redTurn.Units.Keys.OrderBy(id => id.Value));
+        Assert.False(redTurn.PendingProduction.ContainsKey(Side.Red));
+    }
 }
