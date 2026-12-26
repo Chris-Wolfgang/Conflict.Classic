@@ -25,6 +25,8 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
             throw new ArgumentNullException(nameof(state));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         return Task.FromResult(Choose(state, side));
     }
 
