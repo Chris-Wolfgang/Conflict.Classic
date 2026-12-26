@@ -118,12 +118,11 @@ public static class ProductionRules
         {
             throw new ArgumentNullException(nameof(state));
         }
-        var funds = state.Funds.TryGetValue(side, out var fp) ? fp : 0;
         var all = ProducibleAt(state.Catalog, building, side);
         var result = new List<UnitTypeDefinition>(all.Count);
         foreach (var def in all)
         {
-            if (def.ProductionCost <= funds)
+            if (IsUnlocked(state, side, def))
             {
                 result.Add(def);
             }
@@ -222,8 +221,13 @@ public static class ProductionRules
 
         var type = ResolveAndValidateType(state, side, building, typeId);
 
-        // Production is free per the original game — F.P. ProductionCost
-        // is the destroy-penalty value, not a build price.
+        // Production is free per the original game, so nothing is deducted,
+        // but F.P. is the threshold that unlocks a roster slot: accept only
+        // what AffordableAt offers.
+        if (!IsUnlocked(state, side, type))
+        {
+            throw new InvalidOperationException($"{side} has not unlocked {type.Name}; it needs {type.ProductionCost} F.P.");
+        }
 
         if (!CanSideProduce(state, side))
         {
@@ -240,6 +244,14 @@ public static class ProductionRules
 
         return type;
     }
+
+    private static bool IsUnlocked(GameState state, Side side, UnitTypeDefinition type)
+    {
+        var funds = state.Funds.TryGetValue(side, out var fp) ? fp : 0;
+        return type.ProductionCost <= funds;
+    }
+
+
 
     private static UnitTypeDefinition ResolveAndValidateType(GameState state, Side side, BuildingKind building, string typeId)
     {
