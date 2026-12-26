@@ -17,7 +17,7 @@ internal sealed class RandomTestStrategy : IPlayerStrategy
 
     public RandomTestStrategy(int seed)
     {
-        _random = new Random(seed);
+        _random = new Random(seed); // DevSkim: ignore DS148264 - seeded on purpose so a failing game can be replayed; not used for security
     }
 
     public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken ct = default)
