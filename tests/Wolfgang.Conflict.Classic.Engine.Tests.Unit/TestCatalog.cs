@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests;
