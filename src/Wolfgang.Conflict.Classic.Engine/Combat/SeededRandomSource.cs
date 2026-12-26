@@ -12,7 +12,7 @@ public sealed class SeededRandomSource : IRandomSource
     /// <summary>Creates a new source from <paramref name="seed"/>.</summary>
     public SeededRandomSource(int seed)
     {
-        _random = new Random(seed);
+        _random = new Random(seed); // DevSkim: ignore DS148264 - seeded on purpose so a game can be replayed; not used for security
     }
 
     /// <inheritdoc/>
