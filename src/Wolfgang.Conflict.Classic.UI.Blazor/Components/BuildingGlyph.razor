@@ -11,6 +11,9 @@
     AirFactory  : runway with stripes, a small control tower, and a hangar.
     Port        : dock with pylon.
     LandFactory : long building with a smoking chimney.
+
+    A destroyed building keeps its silhouette but turns charcoal grey instead
+    of its owner's colour, with a red cross over it.
 *@
 
 <g transform="translate(@(Cx.ToString("F2", Inv)),@(Cy.ToString("F2", Inv)))">
@@ -89,6 +92,12 @@
             <rect x="-1" y="-3" width="6" height="6" fill="#fff8" />
             break;
     }
+
+    @if (Destroyed)
+    {
+        <path d="M -13,-13 L 13,11 M 13,-13 L -13,11" fill="none" stroke="#000" stroke-width="6" />
+        <path d="M -13,-13 L 13,11 M 13,-13 L -13,11" fill="none" stroke="@NesPalette.Damage" stroke-width="3" />
+    }
 </g>
 
 @code {
@@ -96,11 +105,13 @@
 
     [Parameter] public BuildingKind Kind { get; set; }
     [Parameter] public Side? Owner { get; set; }
+    [Parameter] public bool Destroyed { get; set; }
     [Parameter] public double Cx { get; set; }
     [Parameter] public double Cy { get; set; }
 
     private string OwnerColor => Owner switch
     {
+        _ when Destroyed => NesPalette.DestroyedBuilding,
         Side.Blue => NesPalette.BlueSide,
         Side.Red => NesPalette.RedSide,
         _ => NesPalette.NeutralBuilding,
@@ -108,6 +119,7 @@
 
     private string OwnerDarkColor => Owner switch
     {
+        _ when Destroyed => NesPalette.DestroyedBuildingDark,
         Side.Blue => NesPalette.BlueSideDark,
         Side.Red => NesPalette.RedSideDark,
         _ => "#604018",
