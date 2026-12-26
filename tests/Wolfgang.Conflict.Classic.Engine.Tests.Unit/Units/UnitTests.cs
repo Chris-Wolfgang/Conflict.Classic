@@ -1,3 +1,4 @@
+using System;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Units;

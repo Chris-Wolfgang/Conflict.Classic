@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Units;

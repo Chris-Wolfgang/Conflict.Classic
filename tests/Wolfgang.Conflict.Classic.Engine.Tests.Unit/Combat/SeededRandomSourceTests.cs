@@ -1,3 +1,4 @@
+using System;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Xunit;
 
