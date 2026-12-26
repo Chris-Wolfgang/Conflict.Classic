@@ -334,6 +334,7 @@ if (-not $SkipSecurity) {
     # A global `devskim` lookup used to fail silently when ~/.dotnet/tools was not on
     # PATH: analyze never ran, no results file was written, and the step reported
     # "No security issues found". Any failure to run is now a failure.
+    # url-license-mappings.json is excluded for the reason given in pr.yaml.
     $devskimRan = $false
     if (Restore-LocalTools) {
         dotnet devskim analyze `
@@ -341,7 +342,7 @@ if (-not $SkipSecurity) {
             --file-format text `
             --output-file devskim-results.txt `
             --ignore-rule-ids DS176209 `
-            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
+            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**,**/license-audit/url-license-mappings.json"
         # Mirror pr.yaml, where a non-zero exit fails the DevSkim step.
         $devskimExit = $LASTEXITCODE
         $devskimRan = ($devskimExit -eq 0)
@@ -355,18 +356,34 @@ if (-not $SkipSecurity) {
     }
     elseif (Test-Path "devskim-results.txt") {
         $results = Get-Content "devskim-results.txt" -Raw
-        if ($results -and $results -match '(?i)(error|critical|high)') {
+        # Same rules as pr.yaml, which explains them: every finding line fails whatever its
+        # severity, and so does any line that is neither a finding nor the guidance link.
+        # Keep the matcher and the exclusions in step with pr.yaml.
+        $findingPattern = '^.+:[0-9]+:[0-9]+:[0-9]+:[0-9]+ \[[A-Za-z]+\] DS[0-9]+'
+        $lines = @("$results" -split '\r?\n' | Where-Object { $_.Trim() })
+        $findings = @($lines | Where-Object { $_ -match $findingPattern })
+        $unrecognised = @($lines | Where-Object {
+            $_ -notmatch $findingPattern -and $_ -notmatch '^For guidance on reported issues visit '
+        })
+        if ($unrecognised.Count -gt 0) {
             Write-Host $results
-            Write-Fail "DevSkim found security issues"
+            Write-Fail "devskim-results.txt has lines that are neither a finding nor the guidance link, so findings cannot be counted"
+            $failed += "DevSkim"
+        }
+        elseif ($findings.Count -gt 0) {
+            Write-Host $results
+            Write-Fail "DevSkim reported $($findings.Count) finding(s) - every finding fails this gate"
             $failed += "DevSkim"
         }
         else {
-            Write-Pass "No critical security issues found"
+            Write-Pass "No DevSkim findings"
         }
         Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
     }
     else {
-        Write-Pass "No security issues found"
+        # DevSkim writes the file even with zero findings, so no file means no scan.
+        Write-Fail "devskim-results.txt was not written - the DevSkim scan cannot be evaluated"
+        $failed += "DevSkim"
     }
 }
 
