@@ -35,20 +35,20 @@ https://github.com/dotnet/runtime.
 
 | Package | Version | License |
 |---|---|---|
-| Microsoft.AspNetCore.Components.WebAssembly | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Components (transitive) | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Components.Forms (transitive) | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Components.Web (transitive) | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Authorization (transitive) | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Metadata (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.Configuration, .Abstractions, .Binder, .FileExtensions, .Json (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.DependencyInjection, .Abstractions (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.Diagnostics, .Abstractions (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.FileProviders.Abstractions, .Physical; Microsoft.Extensions.FileSystemGlobbing (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.Logging, .Abstractions (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.Options, .ConfigurationExtensions; Microsoft.Extensions.Primitives (transitive) | 10.0.0 | MIT |
-| Microsoft.Extensions.Validation (transitive) | 10.0.0 | MIT |
-| Microsoft.JSInterop, Microsoft.JSInterop.WebAssembly (transitive) | 10.0.0 | MIT |
+| Microsoft.AspNetCore.Components.WebAssembly | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Components (transitive) | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Components.Forms (transitive) | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Components.Web (transitive) | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Authorization (transitive) | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Metadata (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.Configuration, .Abstractions, .Binder, .FileExtensions, .Json (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.DependencyInjection, .Abstractions (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.Diagnostics, .Abstractions (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.FileProviders.Abstractions, .Physical; Microsoft.Extensions.FileSystemGlobbing (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.Logging, .Abstractions (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.Options, .ConfigurationExtensions; Microsoft.Extensions.Primitives (transitive) | 10.0.16 | MIT |
+| Microsoft.Extensions.Validation (transitive) | 10.0.16 | MIT |
+| Microsoft.JSInterop, Microsoft.JSInterop.WebAssembly (transitive) | 10.0.16 | MIT |
 
 ## MIT License (applies to every component above)
 
