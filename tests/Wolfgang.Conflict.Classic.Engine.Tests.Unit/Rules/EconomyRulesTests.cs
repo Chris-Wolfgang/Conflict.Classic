@@ -9,11 +9,12 @@ public class EconomyRulesTests
 {
     [Theory]
     [InlineData(BuildingKind.City, 100)]
-    [InlineData(BuildingKind.AirFactory, 100)]
+    [InlineData(BuildingKind.Airport, 100)]
+    [InlineData(BuildingKind.AirFactory, 0)]
     [InlineData(BuildingKind.Hq, 0)]
     [InlineData(BuildingKind.LandFactory, 0)]
     [InlineData(BuildingKind.Port, 0)]
-    public void BuildingIncomePerTurn_when_building_kind_is_given_only_city_and_airbase_generate_income(BuildingKind building, int expected)
+    public void Only_cities_and_airports_pay_income(BuildingKind building, int expected)
     {
         Assert.Equal(expected, EconomyRules.BuildingIncomePerTurn(building));
     }

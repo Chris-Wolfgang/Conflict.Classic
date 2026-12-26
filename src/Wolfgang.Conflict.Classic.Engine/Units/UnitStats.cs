@@ -54,7 +54,7 @@ public static class UnitStats
     {
         // No unit moves onto a factory. One built there may stay or leave, not return.
         BuildingKind.LandFactory or BuildingKind.AirFactory => null,
-        BuildingKind.City => 1,
+        BuildingKind.City or BuildingKind.Airport => 1,
         BuildingKind.Hq => 1,
         BuildingKind.Port => domain is MovementDomain.Helicopter or MovementDomain.Fighter ? 1 : null,
         _ => null,
@@ -69,7 +69,7 @@ public static class UnitStats
         BuildingKind.City => 2,
         BuildingKind.Hq => 3,
         BuildingKind.AirFactory => 2,
-        BuildingKind.Port => 0,
+        BuildingKind.Port or BuildingKind.Airport => 0,
         BuildingKind.LandFactory => 2,
         null => terrain switch
         {

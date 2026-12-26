@@ -520,11 +520,11 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Ends the current side's turn. Captures the cities and ports
+    /// Ends the current side's turn. Captures the cities, airports and ports
     /// its units stand on, drains fuel from the units that moved,
     /// transfers control to the other side, delivers that side's pending
     /// order, refreshes per-turn fields on its units, accrues its +100 income
-    /// per owned city and air factory, and checks for victory.
+    /// per owned city and airport, and checks for victory.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The game has already ended.</exception>
@@ -558,7 +558,7 @@ public sealed class GameEngine
         //    materialised unit so it gets full movement this turn).
         var refreshedUnits = RefreshUnitsForTurn(withPending, nextSide);
 
-        // 4. Accrue income for the next side from its cities and air factories.
+        // 4. Accrue income for the next side from its cities and airports.
         var newFunds = CopyFunds(state.Funds);
         newFunds[nextSide] += ComputeIncome(state.Map, newOwners, nextSide, state.BuildingHitPoints);
 

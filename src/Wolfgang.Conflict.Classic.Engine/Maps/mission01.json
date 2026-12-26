@@ -43,7 +43,7 @@
       "q": 0,
       "r": 2,
       "terrain": "Plains",
-      "building": null,
+      "building": "Airport",
       "owner": null
     },
     {
@@ -757,7 +757,7 @@
       "q": 10,
       "r": -1,
       "terrain": "Plains",
-      "building": null,
+      "building": "Airport",
       "owner": null
     },
     {

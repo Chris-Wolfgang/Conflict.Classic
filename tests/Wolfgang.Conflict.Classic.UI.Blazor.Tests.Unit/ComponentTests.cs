@@ -124,6 +124,7 @@ public class ComponentTests : BunitContext
     [InlineData(BuildingKind.City)]
     [InlineData(BuildingKind.Hq)]
     [InlineData(BuildingKind.AirFactory)]
+    [InlineData(BuildingKind.Airport)]
     [InlineData(BuildingKind.Port)]
     [InlineData(BuildingKind.LandFactory)]
     public void A_building_shows_its_owner_until_it_is_destroyed(BuildingKind kind)

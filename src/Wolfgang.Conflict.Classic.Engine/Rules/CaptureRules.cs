@@ -9,8 +9,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 
 /// <summary>
 /// Pure rules for capturing buildings. Per the original game, <i>any</i>
-/// unit can capture: holding a <see cref="BuildingKind.City"/> or
-/// <see cref="BuildingKind.Port"/> through end of turn flips its ownership
+/// unit can capture: holding a <see cref="BuildingKind.City"/>,
+/// <see cref="BuildingKind.Airport"/> or <see cref="BuildingKind.Port"/> through end of turn flips its ownership
 /// ("changes colour"). An HQ is never captured by occupation, and neither is
 /// a factory, which no unit can move onto.
 /// </summary>
@@ -22,7 +22,7 @@ public static class CaptureRules
     /// </summary>
     public static bool IsCapturable(BuildingKind building) => building switch
     {
-        BuildingKind.City or BuildingKind.Port => true,
+        BuildingKind.City or BuildingKind.Airport or BuildingKind.Port => true,
         _ => false,
     };
 
