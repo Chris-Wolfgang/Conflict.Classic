@@ -124,4 +124,48 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
 
         Assert.Throws<InvalidOperationException>(() => engine.EndTurn(over));
     }
+
+
+
+    [Fact]
+    public void A_produced_unit_never_gets_the_id_of_a_destroyed_unit()
+    {
+        var engine = new GameEngine();
+        var factory = new HexCoord(5, 0);
+        var map = new MapDefinition
+        (
+            "ids",
+            10,
+            5,
+            MapDefinition
+                .EnumerateCoords(10, 5)
+                .Select(c => c == factory
+                    ? new Tile(c, Terrain.Plains, BuildingKind.AirFactory, Side.Red)
+                    : new Tile(c, Terrain.Plains, Building: null, Owner: null))
+        );
+        var blue = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0), isCommander: true);
+        var redCommander = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(9, 0), isCommander: true);
+        var victim = Unit.FullStrength(new UnitId(3), Side.Red, TestCatalog.Infantry, new HexCoord(1, 0)) with { HitPoints = 1 };
+        var state = new GameState
+        (
+            map,
+            TestCatalog.Catalog,
+            new[] { blue, redCommander, victim }.ToDictionary(u => u.Id),
+            new Dictionary<HexCoord, Side>(),
+            Side.Blue,
+            turnNumber: 1,
+            phase: GamePhase.PlayerTurn,
+            funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+            winner: null,
+            randomSeed: 7,
+            pendingProduction: new Dictionary<Side, PendingProductionOrder> { [Side.Red] = new(factory, "mig23") }
+        );
+
+        var afterKill = engine.AttackUnit(state, blue.Id, victim.Id);
+        var redTurn = engine.EndTurn(afterKill);
+
+        Assert.False(afterKill.Units.ContainsKey(victim.Id));
+        var produced = Assert.Single(redTurn.Units.Values, u => u.Coord == factory);
+        Assert.Equal(new UnitId(4), produced.Id);
+    }
 }

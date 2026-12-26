@@ -167,4 +167,77 @@ public class StartGameTests : IClassFixture<CatalogFixture>
 
         Assert.Throws<ArgumentException>(() => sut.StartGame(mission, 1));
     }
+
+
+
+    [Fact]
+    public async Task The_next_unit_id_follows_the_last_starting_unit()
+    {
+        var state = new GameEngine().StartGame(await Mission01(), 1);
+
+        Assert.Equal(new UnitId(state.Units.Count + 1), state.NextUnitId);
+    }
+
+
+
+    [Fact]
+    public async Task A_state_whose_next_unit_id_is_already_taken_is_rejected()
+    {
+        var s = new GameEngine().StartGame(await Mission01(), 1);
+
+        Assert.Throws<ArgumentException>
+        (
+            "nextUnitId",
+            () => new GameState
+            (
+                s.Map,
+                s.Catalog,
+                s.Units,
+                s.BuildingOwners,
+                s.NextToAct,
+                s.TurnNumber,
+                s.Phase,
+                s.Funds,
+                s.Winner,
+                s.RandomSeed,
+                nextUnitId: new UnitId(s.Units.Count)
+            )
+        );
+    }
+
+
+
+    [Fact]
+    public async Task Every_command_carries_the_next_unit_id_forward()
+    {
+        var engine = new GameEngine();
+        var s = engine.StartGame(await Mission01(), 1);
+        var counter = new UnitId(500);
+        var state = new GameState
+        (
+            s.Map,
+            s.Catalog,
+            s.Units,
+            s.BuildingOwners,
+            s.NextToAct,
+            s.TurnNumber,
+            s.Phase,
+            s.Funds,
+            s.Winner,
+            s.RandomSeed,
+            nextUnitId: counter
+        );
+        var infantry = state.Units.Values.Single(u => u.Side == Side.Blue && u.Category == UnitCategory.Infantry);
+
+        var moved = engine.MoveUnit(state, infantry.Id, new HexCoord(3, 6));
+        var ordered = engine.BuildUnit(moved, new HexCoord(1, 6), "us-infantry");
+        var redTurn = engine.EndTurn(ordered);
+        var blueTurn = engine.EndTurn(redTurn);
+
+        Assert.Equal(counter, moved.NextUnitId);
+        Assert.Equal(counter, ordered.NextUnitId);
+        Assert.Equal(counter, redTurn.NextUnitId);
+        Assert.True(blueTurn.Units.ContainsKey(counter));
+        Assert.Equal(new UnitId(501), blueTurn.NextUnitId);
+    }
 }

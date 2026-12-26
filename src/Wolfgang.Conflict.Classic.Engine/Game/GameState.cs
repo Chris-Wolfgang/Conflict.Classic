@@ -77,7 +77,33 @@ public sealed class GameState
     /// </summary>
     public IReadOnlyDictionary<Side, PendingProductionOrder> PendingProduction => _pendingProduction;
 
+    /// <summary>
+    /// The id the next produced unit gets. It only ever grows, so the id of a
+    /// destroyed unit is never given to another unit.
+    /// </summary>
+    public UnitId NextUnitId { get; }
+
     /// <summary>Constructs a state snapshot. Most callers should go through <c>GameEngine.StartGame</c> instead.</summary>
+    /// <param name="map">The map for the current mission.</param>
+    /// <param name="catalog">The unit catalog in effect.</param>
+    /// <param name="units">All living units, indexed by id.</param>
+    /// <param name="buildingOwners">Building ownership overrides relative to the starting map.</param>
+    /// <param name="nextToAct">The side whose turn it is.</param>
+    /// <param name="turnNumber">The current turn number.</param>
+    /// <param name="phase">The phase of the game.</param>
+    /// <param name="funds">F.P. held by each side.</param>
+    /// <param name="winner">The winning side, or <see langword="null"/> while the game runs.</param>
+    /// <param name="randomSeed">Seed for the next combat roll.</param>
+    /// <param name="buildingHitPoints">Building HP overrides; none when <see langword="null"/>.</param>
+    /// <param name="buildThisTurn">Where each side built this turn; nowhere when <see langword="null"/>.</param>
+    /// <param name="pendingProduction">Queued production orders; none when <see langword="null"/>.</param>
+    /// <param name="nextUnitId">
+    /// The id for the next produced unit. When <see langword="null"/> it is one
+    /// above the highest id in <paramref name="units"/>; pass it when rebuilding
+    /// a saved state, because destroyed units are no longer in that list.
+    /// </param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="nextUnitId"/> is not above every id in <paramref name="units"/>.</exception>
     public GameState(
         MapDefinition map,
         UnitCatalog catalog,
@@ -91,7 +117,8 @@ public sealed class GameState
         int randomSeed,
         IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
         IReadOnlyDictionary<Side, HexCoord>? buildThisTurn = null,
-        IReadOnlyDictionary<Side, PendingProductionOrder>? pendingProduction = null)
+        IReadOnlyDictionary<Side, PendingProductionOrder>? pendingProduction = null,
+        UnitId? nextUnitId = null)
     {
         Map = map ?? throw new ArgumentNullException(nameof(map));
         Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -106,7 +133,31 @@ public sealed class GameState
         Phase = phase;
         Winner = winner;
         RandomSeed = randomSeed;
+
+        var firstFreeId = FirstFreeUnitId(units);
+        if (nextUnitId is { } id && id.Value < firstFreeId.Value)
+        {
+            throw new ArgumentException($"Next unit id {id} is already in use or below a living unit's id.", nameof(nextUnitId));
+        }
+        NextUnitId = nextUnitId ?? firstFreeId;
     }
+
+
+
+    private static UnitId FirstFreeUnitId(IReadOnlyDictionary<UnitId, Unit> units)
+    {
+        var max = 0;
+        foreach (var id in units.Keys)
+        {
+            if (id.Value > max)
+            {
+                max = id.Value;
+            }
+        }
+        return new UnitId(max + 1);
+    }
+
+
 
     /// <summary>True if <paramref name="side"/> has already produced a unit this turn.</summary>
     public bool HasBuiltThisTurn(Side side) => _buildThisTurn.ContainsKey(side);

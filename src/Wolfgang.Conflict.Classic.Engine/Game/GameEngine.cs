@@ -299,7 +299,8 @@ public sealed class GameEngine
             randomSeed: unchecked(state.RandomSeed * 1103515245 + 12345),
             buildingHitPoints: newHits,
             buildThisTurn: state.BuildThisTurn,
-            pendingProduction: state.PendingProduction);
+            pendingProduction: state.PendingProduction,
+            nextUnitId: state.NextUnitId);
     }
 
     // Factories self-repair between attacks: a non-fatal strike heals back
@@ -403,7 +404,8 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             randomSeed: state.RandomSeed,
             buildThisTurn: newBuildThisTurn,
-            pendingProduction: newPending);
+            pendingProduction: newPending,
+            nextUnitId: state.NextUnitId);
     }
 
     private static Dictionary<Side, HexCoord> CopyBuildThisTurn(IReadOnlyDictionary<Side, HexCoord> source)
@@ -458,7 +460,7 @@ public sealed class GameEngine
         // 2b. Materialise any production the incoming side ordered last
         //     turn — the unit appears on its factory hex now, at the
         //     START of that side's turn.
-        var (withPending, newPending) = MaterialisePendingFor(fuelDrained, state, nextSide);
+        var (withPending, newPending, nextUnitId) = MaterialisePendingFor(fuelDrained, state, nextSide);
 
         // 3. Refresh the next side's per-turn fields (including the freshly
         //    materialised unit so it gets full movement this turn).
@@ -490,7 +492,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: newBuildThisTurn,
-            pendingProduction: newPending);
+            pendingProduction: newPending,
+            nextUnitId: nextUnitId);
 
         return CheckVictory(next);
     }
@@ -582,7 +585,8 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             randomSeed: state.RandomSeed,
             buildThisTurn: state.BuildThisTurn,
-            pendingProduction: state.PendingProduction);
+            pendingProduction: state.PendingProduction,
+            nextUnitId: state.NextUnitId);
     }
 
 
@@ -620,13 +624,13 @@ public sealed class GameEngine
         return drained;
     }
 
-    private static (IReadOnlyDictionary<UnitId, Unit> Units, Dictionary<Side, PendingProductionOrder> Pending)
+    private static (IReadOnlyDictionary<UnitId, Unit> Units, Dictionary<Side, PendingProductionOrder> Pending, UnitId NextUnitId)
         MaterialisePendingFor(IReadOnlyDictionary<UnitId, Unit> units, GameState state, Side incomingSide)
     {
         var pending = CopyPending(state.PendingProduction);
         if (!pending.TryGetValue(incomingSide, out var order))
         {
-            return (units, pending);
+            return (units, pending, state.NextUnitId);
         }
 
         // Drop the order; if the factory has been destroyed, lost, or is
@@ -634,30 +638,20 @@ public sealed class GameEngine
         // (The player paid for it last turn — gamble lost.)
         pending.Remove(incomingSide);
 
-        if (!state.HasIntactBuilding(order.FactoryCoord)) { return (units, pending); }
-        if (state.GetBuildingOwner(order.FactoryCoord) != incomingSide) { return (units, pending); }
+        if (!state.HasIntactBuilding(order.FactoryCoord)) { return (units, pending, state.NextUnitId); }
+        if (state.GetBuildingOwner(order.FactoryCoord) != incomingSide) { return (units, pending, state.NextUnitId); }
         foreach (var existing in units.Values)
         {
-            if (existing.Coord == order.FactoryCoord) { return (units, pending); }
+            if (existing.Coord == order.FactoryCoord) { return (units, pending, state.NextUnitId); }
         }
-        if (!state.Catalog.Contains(order.TypeId)) { return (units, pending); }
+        if (!state.Catalog.Contains(order.TypeId)) { return (units, pending, state.NextUnitId); }
 
         var type = state.Catalog.Get(order.TypeId);
-        var newId = NextUnitId(units);
+        var newId = state.NextUnitId;
         var fresh = Unit.FullStrength(newId, incomingSide, type, order.FactoryCoord);
         var newUnits = CopyUnits(units);
         newUnits[newId] = fresh;
-        return (newUnits, pending);
-    }
-
-    private static UnitId NextUnitId(IReadOnlyDictionary<UnitId, Unit> units)
-    {
-        var max = 0;
-        foreach (var id in units.Keys)
-        {
-            if (id.Value > max) { max = id.Value; }
-        }
-        return new UnitId(max + 1);
+        return (newUnits, pending, new UnitId(newId.Value + 1));
     }
 
     private static Dictionary<UnitId, Unit> RefreshUnitsForTurn(IReadOnlyDictionary<UnitId, Unit> units, Side sideStartingTurn)
@@ -785,7 +779,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
-            pendingProduction: state.PendingProduction);
+            pendingProduction: state.PendingProduction,
+            nextUnitId: state.NextUnitId);
 
     private static GameState WithUnitsAndFunds(
         GameState state,
@@ -805,5 +800,6 @@ public sealed class GameEngine
             randomSeed: advanceSeed ? unchecked(state.RandomSeed * 1103515245 + 12345) : state.RandomSeed,
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
-            pendingProduction: state.PendingProduction);
+            pendingProduction: state.PendingProduction,
+            nextUnitId: state.NextUnitId);
 }
