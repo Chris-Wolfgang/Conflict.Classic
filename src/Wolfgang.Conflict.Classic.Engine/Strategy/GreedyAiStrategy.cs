@@ -50,6 +50,13 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
                 continue;
             }
 
+            // As in the original game, take supplies as soon as they are at
+            // hand. They cost neither the move nor the attack.
+            if (NeedsAvailableSupply(state, unit))
+            {
+                return StrategyAction.Supply(unit.Id);
+            }
+
             // The commander is the "H" — losing it ends the game. It holds
             // its ground (ideally a friendly city for supply / repair), only
             // counter-attacking enemies that walk adjacent. It never marches
@@ -72,6 +79,12 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
 
         return StrategyAction.EndTurn;
     }
+
+    private static bool NeedsAvailableSupply(GameState state, Unit unit)
+        => SupplyRules.AvailableSource(state, unit) is { } source
+            && SupplyRules.ApplySupply(unit, source) != unit with { HasSupplied = true };
+
+
 
     private static bool TryAttack(GameState state, Unit unit, out StrategyAction action)
     {

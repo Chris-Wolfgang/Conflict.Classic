@@ -3,6 +3,7 @@
 @using Wolfgang.Conflict.Classic.Engine.Game
 @using Wolfgang.Conflict.Classic.Engine.Hex
 @using Wolfgang.Conflict.Classic.Engine.Players
+@using Wolfgang.Conflict.Classic.Engine.Rules
 @using Wolfgang.Conflict.Classic.Engine.Units
 @using Wolfgang.Conflict.Classic.UI.Blazor.Components
 @using Wolfgang.Conflict.Classic.UI.Blazor.Services
@@ -138,11 +139,11 @@
                 @if (Service.PendingAttack is null)
                 {
                     <div class="controls">
-                        @if (Service.CanSupplySelected())
+                        @if (Service.SelectedSupplySource() is { } source)
                         {
                             <button class="action-button supply"
                                     @onclick="Service.SupplySelected">
-                                Supply (refuel + repair)
+                                Supply (refuel + @(source == SupplyRules.SupplySource.Building ? "repair" : "rearm"))
                             </button>
                         }
                         <button class="action-button"

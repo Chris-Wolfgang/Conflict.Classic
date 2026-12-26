@@ -73,6 +73,33 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         Assert.True(action.Hex.Q > 0);
     }
 
+    [Theory]
+    [InlineData(1, 14, 15, false, StrategyActionKind.Supply)]
+    [InlineData(8, 13, 15, false, StrategyActionKind.Supply)]
+    [InlineData(1, 1, 15, true, StrategyActionKind.Attack)]
+    [InlineData(8, 14, 15, false, StrategyActionKind.Attack)]
+    [InlineData(8, 14, 4, false, StrategyActionKind.Attack)]
+    public async Task A_unit_beside_a_truck_takes_what_it_lacks_once_before_it_attacks(
+        int fuel, int ammo, int life, bool hasSupplied, StrategyActionKind expected)
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(1, 1)) with
+        {
+            Fuel = fuel,
+            Ammo = ammo,
+            HitPoints = life,
+            HasSupplied = hasSupplied,
+        };
+        var truck = Unit.FullStrength(new UnitId(2), Side.Blue, TestCatalog.Get("us-supply-truck"), new HexCoord(0, 1));
+        var enemy = Unit.FullStrength(new UnitId(3), Side.Red, TestCatalog.Tank, new HexCoord(2, 1));
+
+        var action = await new GreedyAiStrategy().ChooseNextActionAsync(OpenState(tank, truck, enemy), Side.Blue);
+
+        Assert.Equal(expected, action.Kind);
+        Assert.Equal(tank.Id, action.UnitId);
+    }
+
+
+
     [Fact]
     public async Task ChooseNextActionAsync_when_enemy_is_adjacent_to_commander_attacks_it()
     {

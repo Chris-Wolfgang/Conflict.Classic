@@ -131,6 +131,39 @@ public class PageTests : BunitContext
 
 
     [Fact]
+    public async Task The_supply_button_says_whether_the_supplier_can_repair()
+    {
+        var state = await TestGame.CreateAsync();
+        var service = AddService(state
+            .WithUnit(TestGame.BlueTank, u => u with { Fuel = 1 })
+            .WithUnit(TestGame.BlueInfantry, u => u with { Type = state.Catalog.Get("us-supply-truck"), Coord = new HexCoord(2, 0) }));
+        var page = Render<Game>();
+
+        service.OnHexClicked(new HexCoord(3, 0));
+        Assert.Equal("Supply (refuel + rearm)", Button(page, "Supply").TextContent.Trim());
+        Button(page, "Supply").Click();
+
+        var tank = service.CurrentState!.Units[TestGame.BlueTank];
+        Assert.Equal(tank.Type.MaxFuel, tank.Fuel);
+        Assert.Empty(page.FindAll("button.supply"));
+    }
+
+
+
+    [Fact]
+    public async Task The_supply_button_offers_repair_in_a_city()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+
+        service.OnHexClicked(TestGame.City);
+
+        Assert.Equal("Supply (refuel + repair)", Button(page, "Supply").TextContent.Trim());
+    }
+
+
+
+    [Fact]
     public async Task The_attack_prompt_can_be_cancelled_or_confirmed()
     {
         var service = AddService((await TestGame.CreateAsync()).WithSeedFor(TestGame.RedTank, Weapon.Special, r => r.Units.ContainsKey(TestGame.BlueTank)));
