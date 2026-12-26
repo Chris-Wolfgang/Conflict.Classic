@@ -23,8 +23,9 @@ public sealed class ConflictService
     private const int AiBuildPreviewMs = 3200;
 
     private readonly GameEngine _engine = new();
-    private readonly IPlayerStrategy _aiStrategy = new GreedyAiStrategy();
+    private readonly IPlayerStrategy _aiStrategy;
     private readonly IJSRuntime _js;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ConflictService"/> class.
@@ -34,8 +35,19 @@ public sealed class ConflictService
     /// when <see cref="SaveLogAsync"/> saves the event log.
     /// </param>
     public ConflictService(IJSRuntime js)
+        : this(js, new GreedyAiStrategy(), TimeProvider.System)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance with a given AI and clock, so tests can script
+    /// the AI's turn and need not wait for its pacing delays.
+    /// </summary>
+    internal ConflictService(IJSRuntime js, IPlayerStrategy aiStrategy, TimeProvider timeProvider)
     {
         _js = js;
+        _aiStrategy = aiStrategy;
+        _timeProvider = timeProvider;
     }
 
     /// <summary>Every event since the mission started; newest entries appended at the end.</summary>
@@ -73,7 +85,7 @@ public sealed class ConflictService
     public event EventHandler? StateChanged;
 
     /// <summary>The current game state, or <see langword="null"/> if no mission has been started.</summary>
-    public GameState? CurrentState { get; private set; }
+    public GameState? CurrentState { get; internal set; }
 
     /// <summary>The id of the currently-selected unit, if any.</summary>
     public UnitId? SelectedUnitId { get; private set; }
@@ -501,7 +513,7 @@ public sealed class ConflictService
                 OpenedFactory = action.Hex;
                 AiBuildPreviewTypeId = action.ProduceTypeId;
                 Notify();
-                await Task.Delay(AiBuildPreviewMs, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMilliseconds(AiBuildPreviewMs), _timeProvider, cancellationToken).ConfigureAwait(false);
                 CurrentState = ApplyAction(action, s);
                 Log($"AI build queued: {action.ProduceTypeId} at ({action.Hex.Q},{action.Hex.R})");
             }
@@ -534,7 +546,7 @@ public sealed class ConflictService
         // play out one step at a time rather than all at once.
         if (action.Kind != StrategyActionKind.EndTurn && action.Kind != StrategyActionKind.Build)
         {
-            await Task.Delay(AiActionDelayMs, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(AiActionDelayMs), _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
 

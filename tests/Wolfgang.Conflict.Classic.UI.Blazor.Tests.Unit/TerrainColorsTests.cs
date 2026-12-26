@@ -2,7 +2,7 @@ using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.UI.Blazor.Rendering;
 using Xunit;
 
-namespace Wolfgang.Conflict.Classic.UI.Blazor.Tests.Unit;
+namespace Wolfgang.Conflict.Classic.UI.Blazor.Tests;
 
 public class TerrainColorsTests
 {

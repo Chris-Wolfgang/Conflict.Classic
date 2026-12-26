@@ -1,0 +1,267 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Wolfgang.Conflict.Classic.Engine.Game;
+using Wolfgang.Conflict.Classic.Engine.Hex;
+using Wolfgang.Conflict.Classic.Engine.Map;
+using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Strategy;
+using Wolfgang.Conflict.Classic.UI.Blazor.Components;
+using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
+using Wolfgang.Conflict.Classic.UI.Blazor.Services;
+using Xunit;
+
+namespace Wolfgang.Conflict.Classic.UI.Blazor.Tests;
+
+public class PageTests : BunitContext
+{
+    private readonly FakeJsRuntime _js = new();
+
+
+
+    private ConflictService AddService(GameState? state = null)
+    {
+        var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CurrentState = state };
+        Services.AddSingleton(service);
+        return service;
+    }
+
+
+
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<Game> page, string text)
+        => page.FindAll("button").Single(b => b.TextContent.Trim().StartsWith(text, StringComparison.Ordinal));
+
+
+
+    [Fact]
+    public void The_home_page_shows_the_product_name_and_links_to_the_game()
+    {
+        var page = Render<Home>();
+
+        Assert.Equal("Conflict Classic", page.Find("h1").TextContent);
+        Assert.Equal("game", page.Find("a").GetAttribute("href"));
+    }
+
+
+
+    [Theory]
+    [InlineData("", "Conflict Classic")]
+    [InlineData("game", "Mission 01: First Strike")]
+    public void The_router_shows_each_page(string path, string heading)
+    {
+        AddService();
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<NavigationManager>().NavigateTo(path);
+
+        Assert.Equal(heading, Render<App>().Find("main h1").TextContent);
+    }
+
+
+
+    [Fact]
+    public void The_router_says_so_when_there_is_no_such_page()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<NavigationManager>().NavigateTo("nowhere");
+
+        Assert.Contains("nothing at this address", Render<App>().Find("main [role=alert]").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Start_shows_the_board_the_status_and_the_log()
+    {
+        var service = AddService();
+        var page = Render<Game>();
+
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.NotNull(service.CurrentState);
+        Assert.Equal("Turn 1", page.Find(".turn").TextContent);
+        Assert.Equal("Blue's turn", page.Find(".side").TextContent);
+        Assert.Contains("Click one of your units", page.Find(".hint").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Mission 01 started", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task The_side_panel_shows_the_selected_unit()
+    {
+        var service = AddService((await TestGame.CreateAsync()).WithUnit(TestGame.BlueCommander, u => u with { Fuel = 0, HasMoved = true, HasAttacked = true }));
+        var page = Render<Game>();
+
+        service.OnHexClicked(new HexCoord(3, 0));
+        Assert.Equal("M60A3", page.Find(".side-panel h2").TextContent.Trim());
+        Assert.Contains("not moved, not attacked", page.Find(".unit-stats").TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.FindAll(".low"));
+
+        service.OnHexClicked(new HexCoord(1, 0));
+        Assert.Equal("M1A1 Abrams (H)", page.Find(".side-panel h2").TextContent.Trim());
+        Assert.Contains("(out of fuel)", page.Find(".low").TextContent, StringComparison.Ordinal);
+
+        Button(page, "Deselect").Click();
+        Assert.Empty(page.FindAll(".unit-stats"));
+    }
+
+
+
+    [Theory]
+    [InlineData("red-infantry", "Total Victory likely")]
+    [InlineData("zsu23", "Total Victory likely")]
+    [InlineData("brdm2", "At advantage")]
+    [InlineData("t62", "Even fight")]
+    [InlineData("t80", "At disadvantage")]
+    [InlineData("su25", "Heavy losses likely")]
+    public async Task The_attack_prompt_shows_the_outlook_from_the_manuals_chart(string redTypeId, string outlook)
+    {
+        var state = await TestGame.CreateAsync();
+        var service = AddService(state.WithUnit(TestGame.RedTank, u => u with { Type = state.Catalog.Get(redTypeId) }));
+        var page = Render<Game>();
+        service.OnHexClicked(new HexCoord(3, 0));
+
+        service.OnHexClicked(new HexCoord(4, 0));
+
+        Assert.Equal($"Outlook: {outlook}", page.Find(".outlook").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task The_attack_prompt_can_be_cancelled_or_confirmed()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+        service.OnHexClicked(new HexCoord(3, 0));
+        service.OnHexClicked(TestGame.RedLandFactory);
+        Assert.Equal("Target LIFE: 15 / 15", page.Find(".outlook").TextContent);
+
+        Button(page, "Cancel").Click();
+        Assert.Empty(page.FindAll(".attack-confirm"));
+        Assert.Null(service.PendingAttack);
+
+        service.OnHexClicked(new HexCoord(4, 0));
+        Button(page, "Attack").Click();
+        Assert.Empty(page.FindAll(".attack-confirm"));
+        Assert.True(service.CurrentState!.Units[TestGame.BlueTank].HasAttacked);
+    }
+
+
+
+    [Fact]
+    public async Task The_supply_button_shows_only_for_a_unit_that_can_supply()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+        Assert.Empty(page.FindAll(".supply"));
+        service.OnHexClicked(TestGame.City);
+
+        page.Find(".supply").Click();
+
+        Assert.True(service.CurrentState!.Units[TestGame.BlueInfantry].HasSupplied);
+        Assert.Empty(page.FindAll(".supply"));
+    }
+
+
+
+    [Fact]
+    public async Task Clicking_the_board_opens_the_production_menu_and_Build_orders_the_unit()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+
+        page.FindAll("polygon[style]")[0].Click();
+        Assert.Equal(TestGame.BlueLandFactory, page.FindComponent<ProductionMenu>().Instance.Factory);
+        page.FindAll(".production-slot")[0].Click();
+        page.Find(".build").Click();
+
+        Assert.Empty(page.FindAll(".production-menu"));
+        Assert.Equal("us-infantry", service.CurrentState!.PendingProduction[Side.Blue].TypeId);
+    }
+
+
+
+    [Fact]
+    public async Task End_Turn_plays_the_AI_turn()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+
+        Button(page, "End Turn").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("Turn 2", page.Find(".turn").TextContent));
+        Assert.True(service.IsHumanTurn);
+    }
+
+
+
+    [Fact]
+    public async Task On_the_AI_turn_End_Turn_is_disabled_and_the_hint_says_who_moves()
+    {
+        AddService((await TestGame.CreateAsync()).With(nextToAct: Side.Red));
+        var page = Render<Game>();
+
+        Assert.Equal("Red is moving...", page.Find(".hint").TextContent);
+        Assert.Equal("Red's turn", page.Find(".side.red").TextContent);
+        Assert.True(Button(page, "End Turn").HasAttribute("disabled"));
+    }
+
+
+
+    [Theory]
+    [InlineData(Side.Blue, "blue")]
+    [InlineData(Side.Red, "red")]
+    public async Task Game_over_names_the_winner_and_Play_again_starts_a_new_game(Side winner, string cssClass)
+    {
+        var service = AddService((await TestGame.CreateAsync()).With(phase: GamePhase.GameOver, winner: winner));
+        var page = Render<Game>();
+        Assert.Equal(winner.ToString(), page.Find($".game-over strong.{cssClass}").TextContent);
+        Assert.Equal("Game over.", page.Find(".hint").TextContent);
+
+        Button(page, "Play again").Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".game-over")));
+        Assert.Equal(GamePhase.PlayerTurn, service.CurrentState!.Phase);
+    }
+
+
+
+    [Fact]
+    public async Task The_log_shows_the_newest_500_entries_first_and_saves_them_all()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        service.OnHexClicked(TestGame.BlueLandFactory);
+        for (var i = 0; i < 510; i++)
+        {
+            // A rejected build is the cheapest thing that adds a log entry.
+            service.BuildAtOpenedFactory($"type-{i}");
+        }
+        service.CloseFactoryMenu();
+        var page = Render<Game>();
+
+        var lines = page.FindAll(".event-log-line");
+        Assert.Equal(501, lines.Count);
+        Assert.Contains("type-509", lines[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("10 earlier entries", lines[^1].TextContent, StringComparison.Ordinal);
+
+        Button(page, "Save log to file").Click();
+        Assert.Contains("type-0'", (string)Assert.Single(_js.Calls).Args[1]!, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task A_page_that_is_gone_no_longer_listens_to_the_service()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+        var renders = page.RenderCount;
+        page.Instance.Dispose();
+
+        service.OnHexClicked(new HexCoord(3, 0));
+
+        Assert.Equal(renders, page.RenderCount);
+    }
+}
