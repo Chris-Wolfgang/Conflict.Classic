@@ -72,7 +72,7 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
     public async Task ChooseNextActionAsync_when_commander_has_no_adjacent_enemy_ends_turn_without_moving()
     {
         // With only the commander available, the AI should EndTurn rather
-        // than march the HQ unit into harm's way.
+        // than march it into harm's way.
         var hq = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0), isCommander: true);
         var enemy = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(8, 0));
         var state = OpenState(hq, enemy);
@@ -86,12 +86,12 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
     public async Task ChooseNextActionAsync_when_first_turn_builds_most_expensive_affordable_unit_at_airbase()
     {
         // Difficulty 1 doctrine: turn 1 = air, turn 2 = land, alternating.
-        // The greedy AI also takes the priciest unit it can pay for.
+        // The greedy AI also takes the highest-valued unit its F.P. unlocks.
         var mission = await MissionLoader.LoadMission01Async();
         var engine = new GameEngine();
         var start = engine.StartGame(mission, randomSeed: 1);
         // Skip Blue's turn to land on Red's turn 1, then give Red enough
-        // F.P. to afford any of its air roster (top costs 7800).
+        // F.P. to unlock its whole air roster (the top slot needs 6200).
         var afterBlueEnd = engine.EndTurn(start);
         var richRed = WithFundsAndTurn(afterBlueEnd, redFunds: 10_000, turnNumber: 1);
 
@@ -111,15 +111,14 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var engine = new GameEngine();
         var start = engine.StartGame(mission, randomSeed: 1);
         var afterBlueEnd = engine.EndTurn(start);
-        // Move the Red commander off the factory neighbour so the factory
-        // hex (9,-4) stays empty for production. Then advance to turn 2.
+        // Nothing stands on the Red factory hex (9,-4), so it can produce.
         var turn2 = WithFundsAndTurn(afterBlueEnd, redFunds: 10_000, turnNumber: 2);
 
         var action = await new GreedyAiStrategy().ChooseNextActionAsync(turn2, Side.Red);
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
         Assert.Equal(new HexCoord(9, -4), action.Hex); // Red Factory
-        // Most expensive Red land roster: SA-8 SAM at 4600 F.P. (T-80 is HQ-only).
+        // Most expensive Red land roster: SA-8 SAM at 4600 F.P. (the T-80 is not in the roster).
         Assert.Equal("sa8", action.ProduceTypeId);
     }
 
