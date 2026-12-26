@@ -19,7 +19,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// <param name="MovementPoints">Manual "MOVING": hexes per turn.</param>
 /// <param name="MaxFuel">Manual "FUEL": turns of movement before refuelling.</param>
 /// <param name="MaxAmmo">Manual "SHELL": special-weapon ammunition capacity.</param>
-/// <param name="ProductionCost">Manual "F.P." cost to build.</param>
+/// <param name="ProductionCost">
+/// Manual "F.P." value. Building is free: this is the F.P. a side must hold to
+/// unlock the type, and half of it is lost when the unit is destroyed.
+/// </param>
 /// <param name="HasManeuver5">Whether the unit can use Defense Maneuver 5.</param>
 /// <param name="CanCapture">Whether the unit can capture buildings.</param>
 /// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon.</param>

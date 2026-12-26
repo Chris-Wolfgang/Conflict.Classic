@@ -37,7 +37,7 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
     {
         // Difficulty 1 doctrine: spend the once-per-turn build first.
         // Turn 1 buys aircraft; turn 2 buys ground; alternates forever.
-        // Within a factory, take the most expensive thing we can afford.
+        // Within a factory, take the highest-valued type our F.P. unlocks.
         if (!state.HasBuiltThisTurn(side) && TryBuild(state, side, out var build))
         {
             return build;
@@ -123,7 +123,7 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
             return false;
         }
 
-        // Most expensive thing we can pay for right now.
+        // The highest-valued type our F.P. unlocks right now (building is free).
         var affordable = ProductionRules.AffordableAt(state, kind, side);
         if (affordable.Count == 0)
         {
