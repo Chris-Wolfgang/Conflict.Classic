@@ -155,9 +155,16 @@
                 </button>
             </header>
             <div class="event-log-scroll">
-                @for (var i = Service.EventLog.Count - 1; i >= 0; i--)
+                @{
+                    var hiddenLogLines = Math.Max(0, Service.EventLog.Count - MaxLogLinesShown);
+                }
+                @for (var i = Service.EventLog.Count - 1; i >= hiddenLogLines; i--)
                 {
                     <div class="event-log-line">@Service.EventLog[i]</div>
+                }
+                @if (hiddenLogLines > 0)
+                {
+                    <div class="event-log-line">&hellip; @hiddenLogLines earlier entries not shown; the saved file has them all.</div>
                 }
             </div>
         </section>
@@ -165,6 +172,9 @@
 </div>
 
 @code {
+    /// <summary>How many of the newest log entries the page renders; the service keeps them all.</summary>
+    private const int MaxLogLinesShown = 500;
+
     protected override void OnInitialized()
     {
         Service.StateChanged += HandleStateChanged;

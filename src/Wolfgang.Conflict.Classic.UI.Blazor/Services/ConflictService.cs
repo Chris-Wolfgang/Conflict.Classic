@@ -38,10 +38,14 @@ public sealed class ConflictService
         _js = js;
     }
 
-    /// <summary>Rolling event log; newest entries appended at the end.</summary>
+    /// <summary>Every event since the mission started; newest entries appended at the end.</summary>
     private readonly List<string> _eventLog = new();
 
-    /// <summary>Read-only view of the in-game event log.</summary>
+    /// <summary>
+    /// Read-only view of the in-game event log. It is complete — the first
+    /// entry holds the RNG seed — so a saved log covers the whole game; a view
+    /// that shows it should limit how many entries it renders.
+    /// </summary>
     public IReadOnlyList<string> EventLog => _eventLog;
 
     /// <summary>
@@ -59,11 +63,6 @@ public sealed class ConflictService
     {
         var prefix = CurrentState is { } s ? $"T{s.TurnNumber}:{s.NextToAct}" : "T?:?";
         _eventLog.Add($"[{prefix}] {entry}");
-        // Cap log to avoid memory creep over very long sessions.
-        if (_eventLog.Count > 500)
-        {
-            _eventLog.RemoveAt(0);
-        }
     }
 
     /// <summary>Which side is human-controlled in this UI session.</summary>
