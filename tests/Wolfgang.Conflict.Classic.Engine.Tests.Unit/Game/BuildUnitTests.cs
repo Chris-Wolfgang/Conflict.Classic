@@ -1,6 +1,8 @@
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
+using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Units;
 using Xunit;
 
@@ -90,15 +92,54 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public async Task BuildUnit_when_funds_are_zero_still_succeeds()
+    public async Task A_build_is_rejected_when_the_side_has_one_FP_less_than_the_unlock_threshold()
     {
-        // Building is free; funds are irrelevant to whether a build is legal.
-        var (engine, state) = await StartMission01WithFunds(blueFunds: 0);
+        // Building is free, but F.P. is the threshold that unlocks a slot.
+        var (engine, state) = await StartMission01WithFunds(blueFunds: TestCatalog.Tank.ProductionCost - 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id));
+
+        Assert.Contains("F.P.", ex.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task A_build_at_exactly_the_unlock_threshold_is_queued_and_costs_nothing()
+    {
+        var threshold = TestCatalog.Tank.ProductionCost;
+        var (engine, state) = await StartMission01WithFunds(blueFunds: threshold);
 
         var next = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
 
-        Assert.Equal(0, next.Funds[Side.Blue]);
+        Assert.Equal(threshold, next.Funds[Side.Blue]);
         Assert.True(next.PendingProduction.ContainsKey(Side.Blue));
+    }
+
+
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    [InlineData(4200)]
+    [InlineData(5000)]
+    [InlineData(10000)]
+    public async Task BuildUnit_accepts_exactly_the_types_AffordableAt_offers(int blueFunds)
+    {
+        var (engine, state) = await StartMission01WithFunds(blueFunds);
+
+        foreach (var (kind, hex) in new[] { (BuildingKind.LandFactory, BlueFactory), (BuildingKind.AirFactory, BlueAirbase) })
+        {
+            var offered = ProductionRules
+                .AffordableAt(state, kind, Side.Blue)
+                .Select(d => d.Id);
+            var accepted = ProductionRules
+                .ProducibleAt(state.Catalog, kind, Side.Blue)
+                .Where(d => Record.Exception(() => engine.BuildUnit(state, hex, d.Id)) is null)
+                .Select(d => d.Id);
+
+            Assert.Equal(offered, accepted);
+        }
     }
 
     [Fact]
