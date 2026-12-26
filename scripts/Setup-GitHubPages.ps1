@@ -462,6 +462,7 @@ try {
 
 # Check and enable GitHub Pages
 Write-Step "Configuring GitHub Pages settings..."
+$pagesFailed = $false
 try {
     # Get current Pages configuration
     $pagesInfo = gh api "/repos/$Repository/pages" 2>&1
@@ -501,11 +502,13 @@ try {
                 try {
                     $updateOutput = gh api --method PUT "/repos/$Repository/pages" --input $tempFile 2>&1
                     if ($LASTEXITCODE -ne 0) {
+                        $pagesFailed = $true
                         Write-Error-Custom "Failed to update GitHub Pages configuration. GitHub CLI output:`n$updateOutput"
                     } else {
                         Write-Success "Updated GitHub Pages to use gh-pages branch"
                     }
                 } catch {
+                    $pagesFailed = $true
                     Write-Error-Custom "Failed to update GitHub Pages configuration: $_"
                 } finally {
                     if (Test-Path $tempFile) {
@@ -543,6 +546,7 @@ try {
             try {
                 $enableOutput = gh api --method POST "/repos/$Repository/pages" --input $tempFile 2>&1
                 if ($LASTEXITCODE -ne 0) {
+                    $pagesFailed = $true
                     Write-Error-Custom "Failed to enable GitHub Pages. GitHub CLI output:`n$enableOutput"
                     Write-Host "You may need to enable it manually in: Settings → Pages" -ForegroundColor Yellow
                 } else {
@@ -559,6 +563,7 @@ try {
                     }
                 }
             } catch {
+                $pagesFailed = $true
                 Write-Error-Custom "Failed to enable GitHub Pages: $_"
                 Write-Host "You may need to enable it manually in: Settings → Pages" -ForegroundColor Yellow
             } finally {
@@ -569,8 +574,15 @@ try {
         }
     }
 } catch {
-    Write-Warning-Custom "Could not check GitHub Pages configuration"
+    $pagesFailed = $true
+    Write-Warning-Custom "Could not check GitHub Pages configuration: $_"
     Write-Info "You may need to enable GitHub Pages manually in: Settings → Pages"
+}
+
+if ($pagesFailed) {
+    # Stop before the success summary and the self-delete below, so the script can be run again.
+    Write-Host "GitHub Pages was not configured. Fix the cause and run this script again." -ForegroundColor Yellow
+    exit 1
 }
 
 # Verify DocFX workflow configuration
