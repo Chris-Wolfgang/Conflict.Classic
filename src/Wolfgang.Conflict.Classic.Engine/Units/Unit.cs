@@ -40,11 +40,23 @@ public sealed record Unit(
     bool HasSupplied,
     bool IsCommander)
 {
+    private const int CommanderTankMovementPoints = 6;
+
+
+
     /// <summary>True if the unit has zero HP.</summary>
     public bool IsDead => HitPoints <= 0;
 
     /// <summary>The unit's functional category (shortcut for <c>Type.Category</c>).</summary>
     public UnitCategory Category => Type.Category;
+
+    /// <summary>
+    /// Hexes the unit can move per turn. A commander's tank moves 6 in the
+    /// original game, one more than an ordinary tank of its model.
+    /// </summary>
+    public int MovementPoints => MovementPointsOf(Type, IsCommander);
+
+
 
     /// <summary>
     /// The weapons the unit can use now, the best one first: the special weapon
@@ -78,10 +90,15 @@ public sealed record Unit(
             HitPoints: UnitStats.MaxHitPoints,
             Fuel: type.MaxFuel,
             Ammo: type.MaxAmmo,
-            MovesRemaining: type.MovementPoints,
+            MovesRemaining: MovementPointsOf(type, isCommander),
             HasMoved: false,
             HasAttacked: false,
             HasSupplied: false,
             IsCommander: isCommander);
     }
+
+
+
+    private static int MovementPointsOf(UnitTypeDefinition type, bool isCommander)
+        => isCommander && type.Category == UnitCategory.BattleTank ? CommanderTankMovementPoints : type.MovementPoints;
 }

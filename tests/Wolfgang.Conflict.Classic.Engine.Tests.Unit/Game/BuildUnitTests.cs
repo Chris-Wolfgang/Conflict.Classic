@@ -193,6 +193,19 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
+    public async Task A_commander_tank_gets_its_six_moves_back_each_turn()
+    {
+        var (engine, state) = await StartMission01WithFunds(blueFunds: 0);
+
+        var backToBlue = engine.EndTurn(engine.EndTurn(state));
+
+        var commander = Assert.Single(backToBlue.Units.Values, u => u.Side == Side.Blue && u.IsCommander);
+        Assert.Equal(6, commander.MovesRemaining);
+    }
+
+
+
+    [Fact]
     public async Task EndTurn_when_side_built_this_turn_clears_one_build_per_turn_flag()
     {
         var (engine, state) = await StartMission01WithFunds();
