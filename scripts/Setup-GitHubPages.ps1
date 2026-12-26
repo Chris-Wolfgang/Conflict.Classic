@@ -399,43 +399,8 @@ try {
     } else {
         Write-Info "gh-pages branch does not exist yet"
 
-        # Check for uncommitted changes before creating gh-pages branch
-        $gitStatus = git status --porcelain 2>&1
-        if (-not [string]::IsNullOrWhiteSpace($gitStatus)) {
-            Write-Warning-Custom "You have uncommitted changes in your working directory."
-            Write-Info "Please commit or stash your changes before proceeding."
-            Write-Info "Uncommitted changes:`n$gitStatus"
-            $response = Read-Host "Do you want to continue anyway? This may cause data loss. (y/N)"
-            if ($response -ne 'y' -and $response -ne 'Y') {
-                Write-Info "Aborting gh-pages branch creation."
-                exit 0
-            }
-        }
-
-        # Store the current branch name before switching
-        $originalBranch = git rev-parse --abbrev-ref HEAD 2>&1
-        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($originalBranch) -or
-            $originalBranch -match '(fatal|error|warning|usage:)') {
-            Write-Warning-Custom "Could not determine current branch name. Will attempt to return to 'main' after creating gh-pages."
-            $originalBranch = "main"  # Default fallback
-        }
-
         # Create gh-pages branch
         Write-Step "Creating gh-pages branch..."
-
-        # Create an orphan branch (no history)
-        $checkoutOutput = git checkout --orphan gh-pages 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error-Custom "Failed to create orphan gh-pages branch. Git output:`n$checkoutOutput"
-            throw "Git checkout --orphan failed"
-        }
-
-        # Remove all files from staging
-        $rmOutput = git rm -rf . 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error-Custom "Failed to remove files from staging. Git output:`n$rmOutput"
-            throw "Git rm failed"
-        }
 
         # Create a placeholder index.html
         $placeholderHtml = @"
@@ -452,61 +417,47 @@ try {
 </body>
 </html>
 "@
-        Set-Content -Path "index.html" -Value $placeholderHtml -Encoding UTF8
-
-        # Commit and push
-        $addOutput = git add index.html 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error-Custom "Failed to stage index.html. Git output:`n$addOutput"
-            throw "Git add failed"
-        }
-
-        $commitOutput = git commit -m "Initialize gh-pages branch" 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error-Custom "Failed to commit gh-pages branch. Git output:`n$commitOutput"
-            throw "Git commit failed"
-        }
-
-        $pushOutput = git push origin gh-pages 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error-Custom "Failed to push gh-pages branch. Git output:`n$pushOutput"
-            throw "Git push failed"
-        }
-
-        # Switch back to original branch
+        # Build the commit without checking anything out, so a failure at any point leaves the
+        # current branch, index and working tree exactly as they were. It goes through a scratch
+        # index file, and the push sends the commit straight to the remote branch.
+        $scratchHtml = [System.IO.Path]::GetTempFileName()
+        $scratchIndex = Join-Path ([System.IO.Path]::GetTempPath()) "gh-pages-index-$([guid]::NewGuid())"
+        $previousIndex = $env:GIT_INDEX_FILE
         try {
-            $checkoutBackOutput = git checkout $originalBranch 2>&1
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning-Custom "Failed to switch back to original branch '$originalBranch'. Git output:`n$checkoutBackOutput"
-                # Try to detect the default branch as fallback
-                $defaultBranchOutput = git symbolic-ref refs/remotes/origin/HEAD 2>&1
-                if ($LASTEXITCODE -eq 0 -and $defaultBranchOutput -and
-                    $defaultBranchOutput -notmatch '(fatal|error|warning|usage:)') {
-                    $defaultBranch = $defaultBranchOutput | ForEach-Object { $_ -replace '^refs/remotes/origin/', '' }
-                    $checkoutDefaultOutput = git checkout $defaultBranch 2>&1
-                    if ($LASTEXITCODE -ne 0) {
-                        Write-Warning-Custom "Failed to checkout default branch '$defaultBranch'. Git output:`n$checkoutDefaultOutput"
-                    }
-                } else {
-                    # Try main then master as last resort
-                    $checkoutMainOutput = git checkout main 2>&1
-                    if ($LASTEXITCODE -ne 0) {
-                        $checkoutMasterOutput = git checkout master 2>&1
-                        if ($LASTEXITCODE -ne 0) {
-                            Write-Warning-Custom "Could not switch back to any default branch. You may need to manually switch branches."
-                        }
-                    }
-                }
-            }
-        } catch {
-            Write-Warning-Custom "Could not switch back to original branch. You may need to manually switch branches."
+            Set-Content -LiteralPath $scratchHtml -Value $placeholderHtml -Encoding utf8NoBOM
+            $env:GIT_INDEX_FILE = $scratchIndex
+
+            $blob = git hash-object -w --no-filters $scratchHtml
+            if ($LASTEXITCODE -ne 0) { throw "git hash-object failed" }
+
+            git update-index --add --cacheinfo "100644,$blob,index.html"
+            if ($LASTEXITCODE -ne 0) { throw "git update-index failed" }
+
+            $tree = git write-tree
+            if ($LASTEXITCODE -ne 0) { throw "git write-tree failed" }
+
+            # No parent: gh-pages shares no history with the source branches.
+            $commit = git commit-tree $tree -m "Initialize gh-pages branch"
+            if ($LASTEXITCODE -ne 0) { throw "git commit-tree failed" }
+        } finally {
+            $env:GIT_INDEX_FILE = $previousIndex
+            Remove-Item -LiteralPath $scratchHtml, $scratchIndex -Force -ErrorAction SilentlyContinue
+        }
+
+        $pushOutput = git push origin "${commit}:refs/heads/gh-pages" 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error-Custom "Failed to push gh-pages branch. Git output:`n$($pushOutput -join "`n")"
+            throw "Git push failed"
         }
 
         Write-Success "Created and pushed gh-pages branch"
     }
 } catch {
     Write-Error-Custom "Failed to check or create gh-pages branch: $_"
-    Write-Host "You may need to create the gh-pages branch manually." -ForegroundColor Yellow
+    Write-Host "This step did not touch your branch or working tree. Fix the cause and run this script again," -ForegroundColor Yellow
+    Write-Host "or create the gh-pages branch manually. GitHub Pages was not configured." -ForegroundColor Yellow
+    # Stop here: Pages cannot be served from a missing branch, and the summary below reports success.
+    exit 1
 }
 
 # Check and enable GitHub Pages
