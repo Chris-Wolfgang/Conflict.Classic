@@ -1,0 +1,77 @@
+@using System.Globalization
+@using Wolfgang.Conflict.Classic.Engine.Game
+@using Wolfgang.Conflict.Classic.Engine.Hex
+@using Wolfgang.Conflict.Classic.Engine.Units
+@using Wolfgang.Conflict.Classic.UI.Blazor.Rendering
+
+@*
+    Cue card for the unit under the cursor. It owns the hovered hex, apart
+    from the board, so that moving the mouse re-renders this card at most
+    and never the board.
+*@
+
+@if (UnitAt(_hoveredHex) is { } hu)
+{
+    var boardWidth = HexLayout.BoardSize(State.Map.Width, State.Map.Height).Width;
+    var hc = HexLayout.Centre(hu.Coord);
+    var cardOnLeft = hc.X > boardWidth * 0.6;
+    var cardX = cardOnLeft ? hc.X - 158 : hc.X + 22;
+    var cardY = Math.Max(2.0, hc.Y - 52);
+    <foreignObject x="@F(cardX)" y="@F(cardY)" width="150" height="104">
+        <div xmlns="http://www.w3.org/1999/xhtml"
+             class="unit-cue-card @(hu.Side == Engine.Players.Side.Blue ? "blue" : "red")">
+            <div class="cue-name">@hu.Type.Name</div>
+            <div class="cue-sub">@hu.Side &#183; @hu.Category@(hu.IsCommander ? " (HQ)" : string.Empty)</div>
+            <div class="cue-stats">
+                <span>LIFE @hu.HitPoints/@UnitStats.MaxHitPoints</span>
+                <span>FUEL @hu.Fuel/@hu.Type.MaxFuel</span>
+                <span>SHELL @hu.Ammo/@hu.Type.MaxAmmo</span>
+                <span>MOVE @hu.MovesRemaining</span>
+            </div>
+            <div class="cue-status">@StatusLine(hu)</div>
+        </div>
+    </foreignObject>
+}
+
+@code {
+    [Parameter] public GameState State { get; set; } = default!;
+
+    private HexCoord? _hoveredHex;
+
+    /// <summary>The cursor moved onto <paramref name="hex"/>.</summary>
+    public void Enter(HexCoord hex) => SetHovered(hex);
+
+    /// <summary>The cursor left <paramref name="hex"/>. Ignored if it is already on another hex.</summary>
+    public void Leave(HexCoord hex)
+    {
+        if (_hoveredHex == hex)
+        {
+            SetHovered(null);
+        }
+    }
+
+    private void SetHovered(HexCoord? hex)
+    {
+        var before = UnitAt(_hoveredHex);
+        _hoveredHex = hex;
+        if (UnitAt(hex)?.Id != before?.Id)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private Unit? UnitAt(HexCoord? hex) => hex is { } h ? State.GetUnitAt(h) : null;
+
+    private static string F(double value) => value.ToString("F2", CultureInfo.InvariantCulture);
+
+    private static string StatusLine(Unit unit)
+    {
+        if (unit.Fuel <= 0)
+        {
+            return "Out of fuel";
+        }
+        var moved = unit.HasMoved ? "moved" : "ready";
+        var attacked = unit.HasAttacked ? "fired" : "armed";
+        return $"{moved}, {attacked}";
+    }
+}

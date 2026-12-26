@@ -5,6 +5,7 @@
 @using Wolfgang.Conflict.Classic.Engine.Rules
 @using Wolfgang.Conflict.Classic.Engine.Units
 @using Wolfgang.Conflict.Classic.UI.Blazor.Rendering
+@implements IHandleEvent
 
 @*
     Top-level board renderer. Walks the map in z-order: terrain ->
@@ -15,8 +16,6 @@
 @{
     var size = HexLayout.BoardSize(State.Map.Width, State.Map.Height);
     var viewBox = $"0 0 {size.Width.ToString("F2", Inv)} {size.Height.ToString("F2", Inv)}";
-    var reachable = ReachableSet();
-    var attackable = AttackableSet();
 }
 
 <svg class="hex-board"
@@ -36,7 +35,7 @@
     }
 
     @* Layer 2: movement and attack overlays *@
-    @foreach (var hex in reachable)
+    @foreach (var hex in _reachable)
     {
         var centre = HexLayout.Centre(hex);
         <polygon points="@HexLayout.PolygonPoints(centre)"
@@ -44,7 +43,7 @@
                  stroke="@NesPalette.BlueSide" stroke-width="1.2"
                  pointer-events="none" />
     }
-    @foreach (var hex in attackable)
+    @foreach (var hex in _attackable)
     {
         var centre = HexLayout.Centre(hex);
         <polygon points="@HexLayout.PolygonPoints(centre)"
@@ -91,32 +90,12 @@
                  stroke="transparent"
                  style="cursor:pointer"
                  @onclick="@(_ => OnHexClick.InvokeAsync(hex))"
-                 @onmouseover="@(() => _hoveredHex = hex)"
-                 @onmouseout="@(() => ClearHover(hex))" />
+                 @onmouseover="@(() => _hoverCard?.Enter(hex))"
+                 @onmouseout="@(() => _hoverCard?.Leave(hex))" />
     }
 
     @* Layer 7: hover cue card for the unit under the cursor *@
-    @if (HoveredUnit is { } hu)
-    {
-        var hc = HexLayout.Centre(hu.Coord);
-        var cardOnLeft = hc.X > size.Width * 0.6;
-        var cardX = cardOnLeft ? hc.X - 158 : hc.X + 22;
-        var cardY = Math.Max(2.0, hc.Y - 52);
-        <foreignObject x="@F(cardX)" y="@F(cardY)" width="150" height="104">
-            <div xmlns="http://www.w3.org/1999/xhtml"
-                 class="unit-cue-card @(hu.Side == Engine.Players.Side.Blue ? "blue" : "red")">
-                <div class="cue-name">@hu.Type.Name</div>
-                <div class="cue-sub">@hu.Side &#183; @hu.Category@(hu.IsCommander ? " (HQ)" : string.Empty)</div>
-                <div class="cue-stats">
-                    <span>LIFE @hu.HitPoints/@UnitStats.MaxHitPoints</span>
-                    <span>FUEL @hu.Fuel/@hu.Type.MaxFuel</span>
-                    <span>SHELL @hu.Ammo/@hu.Type.MaxAmmo</span>
-                    <span>MOVE @hu.MovesRemaining</span>
-                </div>
-                <div class="cue-status">@StatusLine(hu)</div>
-            </div>
-        </foreignObject>
-    }
+    <UnitHoverCard @ref="_hoverCard" State="State" />
 </svg>
 
 @code {
@@ -126,30 +105,34 @@
     [Parameter] public UnitId? SelectedUnitId { get; set; }
     [Parameter] public EventCallback<HexCoord> OnHexClick { get; set; }
 
-    private HexCoord? _hoveredHex;
+    private UnitHoverCard? _hoverCard;
 
-    private static string F(double value) => value.ToString("F2", Inv);
+    private GameState? _overlayState;
+    private UnitId? _overlayUnitId;
+    private HashSet<HexCoord> _reachable = [];
+    private HashSet<HexCoord> _attackable = [];
 
-    private Unit? HoveredUnit => _hoveredHex is { } h ? State.GetUnitAt(h) : null;
-
-    private void ClearHover(HexCoord hex)
+    protected override void OnParametersSet()
     {
-        if (_hoveredHex == hex)
+        if (ReferenceEquals(_overlayState, State) && _overlayUnitId == SelectedUnitId)
         {
-            _hoveredHex = null;
+            return;
         }
+
+        _overlayState = State;
+        _overlayUnitId = SelectedUnitId;
+        _reachable = ReachableSet();
+        _attackable = AttackableSet();
     }
 
-    private static string StatusLine(Unit unit)
-    {
-        if (unit.Fuel <= 0)
-        {
-            return "Out of fuel";
-        }
-        var moved = unit.HasMoved ? "moved" : "ready";
-        var attacked = unit.HasAttacked ? "fired" : "armed";
-        return $"{moved}, {attacked}";
-    }
+    /// <summary>
+    /// Runs the event handler without the re-render Blazor would do after it.
+    /// Nothing this component draws changes in its own handlers: a click goes
+    /// to the parent, which passes new parameters, and a hover only concerns
+    /// <see cref="UnitHoverCard"/>. Re-rendering here would redraw the whole
+    /// board each time the mouse crosses a hex edge.
+    /// </summary>
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg) => item.InvokeAsync(arg);
 
     private IEnumerable<(HexCoord Coord, Tile Tile)> OrderedTiles()
     {
