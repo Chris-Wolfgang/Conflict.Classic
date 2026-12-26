@@ -26,6 +26,7 @@ public static class GameRunner
     /// <param name="cancellationToken">Token used to cancel the run.</param>
     /// <returns>The final state at game over or at the cap.</returns>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the game ended.</exception>
     public static async Task<GameState> RunAsync(
         GameState initialState,
         IPlayerStrategy blueStrategy,
@@ -53,6 +54,8 @@ public static class GameRunner
 
         while (state.Phase != GamePhase.GameOver && fullTurns < maxFullTurns)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var strategy = state.NextToAct == Side.Blue ? blueStrategy : redStrategy;
             state = await RunOneSidePhaseAsync(engine, state, strategy, maxActionsPerTurn, cancellationToken).ConfigureAwait(false);
 
@@ -79,6 +82,10 @@ public static class GameRunner
             {
                 return state;
             }
+
+            // Strategies may complete synchronously and ignore the token, so
+            // the runner has to check it before every action itself.
+            ct.ThrowIfCancellationRequested();
 
             var action = await strategy.ChooseNextActionAsync(state, sideAtStart, ct).ConfigureAwait(false);
             state = Apply(engine, state, action);

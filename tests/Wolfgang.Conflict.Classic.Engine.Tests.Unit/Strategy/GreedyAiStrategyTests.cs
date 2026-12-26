@@ -144,4 +144,18 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
 
         Assert.Equal(StrategyActionKind.EndTurn, action.Kind);
     }
+
+
+
+    [Fact]
+    public async Task ChooseNextActionAsync_throws_when_its_token_is_cancelled()
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var state = OpenState(tank);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>
+        (
+            () => new GreedyAiStrategy().ChooseNextActionAsync(state, Side.Blue, new CancellationToken(canceled: true))
+        );
+    }
 }
