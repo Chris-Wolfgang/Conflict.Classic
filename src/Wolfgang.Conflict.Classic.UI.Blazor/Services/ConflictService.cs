@@ -268,27 +268,19 @@ public sealed class ConflictService
             var blueBefore = CurrentState.Funds[Side.Blue];
             var redBefore = CurrentState.Funds[Side.Red];
             CurrentState = _engine.AttackUnit(CurrentState, pending.AttackerId, targetUnit);
-            var attackerSurvived = CurrentState.Units.ContainsKey(pending.AttackerId);
-            var defenderSurvived = CurrentState.Units.ContainsKey(targetUnit);
-            var line = $"{attacker.Type.ShortName} #{attacker.Id.Value} -> {defender.Type.ShortName} #{defender.Id.Value} : "
-                + $"atk {(attackerSurvived ? CurrentState.Units[pending.AttackerId].HitPoints + "/" + UnitStats.MaxHitPoints : "DESTROYED")}, "
-                + $"def {(defenderSurvived ? CurrentState.Units[targetUnit].HitPoints + "/" + UnitStats.MaxHitPoints : "DESTROYED")}";
-            // If anyone died, surface the F.P. swing so the loser sees
-            // the half-value penalty land and the winner sees the bounty.
-            var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
-            var redDelta = CurrentState.Funds[Side.Red] - redBefore;
-            if (blueDelta != 0 || redDelta != 0)
-            {
-                line += $" | F.P. Blue {Signed(blueDelta)}, Red {Signed(redDelta)}";
-            }
-            Log(line);
+            Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {defender.Type.ShortName} #{defender.Id.Value} : "
+                + $"atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
+                + FundsSwing(blueBefore, redBefore));
         }
         else if (pending.TargetBuildingCoord is { } buildingCoord)
         {
-            var hpBefore = CurrentState.GetBuildingHitPoints(buildingCoord);
+            var blueBefore = CurrentState.Funds[Side.Blue];
+            var redBefore = CurrentState.Funds[Side.Red];
+            var building = CurrentState.Map.Tiles[buildingCoord].Building;
             CurrentState = _engine.AttackBuilding(CurrentState, pending.AttackerId, buildingCoord);
-            var hpAfter = CurrentState.GetBuildingHitPoints(buildingCoord);
-            Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> building ({buildingCoord.Q},{buildingCoord.R}) : HP {hpBefore} -> {hpAfter}{(hpAfter == 0 ? " DESTROYED" : string.Empty)}");
+            Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {building} ({buildingCoord.Q},{buildingCoord.R}) : "
+                + $"atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
+                + FundsSwing(blueBefore, redBefore));
         }
 
         PendingAttack = null;
@@ -300,6 +292,22 @@ public sealed class ConflictService
             ResetTransientUiState();
         }
         Notify();
+    }
+
+    private string LifeLeft(UnitId id)
+        => CurrentState!.Units.TryGetValue(id, out var unit) ? $"{unit.HitPoints}/{UnitStats.MaxHitPoints}" : "DESTROYED";
+
+    /// <summary>
+    /// If anyone died, the F.P. swing for the log, so the loser sees the
+    /// half-value penalty land and the winner sees the bounty; else empty.
+    /// </summary>
+    private string FundsSwing(int blueBefore, int redBefore)
+    {
+        var blueDelta = CurrentState!.Funds[Side.Blue] - blueBefore;
+        var redDelta = CurrentState.Funds[Side.Red] - redBefore;
+        return blueDelta == 0 && redDelta == 0
+            ? string.Empty
+            : $" | F.P. Blue {Signed(blueDelta)}, Red {Signed(redDelta)}";
     }
 
     /// <summary>Discards the pending attack without applying it.</summary>

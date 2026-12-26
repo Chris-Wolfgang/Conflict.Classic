@@ -312,12 +312,11 @@ public class ConflictServiceTests
 
 
     [Theory]
-    [InlineData(15, false)]
-    [InlineData(1, true)]
-    public async Task Attacking_a_building_waits_for_confirmation_and_logs_its_hit_points(int hitPoints, bool destroyed)
+    [InlineData("m60a3", @"M60A3 #2 -> LandFactory \(4,-1\) : atk \d+/15, factory DESTROYED \| F\.P\. Blue \+500, Red \+0$")]
+    [InlineData("m48", @"-> LandFactory \(4,-1\) : atk DESTROYED, factory survived \| F\.P\. Blue -\d+, Red \+\d+$")]
+    public async Task Attacking_a_factory_waits_for_confirmation_and_logs_who_was_destroyed(string typeId, string logLine)
     {
-        var service = await CreateAsync(s => s
-            .With(buildingHitPoints: new Dictionary<HexCoord, int> { [TestGame.RedLandFactory] = hitPoints }));
+        var service = await CreateAsync(s => s.WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get(typeId) }));
         service.OnHexClicked(At(service, TestGame.BlueTank));
 
         service.OnHexClicked(TestGame.RedLandFactory);
@@ -325,8 +324,8 @@ public class ConflictServiceTests
         service.ConfirmAttack();
 
         Assert.Null(service.PendingAttack);
-        Assert.Contains($"-> building (4,-1) : HP {hitPoints} ->", service.EventLog[^1]);
-        Assert.Equal(destroyed, service.EventLog[^1].EndsWith("DESTROYED", StringComparison.Ordinal));
+        Assert.Matches(logLine, service.EventLog[^1]);
+        Assert.Equal(service.CurrentState!.Units.ContainsKey(TestGame.BlueTank), service.SelectedUnitId is not null);
     }
 
 

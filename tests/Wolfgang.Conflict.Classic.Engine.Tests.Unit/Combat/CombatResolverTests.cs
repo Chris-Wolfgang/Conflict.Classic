@@ -163,4 +163,89 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         Assert.Equal(atk.Id, result.AttackerId);
         Assert.Equal(def.Id, result.DefenderId);
     }
+
+
+
+    private static readonly HexCoord FactoryHex = new(1, 0);
+
+
+
+    /// <summary>A Red land factory next to the attacker's hex, which has the given terrain.</summary>
+    private static GameState FactoryState(Unit attacker, Terrain attackerTerrain = Terrain.Plains)
+    {
+        Tile[] tiles =
+        [
+            new(attacker.Coord, attackerTerrain, Building: null, Owner: null),
+            new(FactoryHex, Terrain.Plains, BuildingKind.LandFactory, Side.Red),
+        ];
+        return new GameState
+        (
+            new MapDefinition("factory", 2, 1, tiles),
+            TestCatalog.Catalog,
+            new Dictionary<UnitId, Unit> { [attacker.Id] = attacker },
+            new Dictionary<HexCoord, Side>(),
+            Side.Blue,
+            turnNumber: 1,
+            phase: GamePhase.PlayerTurn,
+            funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+            winner: null,
+            randomSeed: 1
+        );
+    }
+
+
+
+    [Fact]
+    public void A_battle_with_a_factory_is_fought_until_the_factory_is_destroyed()
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
+
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(tank), tank, FactoryHex, new FixedRng(0));
+
+        // The tank has base 8 against a factory (defense 2), the factory 3 in return.
+        // Factory: 15 -> 9 -> 4 -> 0. Tank: 15 -> 14, then the factory is too weak.
+        Assert.Equal(new FactoryBattleResult(14, 0, MatchupTier.AtAdvantage, MatchupTier.AtDisadvantage), result);
+        Assert.True(result.FactoryDestroyed);
+        Assert.False(result.AttackerDestroyed);
+    }
+
+
+
+    [Fact]
+    public void A_factory_destroys_a_unit_that_is_no_match_for_it()
+    {
+        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, HexCoord.Zero);
+
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(infantry), infantry, FactoryHex, new FixedRng(0));
+
+        Assert.Equal(new FactoryBattleResult(0, 15, MatchupTier.CompleteDefeat, MatchupTier.TotalVictory), result);
+        Assert.True(result.AttackerDestroyed);
+        Assert.False(result.FactoryDestroyed);
+    }
+
+
+
+    [Fact]
+    public void A_battle_with_a_factory_is_broken_off_when_neither_side_can_hurt_the_other()
+    {
+        var a10 = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("a10"), HexCoord.Zero) with { HitPoints = 1 };
+
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(a10, Terrain.Forest), a10, FactoryHex, new FixedRng(0));
+
+        Assert.Equal(1, result.AttackerHitPoints);
+        Assert.Equal(15, result.FactoryHitPoints);
+    }
+
+
+
+    [Fact]
+    public void ResolveAgainstFactory_rejects_missing_arguments()
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
+        var state = FactoryState(tank);
+
+        Assert.Throws<ArgumentNullException>("state", () => CombatResolver.ResolveAgainstFactory(null!, tank, FactoryHex, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("attacker", () => CombatResolver.ResolveAgainstFactory(state, null!, FactoryHex, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("rng", () => CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, null!));
+    }
 }

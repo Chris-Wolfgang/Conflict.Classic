@@ -1,5 +1,6 @@
 using System;
 using Wolfgang.Conflict.Classic.Engine.Game;
+using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
@@ -15,6 +16,12 @@ public static class CombatResolver
     /// <summary>Bounds for the random damage modifier added per swing.</summary>
     private const int RollMin = -2;
     private const int RollMax = 2;
+
+    /// <summary>
+    /// Rounds after which a battle at a factory is broken off. Two badly
+    /// damaged opponents may be unable to finish each other.
+    /// </summary>
+    private const int MaxFactoryRounds = 10;
 
     /// <summary>
     /// Resolves the exchange and returns the per-side damage. The state is
@@ -77,9 +84,69 @@ public static class CombatResolver
             DefenderOutlook: RelationsTable.Outlook(defender, attacker));
     }
 
-    private static int ComputeDamage(Unit shooter, Unit target, Tile targetTile, IRandomSource rng)
+    /// <summary>
+    /// Resolves a battle between a unit and a factory. The factory fights like
+    /// a unit with 15 LIFE and the chart's FACTORY line, and the two exchange
+    /// fire until one of them is destroyed.
+    /// </summary>
+    /// <remarks>
+    /// One exchange, as between units, could never destroy a factory: it does
+    /// less than 15 damage, and a factory that survives a battle is back at full
+    /// strength before the next one.
+    /// </remarks>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attacker">The unit that attacks.</param>
+    /// <param name="factoryCoord">The hex of the factory.</param>
+    /// <param name="rng">RNG source for damage variance.</param>
+    /// <returns>The LIFE both sides have left.</returns>
+    /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
+    public static FactoryBattleResult ResolveAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, IRandomSource rng)
     {
-        var baseAttack = RelationsTable.BaseAttack(shooter, target);
+        if (state is null)
+        {
+            throw new ArgumentNullException(nameof(state));
+        }
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+        if (rng is null)
+        {
+            throw new ArgumentNullException(nameof(rng));
+        }
+
+        var attackerTile = state.Map.Tiles[attacker.Coord];
+        var factoryTile = state.Map.Tiles[factoryCoord];
+        var attackerOutlook = RelationsTable.OutlookAgainstFactory(attacker);
+        var factoryOutlook = RelationsTable.SeenFromOtherSide(attackerOutlook);
+        var attackerBase = RelationsTable.BaseAttack(attackerOutlook);
+        var factoryBase = RelationsTable.BaseAttack(factoryOutlook);
+
+        var attackerHp = attacker.HitPoints;
+        var factoryHp = state.GetBuildingHitPoints(factoryCoord);
+        for (var round = 0; round < MaxFactoryRounds; round++)
+        {
+            factoryHp -= ComputeDamage(attackerBase, attackerHp, factoryHp, factoryTile, rng);
+            if (factoryHp == 0)
+            {
+                break;
+            }
+
+            attackerHp -= ComputeDamage(factoryBase, factoryHp, attackerHp, attackerTile, rng);
+            if (attackerHp == 0)
+            {
+                break;
+            }
+        }
+
+        return new FactoryBattleResult(attackerHp, factoryHp, attackerOutlook, factoryOutlook);
+    }
+
+    private static int ComputeDamage(Unit shooter, Unit target, Tile targetTile, IRandomSource rng)
+        => ComputeDamage(RelationsTable.BaseAttack(shooter, target), shooter.HitPoints, target.HitPoints, targetTile, rng);
+
+    private static int ComputeDamage(int baseAttack, int shooterHitPoints, int targetHitPoints, Tile targetTile, IRandomSource rng)
+    {
         if (baseAttack <= 0)
         {
             return 0;
@@ -89,7 +156,7 @@ public static class CombatResolver
         var roll = rng.NextInt(RollMin, RollMax);
 
         // Scale damage by the shooter's current HP (weakened units hit weaker).
-        var scaled = (baseAttack * shooter.HitPoints) / UnitStats.MaxHitPoints;
+        var scaled = (baseAttack * shooterHitPoints) / UnitStats.MaxHitPoints;
         var raw = scaled - defense + roll;
         if (raw <= 0)
         {
@@ -97,6 +164,6 @@ public static class CombatResolver
         }
 
         // Damage cannot exceed the target's remaining HP.
-        return Math.Min(raw, target.HitPoints);
+        return Math.Min(raw, targetHitPoints);
     }
 }

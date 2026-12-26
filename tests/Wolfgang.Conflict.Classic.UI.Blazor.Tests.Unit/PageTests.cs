@@ -136,7 +136,7 @@ public class PageTests : BunitContext
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(TestGame.RedLandFactory);
-        Assert.Equal("Target LIFE: 15 / 15", page.Find(".outlook").TextContent);
+        Assert.Equal("Outlook: At advantage", page.Find(".outlook").TextContent);
 
         Button(page, "Cancel").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));

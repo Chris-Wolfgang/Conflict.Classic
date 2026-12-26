@@ -122,21 +122,43 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
 
 
+    // The chart's FACTORY column (Blue rows) and FACTORY row (Red columns), in the
+    // chart's order. The tier is the unit's own outlook.
     [Theory]
-    [InlineData(UnitCategory.Infantry, 6)]
-    [InlineData(UnitCategory.Commando, 8)]
-    [InlineData(UnitCategory.Jeep, 6)]
-    [InlineData(UnitCategory.BattleTank, 11)]
-    [InlineData(UnitCategory.BattleMissileLauncher, 11)]
-    [InlineData(UnitCategory.FlakPanzer, 8)]
-    [InlineData(UnitCategory.Attacker, 11)]
-    [InlineData(UnitCategory.Helicopter, 8)]
-    [InlineData(UnitCategory.Fighter, 2)]
-    [InlineData(UnitCategory.SupplyVehicle, 2)]
-    [InlineData(UnitCategory.SupplyPlane, 2)]
-    public void Base_attack_on_a_building_depends_on_the_category(UnitCategory attacker, int expected)
+    [InlineData("us-infantry", "red-infantry", MatchupTier.CompleteDefeat)]
+    [InlineData("us-commando", "red-commando", MatchupTier.CompleteDefeat)]
+    [InlineData("m151", "brdm2", MatchupTier.AtDisadvantage)]
+    [InlineData("m60a3", "t62", MatchupTier.AtAdvantage)]
+    [InlineData("m1a1", "t80", MatchupTier.AtAdvantage)]
+    [InlineData("m247", "zsu23", MatchupTier.AtDisadvantage)]
+    [InlineData("m48", "sa8", MatchupTier.CompleteDefeat)]
+    [InlineData("f4e", "mig23", MatchupTier.AtAdvantage)]
+    [InlineData("f16c", "mig29", MatchupTier.AtAdvantage)]
+    [InlineData("f15e", "su27", MatchupTier.AtAdvantage)]
+    [InlineData("f23", "mig33", MatchupTier.AtAdvantage)]
+    [InlineData("a7", "su17", MatchupTier.AtAdvantage)]
+    [InlineData("a10", "su25", MatchupTier.TotalVictory)]
+    [InlineData("av8b", "yak38", MatchupTier.TotalVictory)]
+    [InlineData("ah1s", "mi24", MatchupTier.AtAdvantage)]
+    [InlineData("ah64", "mi28", MatchupTier.TotalVictory)]
+    [InlineData("kc135", "il76", MatchupTier.CompleteDefeat)]
+    [InlineData("us-supply-truck", "red-supply-truck", MatchupTier.CompleteDefeat)]
+    [InlineData(CommanderLine, CommanderLine, MatchupTier.TotalVictory)]
+    public void The_outlook_against_a_factory_matches_the_manual(string blueLine, string redLine, MatchupTier expected)
     {
-        Assert.Equal(expected, RelationsTable.BaseAttackOnBuilding(attacker));
+        Assert.Equal(expected, RelationsTable.OutlookAgainstFactory(ChartUnit(Side.Blue, blueLine)));
+        Assert.Equal(expected, RelationsTable.OutlookAgainstFactory(ChartUnit(Side.Red, redLine)));
+    }
+
+
+
+    [Fact]
+    public void OutlookAgainstFactory_rejects_units_the_chart_does_not_cover()
+    {
+        var unit = ChartUnit(Side.Blue, "m1a1");
+
+        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.OutlookAgainstFactory(null!));
+        Assert.Throws<ArgumentException>("attacker", () => RelationsTable.OutlookAgainstFactory(unit with { Type = unit.Type with { Id = "m99" } }));
     }
 
 

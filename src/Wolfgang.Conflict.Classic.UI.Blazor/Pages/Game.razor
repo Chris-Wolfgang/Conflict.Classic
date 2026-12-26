@@ -76,13 +76,13 @@
                                  && Service.CurrentState.Map.Tiles.TryGetValue(bc, out var btile)
                                  && btile.Building is { } bk)
                         {
-                            var bhp = Service.CurrentState.GetBuildingHitPoints(bc);
                             <p>
                                 <strong class="blue">@atkUnit.Type.ShortName</strong>
                                 &rarr;
                                 <strong class="red">@bk</strong>
                             </p>
-                            <p class="outlook">Target LIFE: <strong>@bhp / @GameState.MaxBuildingHitPoints</strong></p>
+                            <p class="outlook">Outlook: <strong>@OutlookText(Engine.Combat.RelationsTable.OutlookAgainstFactory(atkUnit))</strong></p>
+                            <p>The factory fights back until one side is destroyed.</p>
                         }
                         <div class="controls">
                             <button class="action-button attack" @onclick="Service.ConfirmAttack">Attack</button>
