@@ -9,7 +9,11 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests.Game;
 
 public class AttackUnitTests : IClassFixture<CatalogFixture>
 {
-    private static GameState BuildPlainsState(params Unit[] units)
+    private static GameState BuildPlainsState(params Unit[] units) => BuildPlainsState(blueFunds: 0, redFunds: 0, units);
+
+
+
+    private static GameState BuildPlainsState(int blueFunds, int redFunds, params Unit[] units)
     {
         var map = new MapDefinition("plains", 10, 5,
             MapDefinition.EnumerateCoords(10, 5)
@@ -27,7 +31,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
             Side.Blue,
             turnNumber: 1,
             phase: GamePhase.PlayerTurn,
-            funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+            funds: new Dictionary<Side, int> { [Side.Blue] = blueFunds, [Side.Red] = redFunds },
             winner: null,
             randomSeed: 7);
     }
@@ -47,34 +51,51 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void AttackUnit_when_defender_is_destroyed_awards_winner_and_penalizes_loser()
+    public void Destroying_a_unit_pays_the_attacker_and_costs_its_owner_half_the_units_value()
     {
         var engine = new GameEngine();
-        // Wounded infantry dies to a Tank hit.
-        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
-        var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0)) with { HitPoints = 3 };
-        var state = BuildPlainsState(atk, def);
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0)) with { HitPoints = 1 };
+        var state = BuildPlainsState(blueFunds: 5000, redFunds: 5000, atk, def);
 
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
         Assert.False(next.Units.ContainsKey(def.Id));
-        // Tank vs Infantry => TotalVictory => +300 winner; Infantry cost 600
-        // => 300 loser penalty, but F.P. is floored at zero (Red started at 0).
-        Assert.Equal(300, next.Funds[Side.Blue]);
-        Assert.Equal(0, next.Funds[Side.Red]);
+        // Equal matchup pays 300; the T-80 is worth 6000, so Red loses 3000.
+        Assert.Equal(5300, next.Funds[Side.Blue]);
+        Assert.Equal(2000, next.Funds[Side.Red]);
     }
+
+
+
+    [Fact]
+    public void Losing_the_attacker_to_the_counter_pays_the_defender_and_costs_the_attacker()
+    {
+        var engine = new GameEngine();
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0)) with { HitPoints = 1 };
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0));
+        var state = BuildPlainsState(blueFunds: 5000, redFunds: 5000, atk, def);
+
+        var next = engine.AttackUnit(state, atk.Id, def.Id);
+
+        Assert.False(next.Units.ContainsKey(atk.Id));
+        // The M60A3 is worth 4200, so Blue loses 2100; Red earns 300.
+        Assert.Equal(2900, next.Funds[Side.Blue]);
+        Assert.Equal(5300, next.Funds[Side.Red]);
+    }
+
+
 
     [Fact]
     public void AttackUnit_when_loser_cannot_pay_penalty_funds_stop_at_zero()
     {
         var engine = new GameEngine();
-        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
-        var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0)) with { HitPoints = 1 };
-        var state = BuildPlainsState(atk, def); // Red starts at 0 F.P.
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0)) with { HitPoints = 1 };
+        var state = BuildPlainsState(blueFunds: 0, redFunds: 1000, atk, def); // the penalty is 3000
 
         var next = engine.AttackUnit(state, atk.Id, def.Id);
 
-        Assert.True(next.Funds[Side.Red] >= 0);
         Assert.Equal(0, next.Funds[Side.Red]);
     }
 
