@@ -128,12 +128,6 @@ public static class MovementRules
         {
             return null;
         }
-        // Land factories cannot be entered by any unit. (UnitStats.TerrainCost
-        // decides who may enter the other buildings.)
-        if (tile.Building == Map.BuildingKind.LandFactory)
-        {
-            return null;
-        }
         return UnitStats.TerrainCost(unit.Type.MovementDomain, tile.Terrain, tile.Building);
     }
 

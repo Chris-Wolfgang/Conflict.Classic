@@ -100,9 +100,9 @@ public static class AttackRules
         {
             return false;
         }
-        // Capturable buildings (city, air factory, port) flip ownership by
-        // occupation — they are never attacked. Only the other
-        // kinds (in practice the land factory) can be attacked.
+        // Capturable buildings (city, port) flip ownership by occupation —
+        // they are never attacked. Only the other kinds (in practice the
+        // factories) can be attacked.
         if (!state.Map.Tiles.TryGetValue(buildingCoord, out var tile) || tile.Building is not { } building)
         {
             return false;

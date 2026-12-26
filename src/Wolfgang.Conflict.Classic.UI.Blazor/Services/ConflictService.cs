@@ -330,10 +330,9 @@ public sealed class ConflictService
         {
             return false;
         }
-        // If a unit is standing on the factory hex (e.g. a freshly-built
-        // unit that hasn't moved yet, or one that walked back on top),
-        // the click belongs to that unit — the player must move it off
-        // before the factory becomes available again.
+        // If a unit is standing on the factory hex (one built there that has
+        // not left yet), the click belongs to that unit — the player must
+        // move it off before the factory becomes available again.
         if (CurrentState.GetUnitAt(hex) is not null)
         {
             return false;

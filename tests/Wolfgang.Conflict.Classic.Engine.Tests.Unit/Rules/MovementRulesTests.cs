@@ -144,6 +144,32 @@ public class MovementRulesTests : IClassFixture<CatalogFixture>
         Assert.Equal(39, reachable.Count);
     }
 
+    [Theory]
+    [InlineData(BuildingKind.LandFactory)]
+    [InlineData(BuildingKind.AirFactory)]
+    public void A_unit_can_leave_the_factory_it_was_built_at_but_no_unit_can_move_onto_one(BuildingKind factory)
+    {
+        var factoryHex = new HexCoord(1, 0);
+        var map = new MapDefinition("factory", 4, 1, MapDefinition
+            .EnumerateCoords(4, 1)
+            .Select(c => c == factoryHex
+                ? new Tile(c, Terrain.Plains, factory, Side.Blue)
+                : new Tile(c, Terrain.Plains, Building: null, Owner: null)));
+
+        foreach (var type in TestCatalog.Catalog.ForSide(Side.Blue))
+        {
+            var built = Unit.FullStrength(new UnitId(1), Side.Blue, type, factoryHex);
+            Assert.NotEmpty(MovementRules.GetReachable(MakeState(map, built), built));
+
+            var outside = built with { Coord = new HexCoord(2, -1) };
+            var state = MakeState(map, outside);
+            Assert.DoesNotContain(factoryHex, MovementRules.GetReachable(state, outside));
+            Assert.Null(MovementRules.FindPath(state, outside, factoryHex));
+        }
+    }
+
+
+
     [Fact]
     public void FindPath_when_state_is_null_throws_ArgumentNullException()
     {

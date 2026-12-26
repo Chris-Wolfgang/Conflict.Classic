@@ -9,7 +9,9 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 /// Pure functions for the manual's supply rules. A unit may supply once per
 /// turn while it stands on a matching intact building, whoever owns it: a city
 /// for ground units, an air factory for aircraft. Buildings refuel, rearm and
-/// repair. Supply from an adjacent vehicle is not implemented yet.
+/// repair. No unit can move onto a factory, so an air factory only supplies an
+/// aircraft that has not left it since it was built. Supply from an adjacent
+/// vehicle is not implemented yet.
 /// </summary>
 public static class SupplyRules
 {
@@ -105,9 +107,9 @@ public static class SupplyRules
             return false;
         }
 
-        // Per the original game, a unit refuels and repairs at any city or
-        // air factory regardless of ownership — if it is an enemy building the
-        // unit also captures it by holding it through end of turn.
+        // Per the original game, a unit refuels and repairs at any city
+        // regardless of ownership — if it is an enemy city the unit also
+        // captures it by holding it through end of turn.
         return unit.Type.MovementDomain switch
         {
             MovementDomain.Foot or MovementDomain.Tread => building == BuildingKind.City,

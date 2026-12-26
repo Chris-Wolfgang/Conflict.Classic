@@ -136,10 +136,12 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
         Assert.Throws<ArgumentNullException>("attacker", () => AttackRules.CanAttackBuilding(state, null!, AdjacentHex));
     }
 
-    [Fact]
-    public void CanAttackBuilding_when_adjacent_enemy_factory_is_intact_returns_true()
+    [Theory]
+    [InlineData(BuildingKind.LandFactory)]
+    [InlineData(BuildingKind.AirFactory)]
+    public void CanAttackBuilding_when_adjacent_enemy_factory_is_intact_returns_true(BuildingKind factory)
     {
-        var state = OneBuildingState(AdjacentHex, BuildingKind.LandFactory, Side.Red);
+        var state = OneBuildingState(AdjacentHex, factory, Side.Red);
         var atk = Make(1, Side.Blue, TestCatalog.Tank, AttackerHex);
 
         Assert.True(AttackRules.CanAttackBuilding(state, atk, AdjacentHex));
@@ -207,7 +209,6 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
 
     [Theory]
     [InlineData(BuildingKind.City)]
-    [InlineData(BuildingKind.AirFactory)]
     [InlineData(BuildingKind.Port)]
     public void CanAttackBuilding_when_building_is_capturable_returns_false(BuildingKind kind)
     {
