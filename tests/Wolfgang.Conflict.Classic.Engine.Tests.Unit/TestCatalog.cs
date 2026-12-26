@@ -11,12 +11,12 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests;
 /// </summary>
 internal static class TestCatalog
 {
-    private static readonly Lazy<Task<UnitCatalog>> Loader = new(() => UnitCatalog.LoadEmbeddedAsync());
+    private static readonly Task<UnitCatalog> Loader = UnitCatalog.LoadEmbeddedAsync();
 
 
 
     /// <summary>Loads the embedded catalog once; later calls return the same task.</summary>
-    public static Task EnsureLoadedAsync() => Loader.Value;
+    public static Task EnsureLoadedAsync() => Loader;
 
 
 
@@ -26,8 +26,8 @@ internal static class TestCatalog
     /// </summary>
     /// <exception cref="InvalidOperationException">The catalog has not been loaded yet.</exception>
     public static UnitCatalog Catalog
-        => Loader.IsValueCreated && Loader.Value.Status == TaskStatus.RanToCompletion
-            ? Loader.Value.Result
+        => Loader.Status == TaskStatus.RanToCompletion
+            ? Loader.Result
             : throw new InvalidOperationException("TestCatalog used before CatalogFixture loaded it. Add IClassFixture<CatalogFixture> to the test class.");
 
     /// <summary>US Infantry — Blue foot soldier.</summary>
