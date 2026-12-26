@@ -45,6 +45,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $failed = @()
+# Test runs that were asked to collect coverage. If there are any, Step 3 must find coverage files.
+$coverageRuns = @()
 
 function Write-Step($message) {
     Write-Host ""
@@ -223,6 +225,7 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
                     $failed += "Tests (${fw}: zero ran)"
                     break
                 }
+                if ($testArgs -contains '--collect:XPlat Code Coverage') { $coverageRuns += "$($testProj.BaseName) ($fw)" }
             }
 
             if ($failed.Count -gt 0) { break }
@@ -242,8 +245,14 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
 
     $coverageFiles = Get-ChildItem -Path TestResults -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue
 
-    if (-not $coverageFiles) {
-        Write-Host "No coverage files found — skipping"
+    if (-not $coverageFiles -and $coverageRuns.Count -gt 0) {
+        # Mirrors pr.yaml: tests ran with the collector on, so no files means collection broke
+        # (for example a dropped coverlet.collector reference), not that there is nothing to check.
+        Write-Fail "Tests ran but produced no coverage files - the coverage gate cannot be evaluated. Test runs that should have: $($coverageRuns -join ', ')"
+        $failed += "Coverage"
+    }
+    elseif (-not $coverageFiles) {
+        Write-Host "No test run collects coverage — skipping"
     }
     else {
         # ReportGenerator is pinned in .config/dotnet-tools.json, exactly as pr.yaml
