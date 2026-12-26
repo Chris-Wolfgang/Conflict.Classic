@@ -102,7 +102,8 @@ h1 {
 .attack-confirm p { margin: 0.2rem 0; }
 .attack-confirm .blue { color: #6890e8; }
 .attack-confirm .red  { color: #e86060; }
-.attack-confirm .outlook { color: #cfd2d8; }
+.attack-confirm .attack > * { display: block; }
+.attack-confirm .shells { font-size: 0.8rem; }
 .attack-confirm .controls { margin-top: 0.5rem; }
 
 .board-and-panel {

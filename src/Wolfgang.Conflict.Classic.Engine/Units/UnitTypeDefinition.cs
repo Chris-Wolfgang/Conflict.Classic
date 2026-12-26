@@ -24,8 +24,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// unlock the type, and half of it is lost when the unit is destroyed.
 /// </param>
 /// <param name="HasManeuver5">Whether the unit can use Defense Maneuver 5.</param>
-/// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon.</param>
-/// <param name="SpecialWeapon">Name of the SHELL-limited special weapon, or null.</param>
+/// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon, <see cref="Weapon.Gun"/>.</param>
+/// <param name="SpecialWeapon">Name of the SHELL-limited special weapon, <see cref="Weapon.Special"/>, or null if the unit only has its gun.</param>
 public sealed record UnitTypeDefinition(
     string Id,
     string Name,
@@ -39,4 +39,11 @@ public sealed record UnitTypeDefinition(
     int ProductionCost,
     bool HasManeuver5,
     string StandardWeapon,
-    string? SpecialWeapon);
+    string? SpecialWeapon)
+{
+    /// <summary>The name of the given weapon of this unit type.</summary>
+    /// <param name="weapon">The weapon.</param>
+    /// <returns>The name; the standard weapon's if the type has no special weapon.</returns>
+    public string WeaponName(Weapon weapon)
+        => weapon == Weapon.Special && SpecialWeapon is not null ? SpecialWeapon : StandardWeapon;
+}

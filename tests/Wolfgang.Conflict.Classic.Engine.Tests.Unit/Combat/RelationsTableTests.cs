@@ -77,7 +77,7 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
             var hurts = attacker.Type.Id is not ("us-infantry" or "red-infantry") || !immuneToInfantry.Contains(defender.Type.Id);
 
             Assert.True(hurts == RelationsTable.CanEngage(attacker, defender), $"{attacker.Type.Id} engaging {defender.Type.Id}");
-            Assert.True(hurts == RelationsTable.BaseAttack(attacker, defender) > 0, $"{attacker.Type.Id} attacking {defender.Type.Id}");
+            Assert.True(hurts == RelationsTable.BaseAttack(attacker, defender, Weapon.Special) > 0, $"{attacker.Type.Id} attacking {defender.Type.Id}");
         }
     }
 
@@ -117,7 +117,7 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
     {
         var f4 = ChartUnit(Side.Blue, "f4e");
 
-        Assert.Equal(expected, RelationsTable.BaseAttack(f4, ChartUnit(Side.Red, redTypeId)));
+        Assert.Equal(expected, RelationsTable.BaseAttack(f4, ChartUnit(Side.Red, redTypeId), Weapon.Special));
     }
 
 
@@ -159,6 +159,23 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
         Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.OutlookAgainstFactory(null!));
         Assert.Throws<ArgumentException>("attacker", () => RelationsTable.OutlookAgainstFactory(unit with { Type = unit.Type with { Id = "m99" } }));
+    }
+
+
+
+    [Theory]
+    [InlineData("m1a1", MatchupTier.TotalVictory, MatchupTier.AtAdvantage)]
+    [InlineData("m1a1", MatchupTier.Equal, MatchupTier.AtDisadvantage)]
+    [InlineData("m1a1", MatchupTier.CompleteDefeat, MatchupTier.CompleteDefeat)]
+    [InlineData("m247", MatchupTier.TotalVictory, MatchupTier.TotalVictory)] // only has a gun
+    public void The_gun_is_one_tier_worse_for_a_unit_that_has_a_special_weapon(string typeId, MatchupTier chart, MatchupTier withGun)
+    {
+        var unit = ChartUnit(Side.Blue, typeId);
+
+        Assert.Equal(withGun, RelationsTable.WithWeapon(chart, unit, Weapon.Gun));
+        Assert.Equal(withGun, RelationsTable.WithWeapon(chart, unit with { Ammo = 0 }, Weapon.Gun));
+        Assert.Equal(chart, RelationsTable.WithWeapon(chart, unit, Weapon.Special));
+        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.WithWeapon(chart, null!, Weapon.Gun));
     }
 
 

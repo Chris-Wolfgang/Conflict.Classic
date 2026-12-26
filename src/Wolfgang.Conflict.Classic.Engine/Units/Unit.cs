@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 
@@ -44,6 +45,16 @@ public sealed record Unit(
 
     /// <summary>The unit's functional category (shortcut for <c>Type.Category</c>).</summary>
     public UnitCategory Category => Type.Category;
+
+    /// <summary>
+    /// The weapons the unit can use now, the best one first: the special weapon
+    /// while it has SHELL left, and always the gun.
+    /// </summary>
+    public IReadOnlyList<Weapon> AvailableWeapons
+        => Type.SpecialWeapon is not null && Ammo > 0 ? [Weapon.Special, Weapon.Gun] : [Weapon.Gun];
+
+    /// <summary>The unit after it has used <paramref name="weapon"/> once.</summary>
+    internal Unit AfterUsing(Weapon weapon) => weapon == Weapon.Special ? this with { Ammo = Ammo - 1 } : this;
 
     /// <summary>Creates a brand-new full-strength unit of the given type.</summary>
     /// <param name="id">Identifier for the new unit.</param>

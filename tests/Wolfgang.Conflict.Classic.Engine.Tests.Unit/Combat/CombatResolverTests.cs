@@ -48,7 +48,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0));
         var state = OpenMapState(atk, def);
 
-        var result = CombatResolver.Resolve(state, atk, def, new FixedRng(0));
+        var result = CombatResolver.Resolve(state, atk, def, Weapon.Special, new FixedRng(0));
 
         // BattleTank vs Infantry is a TotalVictory matchup => base attack 11;
         // defense 0 (plains), shooter at full HP, roll 0.
@@ -66,7 +66,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0)) with { HitPoints = 5 };
         var state = OpenMapState(atk, def);
 
-        var result = CombatResolver.Resolve(state, atk, def, new FixedRng(0));
+        var result = CombatResolver.Resolve(state, atk, def, Weapon.Special, new FixedRng(0));
 
         Assert.True(result.DefenderDestroyed);
         Assert.False(result.DefenderCountered);
@@ -80,7 +80,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Tank,    new HexCoord(1, 0));
         var state = OpenMapState(atk, def);
 
-        var result = CombatResolver.Resolve(state, atk, def, new FixedRng(0));
+        var result = CombatResolver.Resolve(state, atk, def, Weapon.Special, new FixedRng(0));
 
         // F-4E against a tank is Equal on the chart => base 6, plains defense 0.
         Assert.Equal(6, result.DamageToDefender);
@@ -112,7 +112,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
             winner: null,
             randomSeed: 1);
 
-        var result = CombatResolver.Resolve(state, atk, def, new FixedRng(0));
+        var result = CombatResolver.Resolve(state, atk, def, Weapon.Special, new FixedRng(0));
 
         // Fighter base vs Fighter = 6, defense = 3, roll = 0 => 3 damage.
         Assert.Equal(3, result.DamageToDefender);
@@ -124,7 +124,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0));
 
-        Assert.Throws<ArgumentNullException>("state", () => CombatResolver.Resolve(null!, atk, def, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("state", () => CombatResolver.Resolve(null!, atk, def, Weapon.Special, new FixedRng(0)));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     {
         var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Infantry, new HexCoord(1, 0));
 
-        Assert.Throws<ArgumentNullException>("attacker", () => CombatResolver.Resolve(OpenMapState(def), null!, def, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("attacker", () => CombatResolver.Resolve(OpenMapState(def), null!, def, Weapon.Special, new FixedRng(0)));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
 
-        Assert.Throws<ArgumentNullException>("defender", () => CombatResolver.Resolve(OpenMapState(atk), atk, null!, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("defender", () => CombatResolver.Resolve(OpenMapState(atk), atk, null!, Weapon.Special, new FixedRng(0)));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0));
 
-        Assert.Throws<ArgumentNullException>("rng", () => CombatResolver.Resolve(OpenMapState(atk, def), atk, def, null!));
+        Assert.Throws<ArgumentNullException>("rng", () => CombatResolver.Resolve(OpenMapState(atk, def), atk, def, Weapon.Special, null!));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0));
 
-        var result = CombatResolver.Resolve(OpenMapState(atk, def), atk, def, new FixedRng(0));
+        var result = CombatResolver.Resolve(OpenMapState(atk, def), atk, def, Weapon.Special, new FixedRng(0));
 
         Assert.Equal(atk.Id, result.AttackerId);
         Assert.Equal(def.Id, result.DefenderId);
@@ -200,7 +200,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     {
         var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
 
-        var result = CombatResolver.ResolveAgainstFactory(FactoryState(tank), tank, FactoryHex, new FixedRng(0));
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(tank), tank, FactoryHex, Weapon.Special, new FixedRng(0));
 
         // The tank has base 8 against a factory (defense 2), the factory 3 in return.
         // Factory: 15 -> 9 -> 4 -> 0. Tank: 15 -> 14, then the factory is too weak.
@@ -216,7 +216,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     {
         var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, HexCoord.Zero);
 
-        var result = CombatResolver.ResolveAgainstFactory(FactoryState(infantry), infantry, FactoryHex, new FixedRng(0));
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(infantry), infantry, FactoryHex, Weapon.Gun, new FixedRng(0));
 
         Assert.Equal(new FactoryBattleResult(0, 15, MatchupTier.CompleteDefeat, MatchupTier.TotalVictory), result);
         Assert.True(result.AttackerDestroyed);
@@ -230,7 +230,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     {
         var a10 = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("a10"), HexCoord.Zero) with { HitPoints = 1 };
 
-        var result = CombatResolver.ResolveAgainstFactory(FactoryState(a10, Terrain.Forest), a10, FactoryHex, new FixedRng(0));
+        var result = CombatResolver.ResolveAgainstFactory(FactoryState(a10, Terrain.Forest), a10, FactoryHex, Weapon.Special, new FixedRng(0));
 
         Assert.Equal(1, result.AttackerHitPoints);
         Assert.Equal(15, result.FactoryHitPoints);
@@ -244,8 +244,56 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
         var state = FactoryState(tank);
 
-        Assert.Throws<ArgumentNullException>("state", () => CombatResolver.ResolveAgainstFactory(null!, tank, FactoryHex, new FixedRng(0)));
-        Assert.Throws<ArgumentNullException>("attacker", () => CombatResolver.ResolveAgainstFactory(state, null!, FactoryHex, new FixedRng(0)));
-        Assert.Throws<ArgumentNullException>("rng", () => CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, null!));
+        Assert.Throws<ArgumentNullException>("state", () => CombatResolver.ResolveAgainstFactory(null!, tank, FactoryHex, Weapon.Special, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("attacker", () => CombatResolver.ResolveAgainstFactory(state, null!, FactoryHex, Weapon.Special, new FixedRng(0)));
+        Assert.Throws<ArgumentNullException>("rng", () => CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, Weapon.Special, null!));
+    }
+
+
+
+    [Theory]
+    [InlineData(Weapon.Special, 6)]
+    [InlineData(Weapon.Gun, 3)]
+    public void The_gun_does_less_damage_than_the_special_weapon(Weapon weapon, int expected)
+    {
+        var f4 = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Fighter, new HexCoord(0, 0));
+        var t62 = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t62"), new HexCoord(1, 0));
+
+        var result = CombatResolver.Resolve(OpenMapState(f4, t62), f4, t62, weapon, new FixedRng(0));
+
+        Assert.Equal(expected, result.DamageToDefender);
+        Assert.Equal(MatchupTier.Equal, result.AttackerOutlook);
+    }
+
+
+
+    [Theory]
+    [InlineData(14, Weapon.Special, 4)]
+    [InlineData(0, Weapon.Gun, 2)]
+    public void The_defender_returns_fire_with_its_gun_once_it_is_out_of_shells(int ammo, Weapon expectedWeapon, int expectedDamage)
+    {
+        var f4 = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Fighter, new HexCoord(0, 0));
+        var t62 = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t62"), new HexCoord(1, 0)) with { Ammo = ammo };
+
+        var result = CombatResolver.Resolve(OpenMapState(f4, t62), f4, t62, Weapon.Gun, new FixedRng(0));
+
+        // The F-4 gun does 3, so the T-62 returns fire with 12 of 15 LIFE at base 6, or 3 with its gun.
+        Assert.Equal(expectedWeapon, result.DefenderWeapon);
+        Assert.Equal(expectedDamage, result.DamageToAttacker);
+    }
+
+
+
+    [Fact]
+    public void A_factory_withstands_a_gun_better_than_a_special_weapon()
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
+        var state = FactoryState(tank);
+
+        var special = CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, Weapon.Special, new FixedRng(0));
+        var gun = CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, Weapon.Gun, new FixedRng(0));
+
+        Assert.True(gun.AttackerHitPoints < special.AttackerHitPoints);
+        Assert.Equal(special.AttackerOutlook, gun.AttackerOutlook);
     }
 }

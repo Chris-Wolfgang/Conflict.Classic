@@ -8,8 +8,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>
 /// Resolves a single AUTO-mode attacker → defender exchange with optional
-/// counter-attack. NORMAL mode (player picks weapon and defense maneuver)
-/// will replace or wrap this in a future milestone.
+/// counter-attack. The attacker picks its weapon; NORMAL mode, where the
+/// defender picks a maneuver, will replace or wrap this in a future milestone.
 /// </summary>
 public static class CombatResolver
 {
@@ -29,11 +29,14 @@ public static class CombatResolver
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="attacker">The unit initiating the attack.</param>
-    /// <param name="defender">The unit being attacked.</param>
+    /// <param name="defender">
+    /// The unit being attacked. It returns fire with its best available weapon.
+    /// </param>
+    /// <param name="weapon">The weapon <paramref name="attacker"/> uses.</param>
     /// <param name="rng">RNG source for damage variance.</param>
     /// <returns>The <see cref="CombatResult"/> describing both sides' losses.</returns>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
-    public static CombatResult Resolve(GameState state, Unit attacker, Unit defender, IRandomSource rng)
+    public static CombatResult Resolve(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng)
     {
         if (state is null)
         {
@@ -55,12 +58,13 @@ public static class CombatResolver
         var attackerTile = state.Map.Tiles[attacker.Coord];
         var defenderTile = state.Map.Tiles[defender.Coord];
 
-        var dmgToDefender = ComputeDamage(attacker, defender, defenderTile, rng);
+        var dmgToDefender = ComputeDamage(attacker, defender, weapon, defenderTile, rng);
         var defenderHpAfter = Math.Max(0, defender.HitPoints - dmgToDefender);
         var defenderDestroyed = defenderHpAfter == 0;
 
+        var defenderWeapon = defender.AvailableWeapons[0];
         var defenderCanCounter = !defenderDestroyed
-            && RelationsTable.BaseAttack(defender, attacker) > 0;
+            && RelationsTable.BaseAttack(defender, attacker, defenderWeapon) > 0;
 
         var dmgToAttacker = 0;
         var attackerDestroyed = false;
@@ -68,7 +72,7 @@ public static class CombatResolver
         {
             // Defender's effective HP for the counter is its post-damage HP.
             var counterDefender = defender with { HitPoints = defenderHpAfter };
-            dmgToAttacker = ComputeDamage(counterDefender, attacker, attackerTile, rng);
+            dmgToAttacker = ComputeDamage(counterDefender, attacker, defenderWeapon, attackerTile, rng);
             attackerDestroyed = attacker.HitPoints - dmgToAttacker <= 0;
         }
 
@@ -80,6 +84,7 @@ public static class CombatResolver
             DefenderDestroyed: defenderDestroyed,
             AttackerDestroyed: attackerDestroyed,
             DefenderCountered: defenderCanCounter,
+            DefenderWeapon: defenderWeapon,
             AttackerOutlook: RelationsTable.Outlook(attacker, defender),
             DefenderOutlook: RelationsTable.Outlook(defender, attacker));
     }
@@ -97,10 +102,11 @@ public static class CombatResolver
     /// <param name="state">The current game state. It is not changed.</param>
     /// <param name="attacker">The unit that attacks.</param>
     /// <param name="factoryCoord">The hex of the factory.</param>
+    /// <param name="weapon">The weapon <paramref name="attacker"/> uses for the whole battle.</param>
     /// <param name="rng">RNG source for damage variance.</param>
     /// <returns>The LIFE both sides have left.</returns>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
-    public static FactoryBattleResult ResolveAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, IRandomSource rng)
+    public static FactoryBattleResult ResolveAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, Weapon weapon, IRandomSource rng)
     {
         if (state is null)
         {
@@ -119,7 +125,7 @@ public static class CombatResolver
         var factoryTile = state.Map.Tiles[factoryCoord];
         var attackerOutlook = RelationsTable.OutlookAgainstFactory(attacker);
         var factoryOutlook = RelationsTable.SeenFromOtherSide(attackerOutlook);
-        var attackerBase = RelationsTable.BaseAttack(attackerOutlook);
+        var attackerBase = RelationsTable.BaseAttack(RelationsTable.WithWeapon(attackerOutlook, attacker, weapon));
         var factoryBase = RelationsTable.BaseAttack(factoryOutlook);
 
         var attackerHp = attacker.HitPoints;
@@ -142,8 +148,8 @@ public static class CombatResolver
         return new FactoryBattleResult(attackerHp, factoryHp, attackerOutlook, factoryOutlook);
     }
 
-    private static int ComputeDamage(Unit shooter, Unit target, Tile targetTile, IRandomSource rng)
-        => ComputeDamage(RelationsTable.BaseAttack(shooter, target), shooter.HitPoints, target.HitPoints, targetTile, rng);
+    private static int ComputeDamage(Unit shooter, Unit target, Weapon weapon, Tile targetTile, IRandomSource rng)
+        => ComputeDamage(RelationsTable.BaseAttack(shooter, target, weapon), shooter.HitPoints, target.HitPoints, targetTile, rng);
 
     private static int ComputeDamage(int baseAttack, int shooterHitPoints, int targetHitPoints, Tile targetTile, IRandomSource rng)
     {

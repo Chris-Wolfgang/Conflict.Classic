@@ -155,6 +155,7 @@ public static class RelationsTable
     /// </summary>
     /// <param name="attacker">The attacking unit.</param>
     /// <param name="defender">The defending unit.</param>
+    /// <param name="weapon">The weapon <paramref name="attacker"/> uses.</param>
     /// <returns>The base attack value of <paramref name="attacker"/>.</returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="attacker"/> or <paramref name="defender"/> is null.
@@ -162,10 +163,33 @@ public static class RelationsTable
     /// <exception cref="ArgumentException">
     /// Both units are on the same side, or a unit's model is not on the chart.
     /// </exception>
-    public static int BaseAttack(Unit attacker, Unit defender)
+    public static int BaseAttack(Unit attacker, Unit defender, Weapon weapon)
     {
-        var outlook = Outlook(attacker, defender);
+        var outlook = WithWeapon(Outlook(attacker, defender), attacker, weapon);
         return CanEngage(attacker, defender) ? BaseAttack(outlook) : 0;
+    }
+
+    /// <summary>
+    /// Adjusts what the chart says about <paramref name="attacker"/> for the
+    /// weapon it uses. The chart rates a unit with its special weapon, so the
+    /// gun of such a unit is one tier worse. A unit that only has a gun is rated
+    /// with that.
+    /// </summary>
+    /// <param name="outlook">The chart's outlook for <paramref name="attacker"/>.</param>
+    /// <param name="attacker">The unit that fires.</param>
+    /// <param name="weapon">The weapon it uses.</param>
+    /// <returns>The outlook with <paramref name="weapon"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attacker"/> is null.</exception>
+    public static MatchupTier WithWeapon(MatchupTier outlook, Unit attacker, Weapon weapon)
+    {
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+
+        return weapon == Weapon.Gun && attacker.Type.SpecialWeapon is not null && outlook > MatchupTier.CompleteDefeat
+            ? outlook - 1
+            : outlook;
     }
 
     /// <summary>

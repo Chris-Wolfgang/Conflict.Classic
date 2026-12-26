@@ -124,7 +124,7 @@ public class PageTests : BunitContext
 
         service.OnHexClicked(new HexCoord(4, 0));
 
-        Assert.Equal($"Outlook: {outlook}", page.Find(".outlook").TextContent);
+        Assert.Equal(outlook, page.FindAll(".outlook")[0].TextContent);
     }
 
 
@@ -136,16 +136,65 @@ public class PageTests : BunitContext
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(TestGame.RedLandFactory);
-        Assert.Equal("Outlook: At advantage", page.Find(".outlook").TextContent);
+        Assert.Equal("LandFactory", page.Find(".attack-confirm .red").TextContent);
+        Assert.Equal("At advantage", page.Find(".outlook").TextContent);
 
         Button(page, "Cancel").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));
         Assert.Null(service.PendingAttack);
 
         service.OnHexClicked(new HexCoord(4, 0));
-        Button(page, "Attack").Click();
+        Button(page, "105mm Tank Gun").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));
         Assert.True(service.CurrentState!.Units[TestGame.BlueTank].HasAttacked);
+    }
+
+
+
+    [Fact]
+    public async Task The_attack_prompt_offers_each_weapon_and_the_gun_costs_no_shell()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+        service.OnHexClicked(new HexCoord(3, 0));
+        service.OnHexClicked(new HexCoord(4, 0));
+
+        Assert.Equal(["105mm Tank Gun", "12.7mm Machine Gun"], page.FindAll(".weapon").Select(w => w.TextContent));
+        Assert.Equal(["Even fight", "At disadvantage"], page.FindAll(".outlook").Select(o => o.TextContent));
+        Assert.Equal("Uses 1 of 14 SHELL", Assert.Single(page.FindAll(".shells")).TextContent);
+
+        Button(page, "12.7mm Machine Gun").Click();
+        Assert.Equal(14, service.CurrentState!.Units[TestGame.BlueTank].Ammo);
+        Assert.Contains("12.7mm Machine Gun", service.EventLog[^1], StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task The_attack_prompt_offers_only_the_gun_once_the_shells_are_gone()
+    {
+        var service = AddService((await TestGame.CreateAsync()).WithUnit(TestGame.BlueTank, u => u with { Ammo = 0 }));
+        var page = Render<Game>();
+        service.OnHexClicked(new HexCoord(3, 0));
+        service.OnHexClicked(new HexCoord(4, 0));
+
+        Assert.Equal("12.7mm Machine Gun", Assert.Single(page.FindAll(".weapon")).TextContent);
+        Assert.Empty(page.FindAll(".shells"));
+    }
+
+
+
+    [Fact]
+    public async Task The_side_panel_shows_SHELL_only_for_a_unit_with_a_special_weapon()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+
+        service.OnHexClicked(new HexCoord(3, 0));
+        Assert.Contains("SHELL: 14 / 14", page.Find(".unit-stats").TextContent, StringComparison.Ordinal);
+
+        service.OnHexClicked(TestGame.City);
+        Assert.DoesNotContain("SHELL", page.Find(".unit-stats").TextContent, StringComparison.Ordinal);
     }
 
 

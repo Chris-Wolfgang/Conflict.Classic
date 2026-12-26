@@ -50,7 +50,7 @@ public class ConflictServiceTests
             {
                 service.OnHexClicked(HexCoord.Zero);
                 service.SupplySelected();
-                service.ConfirmAttack();
+                service.ConfirmAttack(Weapon.Special);
                 service.CancelAttack();
                 service.BuildAtOpenedFactory("us-infantry");
                 service.SwitchFactoryView(BuildingKind.AirFactory);
@@ -252,12 +252,12 @@ public class ConflictServiceTests
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
-        Assert.Equal(1, CountChanges(service, service.ConfirmAttack));
+        Assert.Equal(1, CountChanges(service, () => service.ConfirmAttack(Weapon.Special)));
 
         Assert.Null(service.PendingAttack);
         Assert.Equal(TestGame.BlueTank, service.SelectedUnitId);
         Assert.True(service.CurrentState!.Units[TestGame.BlueTank].HasAttacked);
-        Assert.Matches(@"M60A3 #2 -> T-62 #5 : atk \d+/15, def \d+/15$", service.EventLog[^1]);
+        Assert.Matches(@"M60A3 #2 -> T-62 #5 : 105mm Tank Gun, atk \d+/15, def \d+/15$", service.EventLog[^1]);
     }
 
 
@@ -269,7 +269,7 @@ public class ConflictServiceTests
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
-        service.ConfirmAttack();
+        service.ConfirmAttack(Weapon.Special);
 
         Assert.False(service.CurrentState!.Units.ContainsKey(TestGame.RedTank));
         Assert.Matches(@"def DESTROYED \| F\.P\. Blue \+\d+, Red -\d+$", service.EventLog[^1]);
@@ -284,7 +284,7 @@ public class ConflictServiceTests
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
-        service.ConfirmAttack();
+        service.ConfirmAttack(Weapon.Special);
 
         Assert.False(service.CurrentState!.Units.ContainsKey(TestGame.BlueTank));
         Assert.Null(service.SelectedUnitId);
@@ -302,7 +302,7 @@ public class ConflictServiceTests
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedCommander));
 
-        service.ConfirmAttack();
+        service.ConfirmAttack(Weapon.Special);
 
         Assert.Equal(GamePhase.GameOver, service.CurrentState!.Phase);
         Assert.False(service.IsHumanTurn);
@@ -312,8 +312,8 @@ public class ConflictServiceTests
 
 
     [Theory]
-    [InlineData("m60a3", @"M60A3 #2 -> LandFactory \(4,-1\) : atk \d+/15, factory DESTROYED \| F\.P\. Blue \+500, Red \+0$")]
-    [InlineData("m48", @"-> LandFactory \(4,-1\) : atk DESTROYED, factory survived \| F\.P\. Blue -\d+, Red \+\d+$")]
+    [InlineData("m60a3", @"M60A3 #2 -> LandFactory \(4,-1\) : 105mm Tank Gun, atk \d+/15, factory DESTROYED \| F\.P\. Blue \+500, Red \+0$")]
+    [InlineData("m48", @"-> LandFactory \(4,-1\) : SAM, atk DESTROYED, factory survived \| F\.P\. Blue -\d+, Red \+\d+$")]
     public async Task Attacking_a_factory_waits_for_confirmation_and_logs_who_was_destroyed(string typeId, string logLine)
     {
         var service = await CreateAsync(s => s.WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get(typeId) }));
@@ -321,7 +321,7 @@ public class ConflictServiceTests
 
         service.OnHexClicked(TestGame.RedLandFactory);
         Assert.Equal(PendingAttackInfo.Building(TestGame.BlueTank, TestGame.RedLandFactory), service.PendingAttack);
-        service.ConfirmAttack();
+        service.ConfirmAttack(Weapon.Special);
 
         Assert.Null(service.PendingAttack);
         Assert.Matches(logLine, service.EventLog[^1]);

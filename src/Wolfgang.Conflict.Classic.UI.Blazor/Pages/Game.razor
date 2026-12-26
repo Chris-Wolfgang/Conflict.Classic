@@ -59,33 +59,42 @@
                 @if (Service.PendingAttack is { } pa
                      && Service.CurrentState.Units.TryGetValue(pa.AttackerId, out var atkUnit))
                 {
+                    var chart = MatchupTier.Equal;
+                    var target = string.Empty;
+                    if (pa.TargetUnitId is { } tid)
+                    {
+                        var tgtUnit = Service.CurrentState.Units[tid];
+                        chart = Engine.Combat.RelationsTable.Outlook(atkUnit, tgtUnit);
+                        target = tgtUnit.Type.ShortName;
+                    }
+                    else if (pa.TargetBuildingCoord is { } bc)
+                    {
+                        chart = Engine.Combat.RelationsTable.OutlookAgainstFactory(atkUnit);
+                        target = Service.CurrentState.Map.Tiles[bc].Building.ToString();
+                    }
                     <div class="attack-confirm">
-                        <h2>Confirm Attack</h2>
-                        @if (pa.TargetUnitId is { } tid
-                             && Service.CurrentState.Units.TryGetValue(tid, out var tgtUnit))
+                        <h2>Attack with</h2>
+                        <p>
+                            <strong class="blue">@atkUnit.Type.ShortName</strong>
+                            &rarr;
+                            <strong class="red">@target</strong>
+                        </p>
+                        @if (pa.TargetBuildingCoord is not null)
                         {
-                            var outlook = Engine.Combat.RelationsTable.Outlook(atkUnit, tgtUnit);
-                            <p>
-                                <strong class="blue">@atkUnit.Type.ShortName</strong>
-                                &rarr;
-                                <strong class="red">@tgtUnit.Type.ShortName</strong>
-                            </p>
-                            <p class="outlook">Outlook: <strong>@OutlookText(outlook)</strong></p>
-                        }
-                        else if (pa.TargetBuildingCoord is { } bc
-                                 && Service.CurrentState.Map.Tiles.TryGetValue(bc, out var btile)
-                                 && btile.Building is { } bk)
-                        {
-                            <p>
-                                <strong class="blue">@atkUnit.Type.ShortName</strong>
-                                &rarr;
-                                <strong class="red">@bk</strong>
-                            </p>
-                            <p class="outlook">Outlook: <strong>@OutlookText(Engine.Combat.RelationsTable.OutlookAgainstFactory(atkUnit))</strong></p>
                             <p>The factory fights back until one side is destroyed.</p>
                         }
                         <div class="controls">
-                            <button class="action-button attack" @onclick="Service.ConfirmAttack">Attack</button>
+                            @foreach (var weapon in atkUnit.AvailableWeapons)
+                            {
+                                <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
+                                    <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
+                                    <span class="outlook">@OutlookText(Engine.Combat.RelationsTable.WithWeapon(chart, atkUnit, weapon))</span>
+                                    @if (weapon == Weapon.Special)
+                                    {
+                                        <span class="shells">Uses 1 of @atkUnit.Ammo SHELL</span>
+                                    }
+                                </button>
+                            }
                             <button class="action-button" @onclick="Service.CancelAttack">Cancel</button>
                         </div>
                     </div>
@@ -109,7 +118,10 @@
                                 <span class="warn"> (out of fuel)</span>
                             }
                         </li>
-                        <li>SHELL: @u.Ammo / @u.Type.MaxAmmo</li>
+                        @if (u.Type.SpecialWeapon is not null)
+                        {
+                            <li>SHELL: @u.Ammo / @u.Type.MaxAmmo</li>
+                        }
                         <li>MOVING this turn: @u.MovesRemaining hexes</li>
                         <li>Acted: @(u.HasMoved ? "moved" : "not moved"), @(u.HasAttacked ? "attacked" : "not attacked")</li>
                     </ul>
@@ -192,13 +204,13 @@
 
     private async Task SaveLogAsync() => await Service.SaveLogAsync();
 
-    private static string OutlookText(Engine.Units.MatchupTier tier) => tier switch
+    private static string OutlookText(MatchupTier tier) => tier switch
     {
-        Engine.Units.MatchupTier.TotalVictory => "Total Victory likely",
-        Engine.Units.MatchupTier.AtAdvantage => "At advantage",
-        Engine.Units.MatchupTier.Equal => "Even fight",
-        Engine.Units.MatchupTier.AtDisadvantage => "At disadvantage",
-        Engine.Units.MatchupTier.CompleteDefeat => "Heavy losses likely",
+        MatchupTier.TotalVictory => "Total Victory likely",
+        MatchupTier.AtAdvantage => "At advantage",
+        MatchupTier.Equal => "Even fight",
+        MatchupTier.AtDisadvantage => "At disadvantage",
+        MatchupTier.CompleteDefeat => "Heavy losses likely",
         _ => "Unknown",
     };
 
