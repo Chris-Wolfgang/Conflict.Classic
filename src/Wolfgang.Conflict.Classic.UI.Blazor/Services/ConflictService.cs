@@ -420,8 +420,8 @@ public sealed class ConflictService
     }
 
     /// <summary>
-    /// Switches the open production menu to the other production building
-    /// of the same kind on the human's side — used by the Land/Air tabs
+    /// Switches the open production menu to an intact production building
+    /// of the given kind on the human's side — used by the Land/Air tabs
     /// inside the menu so the player can browse both without going back
     /// to the map.
     /// </summary>
@@ -437,7 +437,7 @@ public sealed class ConflictService
             {
                 continue;
             }
-            if (CurrentState.GetBuildingOwner(tile.Coord) != HumanSide)
+            if (CurrentState.GetBuildingOwner(tile.Coord) != HumanSide || !CurrentState.HasIntactBuilding(tile.Coord))
             {
                 continue;
             }

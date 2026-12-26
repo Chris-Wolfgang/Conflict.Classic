@@ -43,7 +43,17 @@
     // A unit on the factory hex blocks production. The engine rejects it
     // with an exception, so the UI must gate the Build button itself.
     var factoryOccupied = State.GetUnitAt(Factory.Value) is not null;
-    var canCommit = !sideAlreadyBuilt && !aiActive && !factoryOccupied && side == HumanSide && _selectedTypeId is not null;
+    // The engine also rejects a build at a destroyed factory, and any build
+    // once every unit of the side has moved this turn.
+    var factoryDestroyed = !State.HasIntactBuilding(Factory.Value);
+    var allUnitsMoved = !ProductionRules.CanSideProduce(State, side);
+    var canCommit = !sideAlreadyBuilt
+        && !aiActive
+        && !factoryDestroyed
+        && !factoryOccupied
+        && !allUnitsMoved
+        && side == HumanSide
+        && _selectedTypeId is not null;
 }
 
 <div class="production-menu @(side == Side.Blue ? "blue" : "red")">
@@ -57,13 +67,13 @@
         <div class="factory-tabs">
             <button class="factory-tab @(buildingKind == BuildingKind.LandFactory ? "active" : null)"
                     type="button"
-                    disabled="@(aiActive || buildingKind == BuildingKind.LandFactory)"
+                    disabled="@(aiActive || buildingKind == BuildingKind.LandFactory || !HasIntactFactory(State, BuildingKind.LandFactory))"
                     @onclick="@(() => OnSwitch.InvokeAsync(BuildingKind.LandFactory))">
                 Land Factory
             </button>
             <button class="factory-tab @(buildingKind == BuildingKind.AirFactory ? "active" : null)"
                     type="button"
-                    disabled="@(aiActive || buildingKind == BuildingKind.AirFactory)"
+                    disabled="@(aiActive || buildingKind == BuildingKind.AirFactory || !HasIntactFactory(State, BuildingKind.AirFactory))"
                     @onclick="@(() => OnSwitch.InvokeAsync(BuildingKind.AirFactory))">
                 Air Factory
             </button>
@@ -118,9 +128,17 @@
         {
             <div class="production-hint">Built this turn. Cancel to close.</div>
         }
+        else if (factoryDestroyed)
+        {
+            <div class="production-hint">This factory has been destroyed.</div>
+        }
         else if (factoryOccupied && side == HumanSide)
         {
             <div class="production-hint">Factory blocked &mdash; move the unit on this hex first.</div>
+        }
+        else if (allUnitsMoved && side == HumanSide)
+        {
+            <div class="production-hint">All units have moved &mdash; no production this turn.</div>
         }
         else if (side == HumanSide)
         {
@@ -172,6 +190,12 @@
             _selectionFactory = Factory;
         }
     }
+
+    /// <summary>True if the human owns a factory of this kind that a tab can switch to.</summary>
+    private bool HasIntactFactory(GameState state, BuildingKind kind) =>
+        state.Map.Tiles.Values.Any(t => t.Building == kind
+            && state.GetBuildingOwner(t.Coord) == HumanSide
+            && state.HasIntactBuilding(t.Coord));
 
     private void SelectSlot(string typeId)
     {
