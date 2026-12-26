@@ -244,7 +244,7 @@ public sealed class GameEngine
         var updatedUnits = ApplyDamage(state.Units, attacker.AfterUsing(used), defender, result);
         var updatedFunds = ApplyEconomyAwards(
             state.Funds, attacker.Side, defender.Side,
-            attacker.Type.ProductionCost, defender.Type.ProductionCost, result);
+            attacker.Type.LossPenalty, defender.Type.LossPenalty, result);
 
         var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, advanceSeed: true);
         return CheckVictory(after);
@@ -373,7 +373,7 @@ public sealed class GameEngine
         if (result.AttackerDestroyed)
         {
             // F.P. is floored at zero — a side never carries negative funds.
-            funds[attacker.Side] = Math.Max(0, funds[attacker.Side] - EconomyRules.LoserPenalty(attacker.Type.ProductionCost));
+            funds[attacker.Side] = Math.Max(0, funds[attacker.Side] - attacker.Type.LossPenalty);
             if (factoryOwner is { } owner)
             {
                 funds[owner] += EconomyRules.WinnerReward(result.FactoryOutlook);
@@ -776,8 +776,8 @@ public sealed class GameEngine
         IReadOnlyDictionary<Side, int> source,
         Side attackerSide,
         Side defenderSide,
-        int attackerProductionCost,
-        int defenderProductionCost,
+        int attackerLossPenalty,
+        int defenderLossPenalty,
         CombatResult result)
     {
         var funds = new Dictionary<Side, int>(source.Count);
@@ -789,12 +789,12 @@ public sealed class GameEngine
         if (result.DefenderDestroyed)
         {
             funds[attackerSide] += EconomyRules.WinnerReward(result.AttackerOutlook);
-            funds[defenderSide] -= EconomyRules.LoserPenalty(defenderProductionCost);
+            funds[defenderSide] -= defenderLossPenalty;
         }
         if (result.AttackerDestroyed)
         {
             funds[defenderSide] += EconomyRules.WinnerReward(result.DefenderOutlook);
-            funds[attackerSide] -= EconomyRules.LoserPenalty(attackerProductionCost);
+            funds[attackerSide] -= attackerLossPenalty;
         }
 
         // F.P. is floored at zero — a side never carries negative funds.

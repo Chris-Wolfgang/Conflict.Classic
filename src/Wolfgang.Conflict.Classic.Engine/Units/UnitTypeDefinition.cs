@@ -1,4 +1,5 @@
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 
 namespace Wolfgang.Conflict.Classic.Engine.Units;
 
@@ -22,7 +23,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// <param name="MaxAmmo">Manual "SHELL": special-weapon ammunition capacity.</param>
 /// <param name="ProductionCost">
 /// Manual "F.P." value. Building is free: this is the F.P. a side must hold to
-/// unlock the type, and half of it is lost when the unit is destroyed.
+/// unlock the type. <see cref="LossPenalty"/> is what losing the unit costs.
 /// </param>
 /// <param name="HasManeuver5">Whether the unit can use Defense Maneuver 5.</param>
 /// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon, <see cref="Weapon.Gun"/>.</param>
@@ -42,6 +43,14 @@ public sealed record UnitTypeDefinition(
     string StandardWeapon,
     string? SpecialWeapon)
 {
+    /// <summary>
+    /// F.P. the owner loses when the unit is destroyed: half of
+    /// <see cref="ProductionCost"/> unless the catalog gives another value.
+    /// </summary>
+    public int LossPenalty { get; init; } = EconomyRules.LoserPenalty(ProductionCost);
+
+
+
     /// <summary>The name of the given weapon of this unit type.</summary>
     /// <param name="weapon">The weapon.</param>
     /// <returns>The name; the standard weapon's if the type has no special weapon.</returns>

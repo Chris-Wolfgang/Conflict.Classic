@@ -118,7 +118,7 @@ public sealed class UnitCatalog
             throw Invalid("side");
         }
 
-        return new UnitTypeDefinition
+        var type = new UnitTypeDefinition
         (
             Id: Text(document.Id, "id"),
             Name: Text(document.Name, "name"),
@@ -134,6 +134,10 @@ public sealed class UnitCatalog
             StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
             SpecialWeapon: document.SpecialWeapon
         );
+
+        return document.LossPenalty is null
+            ? type
+            : type with { LossPenalty = AtLeast(0, document.LossPenalty, "lossPenalty") };
 
         string Text(string? value, string property)
             => string.IsNullOrWhiteSpace(value) ? throw Invalid(property) : value!;
@@ -209,6 +213,7 @@ public sealed class UnitCatalog
         public int? MaxFuel { get; set; }
         public int? MaxAmmo { get; set; }
         public int? ProductionCost { get; set; }
+        public int? LossPenalty { get; set; }
         public bool? HasManeuver5 { get; set; }
         public string? StandardWeapon { get; set; }
         public string? SpecialWeapon { get; set; }
