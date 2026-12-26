@@ -202,10 +202,10 @@ public sealed class GameEngine
     /// </summary>
     /// <param name="state">The current game state. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
-    /// <param name="defenderId">The unit it attacks, which returns fire if it survives.</param>
+    /// <param name="defenderId">The unit it attacks, which fights back or may retreat.</param>
     /// <param name="weapon">
-    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
-    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// <see cref="Weapon.Gun"/> to save SHELL and keep to the gun. Otherwise the
+    /// unit uses its special weapon where that works, for one SHELL a shot.
     /// </param>
     /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
@@ -238,13 +238,21 @@ public sealed class GameEngine
         }
 
         var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, weapon);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
         var result = CombatResolver.Resolve(state, attacker, defender, used, rng);
 
-        var updatedUnits = ApplyDamage(state.Units, attacker.AfterUsing(used), defender, result);
-        var updatedFunds = ApplyEconomyAwards(
-            state.Funds, attacker.Side, defender.Side,
-            attacker.Type.LossPenalty, defender.Type.LossPenalty, result);
+        var updatedUnits = CopyUnits(state.Units);
+        ApplyToAttacker(updatedUnits, attacker, result);
+        if (result.DefenderDestroyed)
+        {
+            updatedUnits.Remove(defenderId);
+        }
+        else
+        {
+            updatedUnits[defenderId] = defender with { HitPoints = result.DefenderHitPoints, Ammo = result.DefenderAmmo };
+        }
+
+        var updatedFunds = SettleBattle(state.Funds, attacker, defender.Side, defender.Type.LossPenalty, result);
 
         var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, advanceSeed: true);
         return CheckVictory(after);
@@ -252,18 +260,17 @@ public sealed class GameEngine
 
     /// <summary>
     /// Attacks the factory at <paramref name="buildingCoord"/> with the named
-    /// unit. The factory fights back, and the battle goes on until one of them
-    /// is destroyed (<see cref="CombatResolver.ResolveAgainstFactory"/>).
-    /// Destroying a factory pays 500 F.P.; losing the attacker costs and pays
-    /// the same as losing it to a unit. A factory that survives is at full
-    /// strength again before the next attack.
+    /// unit. The factory fights back
+    /// (<see cref="CombatResolver.ResolveAgainstFactory"/>), and the F.P. are
+    /// settled as for a battle between units. Its owner loses 1000 F.P. with it.
+    /// A factory that survives is at full strength again before the next attack.
     /// </summary>
     /// <param name="state">The current game state. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
     /// <param name="buildingCoord">The hex of the factory.</param>
     /// <param name="weapon">
-    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
-    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// <see cref="Weapon.Gun"/> to save SHELL and keep to the gun. Otherwise the
+    /// unit uses its special weapon where that works, for one SHELL a shot.
     /// </param>
     /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
@@ -292,25 +299,14 @@ public sealed class GameEngine
         }
 
         var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, weapon);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
         var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng);
-        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.FactoryHitPoints);
+        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.DefenderHitPoints);
 
         var newUnits = CopyUnits(state.Units);
-        if (result.AttackerDestroyed)
-        {
-            newUnits.Remove(attackerId);
-        }
-        else
-        {
-            newUnits[attackerId] = attacker.AfterUsing(used) with
-            {
-                HitPoints = result.AttackerHitPoints,
-                HasAttacked = true,
-            };
-        }
+        ApplyToAttacker(newUnits, attacker, result);
 
-        var newFunds = SettleFactoryBattle(state.Funds, attacker, state.GetBuildingOwner(buildingCoord), result);
+        var newFunds = SettleBattle(state.Funds, attacker, state.GetBuildingOwner(buildingCoord), EconomyRules.FactoryLossPenalty, result);
 
         return CheckVictory(new GameState(
             map: state.Map,
@@ -359,27 +355,61 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static Dictionary<Side, int> SettleFactoryBattle(
+    private static void ApplyToAttacker(Dictionary<UnitId, Unit> units, Unit attacker, BattleResult result)
+    {
+        if (result.AttackerDestroyed)
+        {
+            units.Remove(attacker.Id);
+            return;
+        }
+
+        units[attacker.Id] = attacker with
+        {
+            HitPoints = result.AttackerHitPoints,
+            Ammo = result.AttackerAmmo,
+            HasAttacked = true,
+        };
+    }
+
+
+
+    private static Dictionary<Side, int> SettleBattle(
         IReadOnlyDictionary<Side, int> source,
         Unit attacker,
-        Side? factoryOwner,
-        FactoryBattleResult result)
+        Side? defenderSide,
+        int defenderLossPenalty,
+        BattleResult result)
     {
         var funds = CopyFunds(source);
-        if (result.FactoryDestroyed)
+        if (result.DefenderDestroyed)
         {
-            funds[attacker.Side] += EconomyRules.FactoryDestroyedReward;
+            Lose(defenderSide, defenderLossPenalty);
         }
         if (result.AttackerDestroyed)
         {
-            // F.P. is floored at zero — a side never carries negative funds.
-            funds[attacker.Side] = Math.Max(0, funds[attacker.Side] - attacker.Type.LossPenalty);
-            if (factoryOwner is { } owner)
+            Lose(attacker.Side, attacker.Type.LossPenalty);
+        }
+        if (result.DefenderEscaped)
+        {
+            Lose(defenderSide, EconomyRules.RetreatPenalty);
+        }
+
+        var winner = result.AttackerDestroyed ? defenderSide : attacker.Side;
+        if (winner is { } side)
+        {
+            funds[side] += result.WinnerReward;
+        }
+
+        return funds;
+
+        // F.P. never go below zero. A neutral factory has nobody to charge.
+        void Lose(Side? loser, int amount)
+        {
+            if (loser is { } side)
             {
-                funds[owner] += EconomyRules.WinnerReward(result.FactoryOutlook);
+                funds[side] = Math.Max(0, funds[side] - amount);
             }
         }
-        return funds;
     }
 
     /// <summary>
@@ -724,9 +754,8 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static Weapon PickWeapon(Unit attacker, Weapon? weapon)
+    private static Weapon PickWeapon(Unit attacker, IReadOnlyList<Weapon> available, Weapon? weapon)
     {
-        var available = attacker.AvailableWeapons;
         if (weapon is not { } wanted)
         {
             return available[0];
@@ -734,74 +763,7 @@ public sealed class GameEngine
 
         return available.Contains(wanted)
             ? wanted
-            : throw new InvalidOperationException($"{attacker.Id} has no {wanted} weapon ready.");
-    }
-
-    private static Dictionary<UnitId, Unit> ApplyDamage(
-        IReadOnlyDictionary<UnitId, Unit> source,
-        Unit attacker,
-        Unit defender,
-        CombatResult result)
-    {
-        var newUnits = CopyUnits(source);
-
-        if (result.DefenderDestroyed)
-        {
-            newUnits.Remove(defender.Id);
-        }
-        else
-        {
-            var survivor = result.DefenderCountered ? defender.AfterUsing(result.DefenderWeapon) : defender;
-            newUnits[defender.Id] = survivor with { HitPoints = defender.HitPoints - result.DamageToDefender };
-        }
-
-        var attackerHpAfter = attacker.HitPoints - result.DamageToAttacker;
-        if (result.AttackerDestroyed)
-        {
-            newUnits.Remove(attacker.Id);
-        }
-        else
-        {
-            newUnits[attacker.Id] = attacker with
-            {
-                HitPoints = attackerHpAfter,
-                HasAttacked = true,
-            };
-        }
-
-        return newUnits;
-    }
-
-    private static Dictionary<Side, int> ApplyEconomyAwards(
-        IReadOnlyDictionary<Side, int> source,
-        Side attackerSide,
-        Side defenderSide,
-        int attackerLossPenalty,
-        int defenderLossPenalty,
-        CombatResult result)
-    {
-        var funds = new Dictionary<Side, int>(source.Count);
-        foreach (var kv in source)
-        {
-            funds[kv.Key] = kv.Value;
-        }
-
-        if (result.DefenderDestroyed)
-        {
-            funds[attackerSide] += EconomyRules.WinnerReward(result.AttackerOutlook);
-            funds[defenderSide] -= defenderLossPenalty;
-        }
-        if (result.AttackerDestroyed)
-        {
-            funds[defenderSide] += EconomyRules.WinnerReward(result.DefenderOutlook);
-            funds[attackerSide] -= attackerLossPenalty;
-        }
-
-        // F.P. is floored at zero — a side never carries negative funds.
-        funds[Side.Blue] = Math.Max(0, funds[Side.Blue]);
-        funds[Side.Red] = Math.Max(0, funds[Side.Red]);
-
-        return funds;
+            : throw new InvalidOperationException($"{attacker.Id} cannot use its {wanted} weapon now.");
     }
 
     private static Dictionary<UnitId, Unit> CopyUnits(IReadOnlyDictionary<UnitId, Unit> source)

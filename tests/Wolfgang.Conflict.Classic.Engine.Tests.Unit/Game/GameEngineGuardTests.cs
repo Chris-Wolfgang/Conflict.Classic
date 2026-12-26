@@ -25,6 +25,15 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
         GamePhase phase = GamePhase.PlayerTurn,
         IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
         params Unit[] units)
+        => State(phase, buildingHitPoints, fundsEach: 0, units);
+
+
+
+    private static GameState State(
+        GamePhase phase,
+        IReadOnlyDictionary<HexCoord, int>? buildingHitPoints,
+        int fundsEach,
+        params Unit[] units)
     {
         var tiles = MapDefinition.EnumerateCoords(10, 5)
             .Select(c => new Tile(c, Terrain.Plains, BuildingAt(c), OwnerAt(c)));
@@ -36,7 +45,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
             Side.Blue,
             turnNumber: 1,
             phase: phase,
-            funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+            funds: new Dictionary<Side, int> { [Side.Blue] = fundsEach, [Side.Red] = fundsEach },
             winner: null,
             randomSeed: 7,
             buildingHitPoints: buildingHitPoints);
@@ -207,19 +216,21 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void Destroying_a_factory_spends_the_attack_and_pays_500()
+    public void Destroying_a_factory_pays_the_attacker_and_costs_its_owner_1000_FP()
     {
         var atk = Tank(1, Side.Blue, AttackerHex);
-        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, fundsEach: 5000, atk);
 
-        var next = new GameEngine().AttackBuilding(state, atk.Id, FactoryHex);
+        var destroyed = AttackFactoryWithManySeeds(state, atk, FactoryHex)
+            .Where(r => r.GetBuildingHitPoints(FactoryHex) == 0 && r.Units.ContainsKey(atk.Id))
+            .ToList();
 
-        Assert.True(next.Units[atk.Id].HasAttacked);
-        Assert.Equal(atk.Ammo - 1, next.Units[atk.Id].Ammo);
-        Assert.Equal(0, next.GetBuildingHitPoints(FactoryHex));
-        Assert.NotEqual(state.RandomSeed, next.RandomSeed);
-        Assert.Equal(500, next.Funds[Side.Blue]);
-        Assert.Equal(0, next.Funds[Side.Red]);
+        Assert.NotEmpty(destroyed);
+        Assert.All(destroyed, r => Assert.True(r.Units[atk.Id].HasAttacked));
+        Assert.All(destroyed, r => Assert.InRange(r.Units[atk.Id].Ammo, atk.Ammo - 5, atk.Ammo - 1));
+        // The factory's team is better than an M60A3 crew, so it pays 600.
+        Assert.All(destroyed, r => Assert.Equal(5600, r.Funds[Side.Blue]));
+        Assert.All(destroyed, r => Assert.Equal(4000, r.Funds[Side.Red]));
     }
 
 
@@ -227,12 +238,15 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void Attacking_a_factory_with_the_gun_costs_no_shell()
     {
-        // The A-10's gun is still at advantage against a factory.
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("a10"), AttackerHex);
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
 
-        var next = new GameEngine().AttackBuilding(State(GamePhase.PlayerTurn, buildingHitPoints: null, atk), atk.Id, FactoryHex, Weapon.Gun);
+        var survived = AttackFactoryWithManySeeds(state, atk, FactoryHex, Weapon.Gun)
+            .Where(r => r.Units.ContainsKey(atk.Id))
+            .ToList();
 
-        Assert.Equal(atk.Ammo, next.Units[atk.Id].Ammo);
+        Assert.NotEmpty(survived);
+        Assert.All(survived, r => Assert.Equal(atk.Ammo, r.Units[atk.Id].Ammo));
     }
 
 
@@ -241,15 +255,17 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     public void A_factory_that_destroys_its_attacker_pays_its_owner_and_is_at_full_strength_again()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, AttackerHex);
-        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, fundsEach: 5000, atk);
 
-        var next = new GameEngine().AttackBuilding(state, atk.Id, FactoryHex);
+        var lost = AttackFactoryWithManySeeds(state, atk, FactoryHex)
+            .Where(r => !r.Units.ContainsKey(atk.Id) && r.Funds[Side.Red] > 5000)
+            .ToList();
 
-        Assert.False(next.Units.ContainsKey(atk.Id));
-        Assert.Equal(GamePhase.PlayerTurn, next.Phase);
-        Assert.Equal(GameState.MaxBuildingHitPoints, next.GetBuildingHitPoints(FactoryHex));
-        Assert.Equal(EconomyRules.WinnerReward(MatchupTier.TotalVictory), next.Funds[Side.Red]);
-        Assert.Equal(0, next.Funds[Side.Blue]);
+        Assert.NotEmpty(lost);
+        Assert.All(lost, r => Assert.Equal(GamePhase.PlayerTurn, r.Phase));
+        Assert.All(lost, r => Assert.Equal(GameState.MaxBuildingHitPoints, r.GetBuildingHitPoints(FactoryHex)));
+        Assert.All(lost, r => Assert.Equal(5300, r.Funds[Side.Red]));
+        Assert.All(lost, r => Assert.Equal(4900, r.Funds[Side.Blue]));
     }
 
 
@@ -258,13 +274,15 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     public void A_neutral_factory_that_destroys_its_attacker_pays_nobody()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, new HexCoord(3, 2));
-        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, fundsEach: 5000, atk);
 
-        var next = new GameEngine().AttackBuilding(state, atk.Id, NeutralFactoryHex);
+        var lost = AttackFactoryWithManySeeds(state, atk, NeutralFactoryHex)
+            .Where(r => !r.Units.ContainsKey(atk.Id))
+            .ToList();
 
-        Assert.False(next.Units.ContainsKey(atk.Id));
-        Assert.Equal(0, next.Funds[Side.Red]);
-        Assert.Equal(0, next.Funds[Side.Blue]);
+        Assert.NotEmpty(lost);
+        Assert.All(lost, r => Assert.Equal(5000, r.Funds[Side.Red]));
+        Assert.All(lost, r => Assert.Equal(4900, r.Funds[Side.Blue]));
     }
 
 
@@ -272,15 +290,20 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void Losing_the_commander_to_a_factory_loses_the_game()
     {
-        // Forced by its state: a commander with 1 LIFE cannot win against a factory.
         var commander = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("m1a1"), AttackerHex, isCommander: true) with { HitPoints = 1 };
         var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, commander);
 
-        var next = new GameEngine().AttackBuilding(state, commander.Id, FactoryHex);
+        var results = AttackFactoryWithManySeeds(state, commander, FactoryHex);
 
-        Assert.Equal(GamePhase.GameOver, next.Phase);
-        Assert.Equal(Side.Red, next.Winner);
+        Assert.All(results, r => Assert.Equal(!r.Units.ContainsKey(commander.Id), r.Phase == GamePhase.GameOver));
+        Assert.Contains(results, r => r.Winner == Side.Red);
+        Assert.DoesNotContain(results, r => r.Winner == Side.Blue);
     }
+
+
+
+    private static List<GameState> AttackFactoryWithManySeeds(GameState state, Unit attacker, HexCoord factory, Weapon? weapon = null)
+        => ManySeeds.Play(state, s => new GameEngine().AttackBuilding(s, attacker.Id, factory, weapon));
 
 
 

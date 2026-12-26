@@ -27,15 +27,4 @@ public class EconomyRulesTests
     {
         Assert.Equal(expected, EconomyRules.LoserPenalty(productionCost));
     }
-
-    [Theory]
-    [InlineData(MatchupTier.CompleteDefeat, 900)]
-    [InlineData(MatchupTier.AtDisadvantage, 600)]
-    [InlineData(MatchupTier.Equal,           300)]
-    [InlineData(MatchupTier.AtAdvantage,     300)]
-    [InlineData(MatchupTier.TotalVictory,    300)]
-    public void WinnerReward_when_matchup_is_given_scales_with_upset_magnitude(MatchupTier tier, int expected)
-    {
-        Assert.Equal(expected, EconomyRules.WinnerReward(tier));
-    }
 }

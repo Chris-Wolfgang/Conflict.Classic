@@ -64,18 +64,18 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
     }
 
     [Theory]
-    [InlineData("t62", false)]
-    [InlineData("t80", false)]
-    [InlineData("su25", false)]
-    [InlineData("su17", true)]
-    [InlineData("zsu23", true)]
-    [InlineData("brdm2", true)]
-    public void Infantry_may_not_attack_a_tank_or_an_Su25_because_it_cannot_hurt_them(string redTypeId, bool expected)
+    [InlineData("t62")]
+    [InlineData("t80")]
+    [InlineData("su25")]
+    [InlineData("su17")]
+    [InlineData("zsu23")]
+    [InlineData("brdm2")]
+    public void Infantry_may_attack_anything_as_in_the_original_game(string redTypeId)
     {
         var atk = Make(1, Side.Blue, TestCatalog.Infantry, new HexCoord(0, 0));
         var def = Make(2, Side.Red, TestCatalog.Get(redTypeId), new HexCoord(1, 0));
 
-        Assert.Equal(expected, AttackRules.CanAttack(atk, def));
+        Assert.True(AttackRules.CanAttack(atk, def));
         Assert.True(AttackRules.CanAttack(def, atk));
     }
 

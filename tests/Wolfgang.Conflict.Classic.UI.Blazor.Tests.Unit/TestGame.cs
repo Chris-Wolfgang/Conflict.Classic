@@ -68,6 +68,23 @@ internal static class TestGame
 
 
 
+    /// <summary>
+    /// The same state with the first random seed for which an attack by the Blue
+    /// tank ends as <paramref name="outcome"/> asks. A battle has many possible
+    /// courses, so a test names the one it is about.
+    /// </summary>
+    public static GameState WithSeedFor(this GameState state, UnitId target, Weapon weapon, Func<GameState, bool> outcome)
+        => state.WithSeedFor(s => new GameEngine().AttackUnit(s, BlueTank, target, weapon), outcome);
+
+    /// <summary>As the other overload, for an attack on the Red land factory.</summary>
+    public static GameState WithSeedForFactory(this GameState state, Weapon weapon, Func<GameState, bool> outcome)
+        => state.WithSeedFor(s => new GameEngine().AttackBuilding(s, BlueTank, RedLandFactory, weapon), outcome);
+
+    private static GameState WithSeedFor(this GameState state, Func<GameState, GameState> attack, Func<GameState, bool> outcome)
+        => Enumerable.Range(1, 1000).Select(seed => state.With(randomSeed: seed)).First(s => outcome(attack(s)));
+
+
+
     /// <summary>A copy of <paramref name="state"/> with the given parts replaced.</summary>
     public static GameState With
     (
@@ -76,7 +93,8 @@ internal static class TestGame
         IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
         GamePhase? phase = null,
         Side? nextToAct = null,
-        Side? winner = null
+        Side? winner = null,
+        int? randomSeed = null
     ) => new
     (
         state.Map,
@@ -88,7 +106,7 @@ internal static class TestGame
         phase ?? state.Phase,
         state.Funds,
         winner ?? state.Winner,
-        state.RandomSeed,
+        randomSeed ?? state.RandomSeed,
         buildingHitPoints ?? state.BuildingHitPoints,
         state.BuildThisTurn,
         state.PendingProduction

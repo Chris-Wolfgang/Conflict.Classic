@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Units;
@@ -45,11 +44,6 @@ public static class AttackRules
         }
 
         if (attacker.Coord.DistanceTo(defender.Coord) != 1)
-        {
-            return false;
-        }
-
-        if (!RelationsTable.CanEngage(attacker, defender))
         {
             return false;
         }

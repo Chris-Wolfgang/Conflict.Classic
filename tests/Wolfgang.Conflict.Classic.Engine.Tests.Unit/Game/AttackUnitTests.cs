@@ -35,6 +35,11 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
             randomSeed: 7);
     }
 
+
+
+    private static List<GameState> AttackWithManySeeds(GameState state, UnitId attacker, UnitId defender, Weapon? weapon = null, int count = 200)
+        => ManySeeds.Play(state, s => new GameEngine().AttackUnit(s, attacker, defender, weapon), count);
+
     [Fact]
     public void AttackUnit_when_attack_is_legal_marks_attacker_as_having_attacked()
     {
@@ -48,7 +53,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         Assert.Equal(GamePhase.PlayerTurn, next.Phase);
         Assert.Null(next.Winner);
         Assert.True(next.Units[atk.Id].HasAttacked);
-        Assert.Equal(atk.Ammo - 1, next.Units[atk.Id].Ammo);
+        Assert.InRange(next.Units[atk.Id].Ammo, atk.Ammo - 5, atk.Ammo - 1); // a unit attacks at most five times a battle
     }
 
     [Fact]
@@ -63,7 +68,7 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
 
         Assert.False(next.Units.ContainsKey(def.Id));
         Assert.Equal(GamePhase.PlayerTurn, next.Phase);
-        // An M60A3 is at disadvantage against a T-80, so the kill pays 600; the
+        // A T-80 crew is better than an M60A3 crew, so the kill pays 600; the
         // T-80 is worth 6000, so Red loses 3000.
         Assert.Equal(5600, next.Funds[Side.Blue]);
         Assert.Equal(2000, next.Funds[Side.Red]);
@@ -163,10 +168,11 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(1, 0), isCommander: true) with { HitPoints = 1 };
         var state = BuildPlainsState(atk, def);
 
-        var next = new GameEngine().AttackUnit(state, atk.Id, def.Id);
+        var results = AttackWithManySeeds(state, atk.Id, def.Id);
 
-        Assert.Equal(GamePhase.GameOver, next.Phase);
-        Assert.Equal(Side.Blue, next.Winner);
+        Assert.All(results, r => Assert.Equal(!r.Units.ContainsKey(def.Id), r.Phase == GamePhase.GameOver));
+        Assert.Contains(results, r => r.Winner == Side.Blue);
+        Assert.DoesNotContain(results, r => r.Winner == Side.Red);
     }
 
 
@@ -178,27 +184,28 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Tank, new HexCoord(1, 0));
         var state = BuildPlainsState(atk, def);
 
-        var next = new GameEngine().AttackUnit(state, atk.Id, def.Id);
+        var results = AttackWithManySeeds(state, atk.Id, def.Id);
 
-        Assert.Equal(GamePhase.GameOver, next.Phase);
-        Assert.Equal(Side.Red, next.Winner);
+        Assert.All(results, r => Assert.Equal(!r.Units.ContainsKey(atk.Id), r.Phase == GamePhase.GameOver));
+        Assert.Contains(results, r => r.Winner == Side.Red);
+        Assert.DoesNotContain(results, r => r.Winner == Side.Blue);
     }
 
 
 
     [Theory]
-    [InlineData(null, 13)]
-    [InlineData(Weapon.Special, 13)]
-    [InlineData(Weapon.Gun, 14)]
-    public void Only_the_special_weapon_costs_a_shell(Weapon? weapon, int expectedAmmo)
+    [InlineData(null, true)]
+    [InlineData(Weapon.Special, true)]
+    [InlineData(Weapon.Gun, false)]
+    public void Only_the_special_weapon_costs_shells(Weapon? weapon, bool costsShells)
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0));
 
-        var next = new GameEngine().AttackUnit(BuildPlainsState(atk, def), atk.Id, def.Id, weapon);
+        var results = AttackWithManySeeds(BuildPlainsState(atk, def), atk.Id, def.Id, weapon);
 
-        Assert.Equal(expectedAmmo, next.Units[atk.Id].Ammo);
-        Assert.Equal(13, next.Units[def.Id].Ammo); // it returned fire with its special weapon
+        Assert.Equal(costsShells, results.Exists(r => r.Units.TryGetValue(atk.Id, out var a) && a.Ammo < atk.Ammo));
+        Assert.Contains(results, r => r.Units.TryGetValue(def.Id, out var d) && d.Ammo < def.Ammo); // it fights back with its special weapon
     }
 
 
@@ -209,14 +216,64 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0)) with { Ammo = 0 };
         var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0)) with { Ammo = 0 };
         var state = BuildPlainsState(atk, def);
-        var engine = new GameEngine();
 
-        var next = engine.AttackUnit(state, atk.Id, def.Id);
+        var survivors = AttackWithManySeeds(state, atk.Id, def.Id).Where(r => r.Units.ContainsKey(atk.Id)).ToList();
 
-        Assert.True(next.Units[atk.Id].HasAttacked);
-        Assert.Equal(0, next.Units[atk.Id].Ammo);
-        Assert.Equal(0, next.Units[def.Id].Ammo);
-        Assert.Throws<InvalidOperationException>(() => engine.AttackUnit(state, atk.Id, def.Id, Weapon.Special));
+        Assert.NotEmpty(survivors);
+        Assert.All(survivors, r => Assert.True(r.Units[atk.Id].HasAttacked));
+        Assert.All(survivors, r => Assert.Equal(0, r.Units[atk.Id].Ammo));
+        Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackUnit(state, atk.Id, def.Id, Weapon.Special));
+    }
+
+
+
+    [Fact]
+    public void A_special_weapon_cannot_be_chosen_against_a_target_it_cannot_hit()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("mi24"), new HexCoord(1, 0));
+        var state = BuildPlainsState(atk, def);
+
+        Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackUnit(state, atk.Id, def.Id, Weapon.Special));
+        Assert.All(AttackWithManySeeds(state, atk.Id, def.Id), r => Assert.True(!r.Units.TryGetValue(atk.Id, out var a) || a.Ammo == atk.Ammo));
+    }
+
+
+
+    [Fact]
+    public void A_defender_that_escapes_stays_where_it_is_and_costs_its_owner_1000_FP()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("a10"), new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t62"), new HexCoord(1, 0)) with { HitPoints = 11 };
+        var state = BuildPlainsState(blueFunds: 5000, redFunds: 5000, atk, def);
+
+        // About one battle in a hundred ends this way.
+        var escapes = AttackWithManySeeds(state, atk.Id, def.Id, weapon: null, count: 4000)
+            .Where(r => r.Units.ContainsKey(def.Id) && r.Funds[Side.Red] != 5000)
+            .ToList();
+
+        Assert.NotEmpty(escapes);
+        Assert.All(escapes, r => Assert.Equal(4000, r.Funds[Side.Red]));
+        Assert.All(escapes, r => Assert.Equal(5000, r.Funds[Side.Blue]));
+        Assert.All(escapes, r => Assert.Equal(def.Coord, r.Units[def.Id].Coord));
+    }
+
+
+
+    [Fact]
+    public void When_both_units_are_destroyed_both_sides_pay_and_nobody_is_rewarded()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0)) with { HitPoints = 1 };
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("t80"), new HexCoord(1, 0)) with { HitPoints = 1 };
+        var state = BuildPlainsState(blueFunds: 5000, redFunds: 5000, atk, def);
+
+        var draws = AttackWithManySeeds(state, atk.Id, def.Id)
+            .Where(r => !r.Units.ContainsKey(atk.Id) && !r.Units.ContainsKey(def.Id))
+            .ToList();
+
+        Assert.NotEmpty(draws);
+        Assert.All(draws, r => Assert.Equal(2900, r.Funds[Side.Blue]));
+        Assert.All(draws, r => Assert.Equal(2000, r.Funds[Side.Red]));
     }
 
 

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
@@ -56,45 +55,6 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
-    public void Every_unit_can_hurt_every_enemy_except_infantry_against_tanks_the_A10_and_the_Su25()
-    {
-        string[] immuneToInfantry = ["m60a3", "m1a1", "a10", "t62", "t80", "su25"];
-
-        foreach (var blueType in TestCatalog.Catalog.ForSide(Side.Blue))
-        {
-            foreach (var redType in TestCatalog.Catalog.ForSide(Side.Red))
-            {
-                var blue = Unit.FullStrength(new UnitId(1), Side.Blue, blueType, HexCoord.Zero);
-                var red = Unit.FullStrength(new UnitId(2), Side.Red, redType, HexCoord.Zero);
-
-                AssertHurtsUnlessImmune(blue, red);
-                AssertHurtsUnlessImmune(red, blue);
-            }
-        }
-
-        void AssertHurtsUnlessImmune(Unit attacker, Unit defender)
-        {
-            var hurts = attacker.Type.Id is not ("us-infantry" or "red-infantry") || !immuneToInfantry.Contains(defender.Type.Id);
-
-            Assert.True(hurts == RelationsTable.CanEngage(attacker, defender), $"{attacker.Type.Id} engaging {defender.Type.Id}");
-            Assert.True(hurts == RelationsTable.BaseAttack(attacker, defender, Weapon.Special) > 0, $"{attacker.Type.Id} attacking {defender.Type.Id}");
-        }
-    }
-
-
-
-    [Fact]
-    public void CanEngage_rejects_a_missing_unit()
-    {
-        var unit = ChartUnit(Side.Blue, "m1a1");
-
-        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.CanEngage(null!, unit));
-        Assert.Throws<ArgumentNullException>("defender", () => RelationsTable.CanEngage(unit, null!));
-    }
-
-
-
-    [Fact]
     public void A_commander_is_read_from_the_H_row_whatever_its_model()
     {
         var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, HexCoord.Zero);
@@ -103,21 +63,6 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
         Assert.Equal(MatchupTier.CompleteDefeat, RelationsTable.Outlook(infantry, t62));
         Assert.Equal(MatchupTier.AtAdvantage, RelationsTable.Outlook(commander, t62));
-    }
-
-
-
-    [Theory]
-    [InlineData("red-infantry", 11)] // total victory
-    [InlineData("brdm2", 8)]         // at advantage
-    [InlineData("t62", 6)]           // equal
-    [InlineData("mig29", 3)]         // at disadvantage
-    [InlineData("sa8", 2)]           // complete defeat
-    public void Base_attack_follows_the_tier(string redTypeId, int expected)
-    {
-        var f4 = ChartUnit(Side.Blue, "f4e");
-
-        Assert.Equal(expected, RelationsTable.BaseAttack(f4, ChartUnit(Side.Red, redTypeId), Weapon.Special));
     }
 
 
@@ -159,23 +104,6 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
         Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.OutlookAgainstFactory(null!));
         Assert.Throws<ArgumentException>("attacker", () => RelationsTable.OutlookAgainstFactory(unit with { Type = unit.Type with { Id = "m99" } }));
-    }
-
-
-
-    [Theory]
-    [InlineData("m1a1", MatchupTier.TotalVictory, MatchupTier.AtAdvantage)]
-    [InlineData("m1a1", MatchupTier.Equal, MatchupTier.AtDisadvantage)]
-    [InlineData("m1a1", MatchupTier.CompleteDefeat, MatchupTier.CompleteDefeat)]
-    [InlineData("m247", MatchupTier.TotalVictory, MatchupTier.TotalVictory)] // only has a gun
-    public void The_gun_is_one_tier_worse_for_a_unit_that_has_a_special_weapon(string typeId, MatchupTier chart, MatchupTier withGun)
-    {
-        var unit = ChartUnit(Side.Blue, typeId);
-
-        Assert.Equal(withGun, RelationsTable.WithWeapon(chart, unit, Weapon.Gun));
-        Assert.Equal(withGun, RelationsTable.WithWeapon(chart, unit with { Ammo = 0 }, Weapon.Gun));
-        Assert.Equal(chart, RelationsTable.WithWeapon(chart, unit, Weapon.Special));
-        Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.WithWeapon(chart, null!, Weapon.Gun));
     }
 
 

@@ -6,6 +6,7 @@ using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
+using Wolfgang.Conflict.Classic.Engine.Units;
 using Wolfgang.Conflict.Classic.UI.Blazor.Components;
 using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
@@ -124,7 +125,7 @@ public class PageTests : BunitContext
 
         service.OnHexClicked(new HexCoord(4, 0));
 
-        Assert.Equal(outlook, page.FindAll(".outlook")[0].TextContent);
+        Assert.Equal($"Manual's chart: {outlook}", page.Find(".chart").TextContent);
     }
 
 
@@ -132,12 +133,12 @@ public class PageTests : BunitContext
     [Fact]
     public async Task The_attack_prompt_can_be_cancelled_or_confirmed()
     {
-        var service = AddService(await TestGame.CreateAsync());
+        var service = AddService((await TestGame.CreateAsync()).WithSeedFor(TestGame.RedTank, Weapon.Special, r => r.Units.ContainsKey(TestGame.BlueTank)));
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(TestGame.RedLandFactory);
         Assert.Equal("LandFactory", page.Find(".attack-confirm .red").TextContent);
-        Assert.Equal("At advantage", page.Find(".outlook").TextContent);
+        Assert.Equal("Manual's chart: At advantage", page.Find(".chart").TextContent);
 
         Button(page, "Cancel").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));
@@ -154,14 +155,14 @@ public class PageTests : BunitContext
     [Fact]
     public async Task The_attack_prompt_offers_each_weapon_and_the_gun_costs_no_shell()
     {
-        var service = AddService(await TestGame.CreateAsync());
+        var service = AddService((await TestGame.CreateAsync()).WithSeedFor(TestGame.RedTank, Weapon.Gun, r => r.Units.ContainsKey(TestGame.BlueTank)));
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(new HexCoord(4, 0));
 
         Assert.Equal(["105mm Tank Gun", "12.7mm Machine Gun"], page.FindAll(".weapon").Select(w => w.TextContent));
-        Assert.Equal(["Even fight", "At disadvantage"], page.FindAll(".outlook").Select(o => o.TextContent));
-        Assert.Equal("Uses 1 of 14 SHELL", Assert.Single(page.FindAll(".shells")).TextContent);
+        Assert.Equal(["7-12 LIFE a hit", "1 LIFE a hit"], page.FindAll(".damage").Select(o => o.TextContent));
+        Assert.Equal("1 SHELL a shot, 14 left", Assert.Single(page.FindAll(".shells")).TextContent);
 
         Button(page, "12.7mm Machine Gun").Click();
         Assert.Equal(14, service.CurrentState!.Units[TestGame.BlueTank].Ammo);

@@ -1,42 +1,152 @@
 using System;
+using System.Collections.Generic;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
-using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>
-/// Resolves a single AUTO-mode attacker → defender exchange with optional
-/// counter-attack. The attacker picks its weapon; NORMAL mode, where the
-/// defender picks a maneuver, will replace or wrap this in a future milestone.
+/// Resolves battles by the rules of the original game's AUTO mode, in which both
+/// units choose their own actions round by round. NORMAL mode, where a player
+/// chooses them, is a future milestone.
 /// </summary>
 public static class CombatResolver
 {
-    /// <summary>Bounds for the random damage modifier added per swing.</summary>
-    private const int RollMin = -2;
-    private const int RollMax = 2;
-
     /// <summary>
-    /// Rounds after which a battle at a factory is broken off. Two badly
-    /// damaged opponents may be unable to finish each other.
-    /// </summary>
-    private const int MaxFactoryRounds = 10;
-
-    /// <summary>
-    /// Resolves the exchange and returns the per-side damage. The state is
-    /// not mutated; the engine layer applies damage and prunes dead units.
+    /// Fights a battle between two units and returns how it ended. The state is
+    /// not changed; the engine applies the result.
     /// </summary>
     /// <param name="state">The current game state.</param>
-    /// <param name="attacker">The unit initiating the attack.</param>
-    /// <param name="defender">
-    /// The unit being attacked. It returns fire with its best available weapon.
+    /// <param name="attacker">The unit that starts the battle.</param>
+    /// <param name="defender">The unit being attacked. It fires back when it can.</param>
+    /// <param name="weapon">
+    /// <see cref="Weapon.Gun"/> to keep to the gun, or <see cref="Weapon.Special"/>
+    /// to use the special weapon as well while it lasts.
     /// </param>
-    /// <param name="weapon">The weapon <paramref name="attacker"/> uses.</param>
-    /// <param name="rng">RNG source for damage variance.</param>
-    /// <returns>The <see cref="CombatResult"/> describing both sides' losses.</returns>
+    /// <param name="rng">Source of all chances.</param>
+    /// <returns>What is left of both units.</returns>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
-    public static CombatResult Resolve(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng)
+    /// <exception cref="ArgumentException">A unit's model has no battle values.</exception>
+    public static BattleResult Resolve(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng)
+    {
+        if (state is null)
+        {
+            throw new ArgumentNullException(nameof(state));
+        }
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+        if (rng is null)
+        {
+            throw new ArgumentNullException(nameof(rng));
+        }
+        if (defender is null)
+        {
+            throw new ArgumentNullException(nameof(defender));
+        }
+
+        return new Battle
+        (
+            Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun),
+            Combatant.FromUnit(state, defender),
+            rng
+        ).Fight();
+    }
+
+
+
+    /// <summary>
+    /// Fights a battle between a unit and a factory, whose defenders have 15
+    /// LIFE and a missile. A factory never retreats.
+    /// </summary>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attacker">The unit that attacks.</param>
+    /// <param name="factoryCoord">The hex of the factory.</param>
+    /// <param name="weapon">The weapon choice, as for a battle between units.</param>
+    /// <param name="rng">Source of all chances.</param>
+    /// <returns>What is left of the unit and the factory.</returns>
+    /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
+    /// <exception cref="ArgumentException">The unit's model has no battle values.</exception>
+    public static BattleResult ResolveAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, Weapon weapon, IRandomSource rng)
+    {
+        if (state is null)
+        {
+            throw new ArgumentNullException(nameof(state));
+        }
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+        if (rng is null)
+        {
+            throw new ArgumentNullException(nameof(rng));
+        }
+
+        return new Battle
+        (
+            Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun),
+            Combatant.FromFactory(state.Map.Tiles[factoryCoord]),
+            rng
+        ).Fight();
+    }
+
+
+
+    /// <summary>
+    /// The weapons a unit can use against another now, the best one first. A
+    /// bomb or an anti-tank missile, for example, cannot hit an aircraft.
+    /// </summary>
+    /// <param name="attacker">The unit that fires.</param>
+    /// <param name="defender">Its target.</param>
+    /// <returns>The usable weapons; the gun is always one of them.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attacker"/> or <paramref name="defender"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">A unit's model has no battle values.</exception>
+    public static IReadOnlyList<Weapon> WeaponsAgainst(Unit attacker, Unit defender)
+    {
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+        if (defender is null)
+        {
+            throw new ArgumentNullException(nameof(defender));
+        }
+
+        return WeaponsAgainst(attacker, BattleProfile.Of(defender));
+    }
+
+
+
+    /// <summary>The weapons a unit can use against a factory now, the best one first.</summary>
+    /// <param name="attacker">The unit that fires.</param>
+    /// <returns>The usable weapons; the gun is always one of them.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attacker"/> is null.</exception>
+    /// <exception cref="ArgumentException">The unit's model has no battle values.</exception>
+    public static IReadOnlyList<Weapon> WeaponsAgainstFactory(Unit attacker)
+    {
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+
+        return WeaponsAgainst(attacker, BattleProfile.Factory);
+    }
+
+
+
+    /// <summary>LIFE one hit takes from a unit where it stands.</summary>
+    /// <param name="state">The current game state.</param>
+    /// <param name="attacker">The unit that fires.</param>
+    /// <param name="defender">Its target.</param>
+    /// <param name="weapon">The weapon it fires.</param>
+    /// <returns>The range of the damage.</returns>
+    /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
+    /// <exception cref="ArgumentException">A unit's model has no battle values.</exception>
+    public static DamageRange DamagePerHit(GameState state, Unit attacker, Unit defender, Weapon weapon)
     {
         if (state is null)
         {
@@ -50,63 +160,23 @@ public static class CombatResolver
         {
             throw new ArgumentNullException(nameof(defender));
         }
-        if (rng is null)
-        {
-            throw new ArgumentNullException(nameof(rng));
-        }
 
-        var attackerTile = state.Map.Tiles[attacker.Coord];
-        var defenderTile = state.Map.Tiles[defender.Coord];
-
-        var dmgToDefender = ComputeDamage(attacker, defender, weapon, defenderTile, rng);
-        var defenderHpAfter = Math.Max(0, defender.HitPoints - dmgToDefender);
-        var defenderDestroyed = defenderHpAfter == 0;
-
-        var defenderWeapon = defender.AvailableWeapons[0];
-        var defenderCanCounter = !defenderDestroyed
-            && RelationsTable.BaseAttack(defender, attacker, defenderWeapon) > 0;
-
-        var dmgToAttacker = 0;
-        var attackerDestroyed = false;
-        if (defenderCanCounter)
-        {
-            // Defender's effective HP for the counter is its post-damage HP.
-            var counterDefender = defender with { HitPoints = defenderHpAfter };
-            dmgToAttacker = ComputeDamage(counterDefender, attacker, defenderWeapon, attackerTile, rng);
-            attackerDestroyed = attacker.HitPoints - dmgToAttacker <= 0;
-        }
-
-        return new CombatResult(
-            AttackerId: attacker.Id,
-            DefenderId: defender.Id,
-            DamageToDefender: dmgToDefender,
-            DamageToAttacker: dmgToAttacker,
-            DefenderDestroyed: defenderDestroyed,
-            AttackerDestroyed: attackerDestroyed,
-            DefenderCountered: defenderCanCounter,
-            DefenderWeapon: defenderWeapon,
-            AttackerOutlook: RelationsTable.Outlook(attacker, defender),
-            DefenderOutlook: RelationsTable.Outlook(defender, attacker));
+        return DamagePerHit(state, attacker, Combatant.FromUnit(state, defender), weapon);
     }
 
-    /// <summary>
-    /// Resolves a battle between a unit and a factory. The factory fights like
-    /// a unit with 15 LIFE and the chart's FACTORY line, and the two exchange
-    /// fire until one of them is destroyed.
-    /// </summary>
-    /// <remarks>
-    /// One exchange, as between units, could never destroy a factory: it does
-    /// less than 15 damage, and a factory that survives a battle is back at full
-    /// strength before the next one.
-    /// </remarks>
-    /// <param name="state">The current game state. It is not changed.</param>
-    /// <param name="attacker">The unit that attacks.</param>
+
+
+    /// <summary>LIFE one hit takes from a factory.</summary>
+    /// <param name="state">The current game state.</param>
+    /// <param name="attacker">The unit that fires.</param>
     /// <param name="factoryCoord">The hex of the factory.</param>
-    /// <param name="weapon">The weapon <paramref name="attacker"/> uses for the whole battle.</param>
-    /// <param name="rng">RNG source for damage variance.</param>
-    /// <returns>The LIFE both sides have left.</returns>
-    /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
-    public static FactoryBattleResult ResolveAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, Weapon weapon, IRandomSource rng)
+    /// <param name="weapon">The weapon it fires.</param>
+    /// <returns>The range of the damage.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="state"/> or <paramref name="attacker"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">The unit's model has no battle values.</exception>
+    public static DamageRange DamagePerHit(GameState state, Unit attacker, HexCoord factoryCoord, Weapon weapon)
     {
         if (state is null)
         {
@@ -116,60 +186,23 @@ public static class CombatResolver
         {
             throw new ArgumentNullException(nameof(attacker));
         }
-        if (rng is null)
-        {
-            throw new ArgumentNullException(nameof(rng));
-        }
 
-        var attackerTile = state.Map.Tiles[attacker.Coord];
-        var factoryTile = state.Map.Tiles[factoryCoord];
-        var attackerOutlook = RelationsTable.OutlookAgainstFactory(attacker);
-        var factoryOutlook = RelationsTable.SeenFromOtherSide(attackerOutlook);
-        var attackerBase = RelationsTable.BaseAttack(RelationsTable.WithWeapon(attackerOutlook, attacker, weapon));
-        var factoryBase = RelationsTable.BaseAttack(factoryOutlook);
-
-        var attackerHp = attacker.HitPoints;
-        var factoryHp = state.GetBuildingHitPoints(factoryCoord);
-        for (var round = 0; round < MaxFactoryRounds; round++)
-        {
-            factoryHp -= ComputeDamage(attackerBase, attackerHp, factoryHp, factoryTile, rng);
-            if (factoryHp == 0)
-            {
-                break;
-            }
-
-            attackerHp -= ComputeDamage(factoryBase, factoryHp, attackerHp, attackerTile, rng);
-            if (attackerHp == 0)
-            {
-                break;
-            }
-        }
-
-        return new FactoryBattleResult(attackerHp, factoryHp, attackerOutlook, factoryOutlook);
+        return DamagePerHit(state, attacker, Combatant.FromFactory(state.Map.Tiles[factoryCoord]), weapon);
     }
 
-    private static int ComputeDamage(Unit shooter, Unit target, Weapon weapon, Tile targetTile, IRandomSource rng)
-        => ComputeDamage(RelationsTable.BaseAttack(shooter, target, weapon), shooter.HitPoints, target.HitPoints, targetTile, rng);
 
-    private static int ComputeDamage(int baseAttack, int shooterHitPoints, int targetHitPoints, Tile targetTile, IRandomSource rng)
+
+    private static DamageRange DamagePerHit(GameState state, Unit attacker, Combatant target, Weapon weapon)
     {
-        if (baseAttack <= 0)
-        {
-            return 0;
-        }
+        var full = Combatant.FromUnit(state, attacker).FullDamage(target, weapon);
+        return new DamageRange(Battle.WithLuck(full, Battle.WorstLuck, Battle.WorstLuck), Battle.WithLuck(full, Battle.BestLuck, Battle.BestLuck));
+    }
 
-        var defense = UnitStats.DefenseBonus(targetTile.Terrain, targetTile.Building);
-        var roll = rng.NextInt(RollMin, RollMax);
 
-        // Scale damage by the shooter's current HP (weakened units hit weaker).
-        var scaled = (baseAttack * shooterHitPoints) / UnitStats.MaxHitPoints;
-        var raw = scaled - defense + roll;
-        if (raw <= 0)
-        {
-            return 0;
-        }
 
-        // Damage cannot exceed the target's remaining HP.
-        return Math.Min(raw, targetHitPoints);
+    private static IReadOnlyList<Weapon> WeaponsAgainst(Unit attacker, BattleProfile target)
+    {
+        var available = attacker.AvailableWeapons;
+        return BattleProfile.Of(attacker).SpecialWorksAgainst(target) ? available : [Weapon.Gun];
     }
 }

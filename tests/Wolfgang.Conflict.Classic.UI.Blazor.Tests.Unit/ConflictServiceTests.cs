@@ -248,7 +248,7 @@ public class ConflictServiceTests
     [Fact]
     public async Task Confirming_an_attack_applies_it_and_logs_what_is_left_of_both_units()
     {
-        var service = await CreateAsync();
+        var service = await CreateAsync(s => s.WithSeedFor(TestGame.RedTank, Weapon.Special, r => r.Units.ContainsKey(TestGame.BlueTank) && r.Units.ContainsKey(TestGame.RedTank) && r.Funds[Side.Red] == s.Funds[Side.Red]));
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
@@ -265,7 +265,7 @@ public class ConflictServiceTests
     [Fact]
     public async Task Destroying_a_unit_logs_the_change_in_fame_points()
     {
-        var service = await CreateAsync(s => s.WithUnit(TestGame.RedTank, u => u with { HitPoints = 1 }));
+        var service = await CreateAsync(s => s.WithSeedFor(TestGame.RedTank, Weapon.Special, r => r.Units.ContainsKey(TestGame.BlueTank) && !r.Units.ContainsKey(TestGame.RedTank)));
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
@@ -280,7 +280,7 @@ public class ConflictServiceTests
     [Fact]
     public async Task Losing_the_attacker_clears_the_selection()
     {
-        var service = await CreateAsync(s => s.WithUnit(TestGame.BlueTank, u => u with { HitPoints = 1 }));
+        var service = await CreateAsync(s => s.WithSeedFor(TestGame.RedTank, Weapon.Special, r => !r.Units.ContainsKey(TestGame.BlueTank)));
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedTank));
 
@@ -298,7 +298,8 @@ public class ConflictServiceTests
     {
         var service = await CreateAsync(s => s
             .WithUnit(TestGame.RedTank, u => u with { Coord = TestGame.EmptyFarAway })
-            .WithUnit(TestGame.RedCommander, u => u with { Coord = new HexCoord(4, 0), HitPoints = 1 }));
+            .WithUnit(TestGame.RedCommander, u => u with { Coord = new HexCoord(4, 0), HitPoints = 1 })
+            .WithSeedFor(TestGame.RedCommander, Weapon.Special, r => r.Winner == Side.Blue));
         service.OnHexClicked(At(service, TestGame.BlueTank));
         service.OnHexClicked(At(service, TestGame.RedCommander));
 
@@ -312,16 +313,18 @@ public class ConflictServiceTests
 
 
     [Theory]
-    [InlineData("m60a3", @"M60A3 #2 -> LandFactory \(4,-1\) : 105mm Tank Gun, atk \d+/15, factory DESTROYED \| F\.P\. Blue \+500, Red \+0$")]
-    [InlineData("m48", @"-> LandFactory \(4,-1\) : SAM, atk DESTROYED, factory survived \| F\.P\. Blue -\d+, Red \+\d+$")]
-    public async Task Attacking_a_factory_waits_for_confirmation_and_logs_who_was_destroyed(string typeId, string logLine)
+    [InlineData("m60a3", Weapon.Special, true, @"M60A3 #2 -> LandFactory \(4,-1\) : 105mm Tank Gun, atk \d+/15, factory DESTROYED \| F\.P\. Blue \+600, Red -1000$")]
+    [InlineData("us-infantry", Weapon.Gun, false, @"-> LandFactory \(4,-1\) : Carbine Gun, atk DESTROYED, factory survived \| F\.P\. Blue -100, Red \+300$")]
+    public async Task Attacking_a_factory_waits_for_confirmation_and_logs_who_was_destroyed(string typeId, Weapon weapon, bool attackerWins, string logLine)
     {
-        var service = await CreateAsync(s => s.WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get(typeId) }));
+        var service = await CreateAsync(s => s
+            .WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get(typeId) })
+            .WithSeedForFactory(weapon, r => r.Units.ContainsKey(TestGame.BlueTank) == attackerWins && r.HasIntactBuilding(TestGame.RedLandFactory) != attackerWins));
         service.OnHexClicked(At(service, TestGame.BlueTank));
 
         service.OnHexClicked(TestGame.RedLandFactory);
         Assert.Equal(PendingAttackInfo.Building(TestGame.BlueTank, TestGame.RedLandFactory), service.PendingAttack);
-        service.ConfirmAttack(Weapon.Special);
+        service.ConfirmAttack(weapon);
 
         Assert.Null(service.PendingAttack);
         Assert.Matches(logLine, service.EventLog[^1]);
