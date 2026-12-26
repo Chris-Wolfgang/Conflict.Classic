@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
@@ -13,12 +14,23 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests;
 /// </summary>
 internal static class TestCatalog
 {
-    private static readonly Task<UnitCatalog> Loader = UnitCatalog.LoadEmbeddedAsync();
+    private static UnitCatalog? _catalog;
 
 
 
-    /// <summary>Loads the embedded catalog once; later calls return the same task.</summary>
-    public static Task EnsureLoadedAsync() => Loader;
+    /// <summary>
+    /// Loads the embedded catalog if no test class has loaded it yet. Test classes
+    /// run in parallel, so two may load it at once; the first result is kept and
+    /// never replaced.
+    /// </summary>
+    public static async Task EnsureLoadedAsync()
+    {
+        if (Volatile.Read(ref _catalog) is null)
+        {
+            var loaded = await UnitCatalog.LoadEmbeddedAsync();
+            Interlocked.CompareExchange(ref _catalog, loaded, comparand: null);
+        }
+    }
 
 
 
@@ -28,9 +40,8 @@ internal static class TestCatalog
     /// </summary>
     /// <exception cref="InvalidOperationException">The catalog has not been loaded yet.</exception>
     public static UnitCatalog Catalog
-        => Loader.Status == TaskStatus.RanToCompletion
-            ? Loader.Result
-            : throw new InvalidOperationException("TestCatalog used before CatalogFixture loaded it. Add IClassFixture<CatalogFixture> to the test class.");
+        => Volatile.Read(ref _catalog)
+            ?? throw new InvalidOperationException("TestCatalog used before CatalogFixture loaded it. Add IClassFixture<CatalogFixture> to the test class.");
 
     /// <summary>US Infantry — Blue foot soldier.</summary>
     public static UnitTypeDefinition Infantry => Catalog.Get("us-infantry");
