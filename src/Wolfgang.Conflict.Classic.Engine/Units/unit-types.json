@@ -177,7 +177,6 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "lossPenalty": 1800,
       "hasManeuver5": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "MK83 Bomb"
@@ -449,7 +448,6 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "lossPenalty": 1800,
       "hasManeuver5": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"

@@ -193,11 +193,11 @@ public class UnitCatalogTests
     [Theory]
     [InlineData("us-infantry", 0, 100)]
     [InlineData("red-infantry", 0, 100)]
-    [InlineData("a7", 3400, 1800)]
-    [InlineData("su17", 3400, 1800)]
+    [InlineData("a7", 3400, 1700)]
+    [InlineData("su17", 3400, 1700)]
     [InlineData("m1a1", 6000, 3000)]
     [InlineData("us-commando", 800, 400)]
-    public async Task Losing_a_unit_costs_what_it_does_in_the_original_game(string id, int unlockedAt, int lossPenalty)
+    public async Task Losing_a_unit_costs_half_its_price_and_infantry_costs_100(string id, int unlockedAt, int lossPenalty)
     {
         var type = (await Catalog()).Get(id);
 
