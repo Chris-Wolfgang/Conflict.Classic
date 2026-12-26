@@ -111,7 +111,7 @@ public sealed class ConflictService
         var mission = await MissionLoader.LoadMission01Async(cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
         CurrentState = _engine.StartGame(mission, rngSeed);
-        SelectedUnitId = null;
+        ResetTransientUiState();
         _eventLog.Clear();
         Log($"Mission 01 started (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
         Notify();
@@ -284,6 +284,12 @@ public sealed class ConflictService
 
         PendingAttack = null;
         SelectedUnitId = CurrentState.Units.ContainsKey(pending.AttackerId) ? pending.AttackerId : null;
+        if (CurrentState.Phase == GamePhase.GameOver)
+        {
+            // Nothing can be commanded any more, so don't leave the attacker
+            // selected with its move overlay showing.
+            ResetTransientUiState();
+        }
         Notify();
     }
 
@@ -404,11 +410,9 @@ public sealed class ConflictService
         var endingSide = CurrentState.NextToAct;
         CurrentState = _engine.EndTurn(CurrentState);
         Log($"{endingSide} ended turn. Now {CurrentState.NextToAct}'s turn. F.P. Blue {CurrentState.Funds[Side.Blue]}, Red {CurrentState.Funds[Side.Red]}.");
-        SelectedUnitId = null;
-        // Close any production menu so it doesn't carry into the AI's turn
-        // showing the wrong side's label.
-        OpenedFactory = null;
-        AiBuildPreviewTypeId = null;
+        // Among other things this closes any production menu, so it doesn't
+        // carry into the AI's turn showing the wrong side's label.
+        ResetTransientUiState();
         Notify();
 
         // Drive the AI's whole phase synchronously (it's fast).
@@ -576,6 +580,19 @@ public sealed class ConflictService
                 Log($"AI {before.NextToAct} ends turn.");
                 break;
         }
+    }
+
+    /// <summary>
+    /// Clears everything the player has selected, opened or left unconfirmed.
+    /// Call it whenever a new state makes those stale. Does not raise
+    /// <see cref="StateChanged"/>; the caller does.
+    /// </summary>
+    private void ResetTransientUiState()
+    {
+        SelectedUnitId = null;
+        PendingAttack = null;
+        OpenedFactory = null;
+        AiBuildPreviewTypeId = null;
     }
 
     private void Notify() => StateChanged?.Invoke(this, EventArgs.Empty);
