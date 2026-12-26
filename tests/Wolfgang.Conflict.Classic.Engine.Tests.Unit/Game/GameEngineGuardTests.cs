@@ -223,4 +223,31 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     {
         Assert.Throws<InvalidOperationException>(() => new GameEngine().SupplyUnit(State(), Missing));
     }
+
+
+
+    [Theory]
+    [InlineData(GamePhase.GameOver, Side.Blue)]
+    [InlineData(GamePhase.PlayerTurn, Side.Red)]
+    public void GetLegalMoves_offers_nothing_when_MoveUnit_would_reject_the_unit(GamePhase phase, Side side)
+    {
+        var tank = Tank(1, side, AttackerHex);
+        var state = State(phase, buildingHitPoints: null, tank);
+
+        Assert.Empty(new GameEngine().GetLegalMoves(state, tank.Id));
+    }
+
+
+
+    [Theory]
+    [InlineData(GamePhase.GameOver, Side.Blue, Side.Red)]
+    [InlineData(GamePhase.PlayerTurn, Side.Red, Side.Blue)]
+    public void GetLegalTargets_offers_nothing_when_AttackUnit_would_reject_the_attacker(GamePhase phase, Side attackerSide, Side defenderSide)
+    {
+        var atk = Tank(1, attackerSide, new HexCoord(0, 0));
+        var def = Tank(2, defenderSide, new HexCoord(1, 0));
+        var state = State(phase, buildingHitPoints: null, atk, def);
+
+        Assert.Empty(new GameEngine().GetLegalTargets(state, atk.Id));
+    }
 }

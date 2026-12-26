@@ -68,6 +68,15 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
         IReadOnlyDictionary<HexCoord, (BuildingKind Kind, Side? Owner)> buildings,
         IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
         params Unit[] units)
+        => BuildingState(GamePhase.PlayerTurn, buildings, buildingHitPoints, units);
+
+
+
+    private static GameState BuildingState(
+        GamePhase phase,
+        IReadOnlyDictionary<HexCoord, (BuildingKind Kind, Side? Owner)> buildings,
+        IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
+        params Unit[] units)
     {
         var tiles = MapDefinition.EnumerateCoords(10, 5)
             .Select(c => buildings.TryGetValue(c, out var b)
@@ -82,7 +91,7 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
             new Dictionary<HexCoord, Side>(),
             Side.Blue,
             turnNumber: 1,
-            phase: GamePhase.PlayerTurn,
+            phase: phase,
             funds: new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
             winner: null,
             randomSeed: 1,
@@ -273,5 +282,24 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
         var result = AttackRules.GetLegalTargets(state, atk);
 
         Assert.Equal(new[] { adjacentEnemy.Id }, result);
+    }
+
+
+
+    [Theory]
+    [InlineData(GamePhase.GameOver, Side.Blue)]
+    [InlineData(GamePhase.PlayerTurn, Side.Red)]
+    public void GetAttackableBuildings_offers_nothing_when_AttackBuilding_would_reject_the_attacker(GamePhase phase, Side side)
+    {
+        var atk = Make(1, side, TestCatalog.Tank, AttackerHex);
+        var state = BuildingState
+        (
+            phase,
+            new Dictionary<HexCoord, (BuildingKind, Side?)> { [AdjacentHex] = (BuildingKind.LandFactory, null) },
+            buildingHitPoints: null,
+            atk
+        );
+
+        Assert.Empty(AttackRules.GetAttackableBuildings(state, atk));
     }
 }
