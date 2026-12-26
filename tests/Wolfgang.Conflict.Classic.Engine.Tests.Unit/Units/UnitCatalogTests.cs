@@ -140,7 +140,34 @@ public class UnitCatalogTests
         var def = catalog.Get("m1a1");
 
         Assert.Equal("M1A1", def.ShortName);
-        Assert.Equal("120mm Gun", def.StandardWeapon);
+        Assert.Equal("12.7mm Machine Gun", def.StandardWeapon);
+    }
+
+
+
+    [Theory]
+    [InlineData("us-commando", "Carbine Gun", "RPG-7")]
+    [InlineData("m60a3", "12.7mm Machine Gun", "105mm Tank Gun")]
+    [InlineData("m1a1", "12.7mm Machine Gun", "120mm Tank Gun")]
+    [InlineData("m247", "40mm Machine Gun", null)]
+    [InlineData("f23", "M61 Vulcan", "AMRAAM")]
+    [InlineData("ah1s", "20mm Machine Gun", "TOW ATM")]
+    [InlineData("kc135", "20mm Machine Gun", null)]
+    [InlineData("us-supply-truck", "12.7mm Machine Gun", null)]
+    [InlineData("brdm2", "Carbine Gun", "Swatter ATM")]
+    [InlineData("t62", "12.7mm Machine Gun", "115mm Tank Gun")]
+    [InlineData("t80", "14.5mm Machine Gun", "125mm Tank Gun")]
+    [InlineData("zsu23", "23mm Machine Gun", null)]
+    [InlineData("mig29", "30mm Machine Gun", "AA-11 AAM")]
+    [InlineData("mi24", "23mm Machine Gun", "Swatter ATM")]
+    [InlineData("mi28", "30mm Machine Gun", "Spiral ATM")]
+    [InlineData("red-supply-truck", "12.7mm Machine Gun", null)]
+    public async Task Weapon_names_match_the_manual(string id, string standardWeapon, string? specialWeapon)
+    {
+        var type = (await Catalog()).Get(id);
+
+        Assert.Equal(standardWeapon, type.StandardWeapon);
+        Assert.Equal(specialWeapon, type.SpecialWeapon);
     }
 
 

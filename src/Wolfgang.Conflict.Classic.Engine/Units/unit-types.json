@@ -57,7 +57,7 @@
       "maxAmmo": 14,
       "productionCost": 4200,
       "hasManeuver5": true,
-      "standardWeapon": "105mm Gun",
+      "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "105mm Tank Gun"
     },
     {
@@ -72,7 +72,7 @@
       "maxAmmo": 14,
       "productionCost": 6000,
       "hasManeuver5": true,
-      "standardWeapon": "120mm Gun",
+      "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "120mm Tank Gun"
     },
     {
@@ -87,7 +87,7 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "standardWeapon": "40mm Gun",
+      "standardWeapon": "40mm Machine Gun",
       "specialWeapon": null
     },
     {
@@ -207,7 +207,7 @@
       "maxAmmo": 8,
       "productionCost": 2400,
       "hasManeuver5": false,
-      "standardWeapon": "25mm Machine Gun",
+      "standardWeapon": "20mm Machine Gun",
       "specialWeapon": "TOW ATM"
     },
     {
@@ -252,7 +252,7 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "standardWeapon": "30mm Machine Gun",
+      "standardWeapon": "20mm Machine Gun",
       "specialWeapon": null
     },
     {
@@ -267,7 +267,7 @@
       "maxAmmo": 0,
       "productionCost": 1600,
       "hasManeuver5": false,
-      "standardWeapon": "7.5mm Machine Gun",
+      "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": null
     },
     {
@@ -313,7 +313,7 @@
       "productionCost": 1000,
       "hasManeuver5": false,
       "standardWeapon": "Carbine Gun",
-      "specialWeapon": "Dimeter ATM"
+      "specialWeapon": "Swatter ATM"
     },
     {
       "id": "t62",
@@ -327,7 +327,7 @@
       "maxAmmo": 14,
       "productionCost": 4200,
       "hasManeuver5": true,
-      "standardWeapon": "115mm Gun",
+      "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "115mm Tank Gun"
     },
     {
@@ -342,7 +342,7 @@
       "maxAmmo": 14,
       "productionCost": 6000,
       "hasManeuver5": true,
-      "standardWeapon": "125mm Gun",
+      "standardWeapon": "14.5mm Machine Gun",
       "specialWeapon": "125mm Tank Gun"
     },
     {
@@ -357,7 +357,7 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "standardWeapon": "23mm Gun",
+      "standardWeapon": "23mm Machine Gun",
       "specialWeapon": null
     },
     {
@@ -402,7 +402,7 @@
       "maxAmmo": 6,
       "productionCost": 6200,
       "hasManeuver5": true,
-      "standardWeapon": "23mm Machine Gun",
+      "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "AA-11 AAM"
     },
     {
@@ -478,7 +478,7 @@
       "productionCost": 2400,
       "hasManeuver5": false,
       "standardWeapon": "23mm Machine Gun",
-      "specialWeapon": "Daatser ATM"
+      "specialWeapon": "Swatter ATM"
     },
     {
       "id": "mi28",
@@ -492,7 +492,7 @@
       "maxAmmo": 12,
       "productionCost": 3800,
       "hasManeuver5": false,
-      "standardWeapon": "23mm Chain Gun",
+      "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Spiral ATM"
     },
     {
@@ -537,7 +537,7 @@
       "maxAmmo": 0,
       "productionCost": 1600,
       "hasManeuver5": false,
-      "standardWeapon": "7.5mm Machine Gun",
+      "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": null
     }
   ]
