@@ -147,7 +147,7 @@ dotnet docfx build     # Build HTML documentation
 # Documentation is generated in docfx_project/_site/
 ```
 
-The documentation is automatically built and deployed to GitHub Pages when changes are pushed to the `main` branch.
+The documentation is built and deployed to GitHub Pages when a GitHub Release is published. To deploy it at any other time, run the **Deploy DocFX Pages** workflow by hand.
 
 **Local Preview:**
 ```bash
