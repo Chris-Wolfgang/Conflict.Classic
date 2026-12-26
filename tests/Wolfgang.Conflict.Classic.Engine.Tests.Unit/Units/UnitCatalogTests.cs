@@ -149,4 +149,94 @@ public class UnitCatalogTests
         Assert.Equal("M1A1", def.ShortName);
         Assert.Equal("120mm Gun", def.StandardWeapon);
     }
+
+
+
+    private const string ValidUnit =
+        """
+        { "id": "x", "name": "X", "shortName": "X", "category": "Jeep", "side": null, "movementDomain": "Tread",
+          "movementPoints": 5, "maxFuel": 6, "maxAmmo": 0, "productionCost": 0, "hasManeuver5": false,
+          "canCapture": false, "standardWeapon": "Gun" }
+        """;
+
+
+
+    private static async Task<UnitCatalog> LoadUnits(params string[] units)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes($$"""{ "unitTypes": [ {{string.Join(",", units)}} ] }"""));
+        return await UnitCatalog.LoadFromStreamAsync(stream);
+    }
+
+
+
+    [Fact]
+    public async Task A_unit_type_without_a_side_or_special_weapon_loads()
+    {
+        var catalog = await LoadUnits(ValidUnit);
+
+        var def = Assert.Single(catalog.All);
+        Assert.Equal
+        (
+            new UnitTypeDefinition("x", "X", "X", UnitCategory.Jeep, Side: null, MovementDomain.Tread, 5, 6, 0, 0, HasManeuver5: false, CanCapture: false, "Gun", SpecialWeapon: null),
+            def
+        );
+    }
+
+
+
+    [Theory]
+    [InlineData("\"id\": \"x\"", "\"id\": \" \"")]
+    [InlineData("\"id\": \"x\",", "")]
+    [InlineData("\"name\": \"X\",", "")]
+    [InlineData("\"shortName\": \"X\",", "")]
+    [InlineData("\"category\": \"Jeep\",", "")]
+    [InlineData("\"category\": \"Jeep\"", "\"category\": 2")]
+    [InlineData("\"category\": \"Jeep\"", "\"category\": \"99\"")]
+    [InlineData("\"category\": \"Jeep\"", "\"category\": \"Submarine\"")]
+    [InlineData("\"side\": null", "\"side\": \"99\"")]
+    [InlineData("\"side\": null", "\"side\": 1")]
+    [InlineData("\"movementDomain\": \"Tread\",", "")]
+    [InlineData("\"movementDomain\": \"Tread\"", "\"movementDomain\": \"99\"")]
+    [InlineData("\"movementPoints\": 5,", "")]
+    [InlineData("\"movementPoints\": 5", "\"movementPoints\": 0")]
+    [InlineData("\"maxFuel\": 6,", "")]
+    [InlineData("\"maxFuel\": 6", "\"maxFuel\": 0")]
+    [InlineData("\"maxAmmo\": 0,", "")]
+    [InlineData("\"maxAmmo\": 0", "\"maxAmmo\": -1")]
+    [InlineData("\"productionCost\": 0,", "")]
+    [InlineData("\"productionCost\": 0", "\"productionCost\": -1")]
+    [InlineData("\"hasManeuver5\": false,", "")]
+    [InlineData("\"canCapture\": false,", "")]
+    [InlineData(", \"standardWeapon\": \"Gun\"", "")]
+    public async Task A_unit_type_with_a_missing_or_invalid_value_is_rejected(string valid, string invalid)
+    {
+        var flat = System.Text.RegularExpressions.Regex.Replace(ValidUnit, "\\s+", " ", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        var broken = flat.Replace(valid, invalid);
+        Assert.NotEqual(flat, broken);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => LoadUnits(broken));
+
+        Assert.Equal("stream", ex.ParamName);
+    }
+
+
+
+    [Fact]
+    public async Task A_null_unit_type_is_rejected()
+    {
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => LoadUnits(ValidUnit, "null"));
+
+        Assert.Equal("stream", ex.ParamName);
+    }
+
+
+
+    [Fact]
+    public async Task A_duplicate_unit_type_id_is_rejected()
+    {
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => LoadUnits(ValidUnit, ValidUnit));
+
+        Assert.Equal("stream", ex.ParamName);
+        Assert.Contains("'x'", ex.Message, StringComparison.Ordinal);
+    }
 }

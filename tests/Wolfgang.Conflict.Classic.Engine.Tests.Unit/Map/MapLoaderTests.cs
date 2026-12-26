@@ -152,4 +152,35 @@ public class MapLoaderTests
 
         Assert.Equal("resourceName", ex.ParamName);
     }
+
+
+
+    [Theory]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0 } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": null } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": 0 } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": 99 } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "99" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Lava" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains", "building": 7 } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains", "building": "99" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains", "building": "City", "owner": "99" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains", "building": "City", "owner": "Green" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "r": 0, "terrain": "Plains" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "terrain": "Plains" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ null ] }""")]
+    [InlineData("""{ "name": "m", "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 5, "r": 5, "terrain": "Plains" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1 }""")]
+    public async Task A_map_with_a_missing_or_invalid_value_is_rejected_naming_the_public_parameter(string json)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+
+        var fromJson = Assert.Throws<ArgumentException>(() => MapLoader.LoadFromJson(json));
+        var fromStream = await Assert.ThrowsAsync<ArgumentException>(() => MapLoader.LoadFromStreamAsync(stream));
+
+        Assert.Equal("json", fromJson.ParamName);
+        Assert.Equal("stream", fromStream.ParamName);
+    }
 }
