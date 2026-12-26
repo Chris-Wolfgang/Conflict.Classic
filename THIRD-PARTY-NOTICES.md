@@ -12,18 +12,17 @@ added, removed or bumped, update its row.
 ## Wolfgang.Conflict.Classic.Engine
 
 The `net10.0` build has no third-party runtime dependencies. The `netstandard2.0` build references
-these packages, plus their transitive dependencies:
+this package, plus its transitive dependencies:
 
 | Package | Version | License | Copyright | Source |
 |---|---|---|---|---|
-| System.Memory | 4.6.3 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
-| Microsoft.Bcl.HashCode | 6.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
 | System.Text.Json | 8.0.5 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
 | Microsoft.Bcl.AsyncInterfaces (transitive) | 8.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
 | System.Text.Encodings.Web (transitive) | 8.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
-| System.Buffers (transitive) | 4.6.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
-| System.Numerics.Vectors (transitive) | 4.6.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
-| System.Runtime.CompilerServices.Unsafe (transitive) | 6.1.2 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
+| System.Memory (transitive) | 4.5.5 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
+| System.Buffers (transitive) | 4.5.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
+| System.Numerics.Vectors (transitive) | 4.4.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
+| System.Runtime.CompilerServices.Unsafe (transitive) | 6.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
 | System.Threading.Tasks.Extensions (transitive) | 4.5.4 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
 
 ## Wolfgang.Conflict.Classic.UI.Blazor
