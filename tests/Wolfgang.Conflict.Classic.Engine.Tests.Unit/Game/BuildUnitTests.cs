@@ -29,6 +29,9 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     private static HexCoord BlueFactory { get; } = new(1, 6);
     private static HexCoord BlueAirbase { get; } = new(1, 5);
 
+    /// <summary>A unit the land factory of Mission 01 can build.</summary>
+    private static UnitTypeDefinition Sam => TestCatalog.Get("m48");
+
     [Fact]
     public async Task BuildUnit_when_order_is_legal_queues_pending_order_without_deducting_funds()
     {
@@ -36,14 +39,14 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         // the loser-penalty value, not a price tag.
         var (engine, state) = await StartMission01WithFunds();
 
-        var next = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var next = engine.BuildUnit(state, BlueFactory, Sam.Id);
 
         Assert.Equal(10000, next.Funds[Side.Blue]);
         // The unit is NOT yet on the map — it lives in PendingProduction.
         Assert.DoesNotContain(next.Units.Values, u => u.Coord == BlueFactory);
         Assert.True(next.PendingProduction.TryGetValue(Side.Blue, out var pending));
         Assert.Equal(BlueFactory, pending!.FactoryCoord);
-        Assert.Equal(TestCatalog.Tank.Id, pending.TypeId);
+        Assert.Equal(Sam.Id, pending.TypeId);
     }
 
     [Fact]
@@ -51,13 +54,13 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     {
         var (engine, state) = await StartMission01WithFunds();
 
-        var afterBuild = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var afterBuild = engine.BuildUnit(state, BlueFactory, Sam.Id);
         // Blue ends turn -> Red plays -> Red ends turn -> back to Blue.
         var afterBlueEnd = engine.EndTurn(afterBuild);
         var backToBlue = engine.EndTurn(afterBlueEnd);
 
         var fresh = backToBlue.Units.Values.Single(u => u.Coord == BlueFactory);
-        Assert.Equal(TestCatalog.Tank, fresh.Type);
+        Assert.Equal(Sam, fresh.Type);
         Assert.Equal(Side.Blue, fresh.Side);
         // The pending order is cleared once materialised.
         Assert.False(backToBlue.PendingProduction.ContainsKey(Side.Blue));
@@ -84,7 +87,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         var blocked = new GameState(state.Map, state.Catalog, newUnits, state.BuildingOwners,
             state.NextToAct, state.TurnNumber, state.Phase, state.Funds, state.Winner, state.RandomSeed);
 
-        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(blocked, BlueAirbase, TestCatalog.Fighter.Id));
+        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(blocked, BlueAirbase, TestCatalog.Get("f16c").Id));
     }
 
     [Fact]
@@ -92,16 +95,16 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     {
         var (engine, state) = await StartMission01WithFunds();
         // Factories don't produce air units.
-        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(state, BlueFactory, TestCatalog.Fighter.Id));
+        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(state, BlueFactory, TestCatalog.Get("f16c").Id));
     }
 
     [Fact]
     public async Task A_build_is_rejected_when_the_side_has_one_FP_less_than_the_unlock_threshold()
     {
         // Building is free, but F.P. is the threshold that unlocks a slot.
-        var (engine, state) = await StartMission01WithFunds(blueFunds: TestCatalog.Tank.ProductionCost - 1);
+        var (engine, state) = await StartMission01WithFunds(blueFunds: Sam.ProductionCost - 1);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id));
+        var ex = Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(state, BlueFactory, Sam.Id));
 
         Assert.Contains("F.P.", ex.Message, StringComparison.Ordinal);
     }
@@ -111,10 +114,10 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     [Fact]
     public async Task A_build_at_exactly_the_unlock_threshold_is_queued_and_costs_nothing()
     {
-        var threshold = TestCatalog.Tank.ProductionCost;
+        var threshold = Sam.ProductionCost;
         var (engine, state) = await StartMission01WithFunds(blueFunds: threshold);
 
-        var next = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var next = engine.BuildUnit(state, BlueFactory, Sam.Id);
 
         Assert.Equal(threshold, next.Funds[Side.Blue]);
         Assert.True(next.PendingProduction.ContainsKey(Side.Blue));
@@ -125,7 +128,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     [Theory]
     [InlineData(0)]
     [InlineData(1000)]
-    [InlineData(4200)]
+    [InlineData(4600)]
     [InlineData(5000)]
     [InlineData(10000)]
     public async Task BuildUnit_accepts_exactly_the_types_AffordableAt_offers(int blueFunds)
@@ -138,7 +141,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
                 .AffordableAt(state, kind, Side.Blue)
                 .Select(d => d.Id);
             var accepted = ProductionRules
-                .ProducibleAt(state.Catalog, kind, Side.Blue)
+                .ProducibleAt(state, kind, Side.Blue)
                 .Where(d => Record.Exception(() => engine.BuildUnit(state, hex, d.Id)) is null)
                 .Select(d => d.Id);
 
@@ -160,7 +163,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         var allMoved = new GameState(state.Map, state.Catalog, movedUnits, state.BuildingOwners,
             state.NextToAct, state.TurnNumber, state.Phase, state.Funds, state.Winner, state.RandomSeed);
 
-        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(allMoved, BlueFactory, TestCatalog.Tank.Id));
+        Assert.Throws<InvalidOperationException>(() => engine.BuildUnit(allMoved, BlueFactory, Sam.Id));
     }
 
     [Fact]
@@ -171,7 +174,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         // exist on the board until the side's next turn starts.
         var (engine, state) = await StartMission01WithFunds();
 
-        var next = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var next = engine.BuildUnit(state, BlueFactory, Sam.Id);
 
         Assert.DoesNotContain(next.Units.Values, u => u.Coord == BlueFactory);
     }
@@ -183,7 +186,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         // all of a side's factories.
         var (engine, state) = await StartMission01WithFunds();
 
-        var afterFirst = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var afterFirst = engine.BuildUnit(state, BlueFactory, Sam.Id);
 
         Assert.True(afterFirst.HasBuiltThisTurn(Side.Blue));
         Assert.Equal(BlueFactory, afterFirst.GetBuildHexThisTurn(Side.Blue));
@@ -210,7 +213,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
     {
         var (engine, state) = await StartMission01WithFunds();
 
-        var afterBuild = engine.BuildUnit(state, BlueFactory, TestCatalog.Tank.Id);
+        var afterBuild = engine.BuildUnit(state, BlueFactory, Sam.Id);
         var afterEndTurn = engine.EndTurn(afterBuild);
 
         // After Blue ends its turn the flag is cleared so Red can build,

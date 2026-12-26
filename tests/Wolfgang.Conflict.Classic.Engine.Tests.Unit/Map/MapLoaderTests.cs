@@ -177,6 +177,14 @@ public class MapLoaderTests
     [InlineData("""{ "name": "m", "width": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ] }""")]
     [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 5, "r": 5, "terrain": "Plains" } ] }""")]
     [InlineData("""{ "name": "m", "width": 1, "height": 1 }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ null ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "side": "Blue", "units": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "LandFactory", "units": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "LandFactory", "side": "Blue" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "LandFactory", "side": "Blue", "units": [ null ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "99", "side": "Blue", "units": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "LandFactory", "side": "99", "units": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ], "buildLists": [ { "building": "LandFactory", "side": "Blue", "units": [] }, { "building": "LandFactory", "side": "Blue", "units": [] } ] }""")]
     public async Task A_map_with_a_missing_or_invalid_value_is_rejected_naming_the_public_parameter(string json)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));

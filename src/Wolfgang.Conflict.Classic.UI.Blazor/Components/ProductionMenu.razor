@@ -24,7 +24,7 @@
     var side = State.GetBuildingOwner(Factory.Value) ?? State.NextToAct;
     var tile = State.Map.Tiles[Factory.Value];
     var buildingKind = tile.Building ?? BuildingKind.LandFactory;
-    var roster = ProductionRules.ProducibleAt(State.Catalog, buildingKind, side);
+    var roster = ProductionRules.ProducibleAt(State, buildingKind, side);
     var funds = State.Funds.TryGetValue(side, out var fp) ? fp : 0;
     // What the side ordered THIS turn (still pending materialisation on
     // the next turn). We mark its slot with the built-outline so the

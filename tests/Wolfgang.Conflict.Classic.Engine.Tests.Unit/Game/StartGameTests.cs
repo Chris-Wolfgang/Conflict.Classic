@@ -174,6 +174,24 @@ public class StartGameTests : IClassFixture<CatalogFixture>
 
 
 
+    [Theory]
+    [InlineData("m1a1", true)]
+    [InlineData("t80", false)]
+    [InlineData("does-not-exist", false)]
+    public async Task A_mission_starts_only_if_each_side_can_build_what_is_on_its_lists(string typeId, bool valid)
+    {
+        var mission = await Mission01();
+        var lists = new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> { [(BuildingKind.LandFactory, Side.Blue)] = [typeId] };
+        var changed = mission with { Map = new MapDefinition("changed", mission.Map.Width, mission.Map.Height, mission.Map.Tiles.Values, lists) };
+
+        var ex = Record.Exception(() => new GameEngine().StartGame(changed, 1));
+
+        Assert.Equal(valid, ex is null);
+        Assert.True(valid || ex is ArgumentException { ParamName: "mission" });
+    }
+
+
+
     [Fact]
     public async Task The_next_unit_id_follows_the_last_starting_unit()
     {

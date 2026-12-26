@@ -2,6 +2,28 @@
   "name": "Mission 01: First Strike",
   "width": 12,
   "height": 10,
+  "buildLists": [
+    {
+      "building": "LandFactory",
+      "side": "Blue",
+      "units": ["us-infantry", "us-commando", "m151", "us-supply-truck", "m48", "m1a1"]
+    },
+    {
+      "building": "AirFactory",
+      "side": "Blue",
+      "units": ["us-infantry", "us-commando", "us-supply-truck", "ah1s", "a7", "f16c"]
+    },
+    {
+      "building": "LandFactory",
+      "side": "Red",
+      "units": ["red-infantry", "red-commando", "brdm2", "red-supply-truck", "sa8", "t80"]
+    },
+    {
+      "building": "AirFactory",
+      "side": "Red",
+      "units": ["red-infantry", "red-commando", "red-supply-truck", "mi24", "su17", "mig29"]
+    }
+  ],
   "tiles": [
     {
       "q": 0,

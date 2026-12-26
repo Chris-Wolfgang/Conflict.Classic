@@ -24,7 +24,7 @@ public sealed class GameEngine
     /// <param name="randomSeed">Seed for the combat RNG; each attack advances it.</param>
     /// <returns>The starting state with <c>NextToAct = Blue</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="mission"/> is null.</exception>
-    /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side).</exception>
+    /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side), or the map has a build list with an unknown type or one of the other side.</exception>
     public GameState StartGame(MissionDefinition mission, int randomSeed)
     {
         if (mission is null)
@@ -32,6 +32,7 @@ public sealed class GameEngine
             throw new ArgumentNullException(nameof(mission));
         }
 
+        ValidateBuildLists(mission);
         var units = BuildStartingUnits(mission);
 
         // Starting F.P. — both sides begin with a small war-chest so
@@ -54,6 +55,22 @@ public sealed class GameEngine
             winner: null,
             randomSeed: randomSeed);
     }
+
+    private static void ValidateBuildLists(MissionDefinition mission)
+    {
+        foreach (var list in mission.Map.BuildLists)
+        {
+            foreach (var id in list.Value)
+            {
+                if (!mission.Catalog.Contains(id) || (mission.Catalog.Get(id).Side ?? list.Key.Side) != list.Key.Side)
+                {
+                    throw new ArgumentException($"{list.Key.Side} cannot build '{id}', which is on its {list.Key.Building} list.", nameof(mission));
+                }
+            }
+        }
+    }
+
+
 
     private static Dictionary<UnitId, Unit> BuildStartingUnits(MissionDefinition mission)
     {
