@@ -131,7 +131,6 @@ public sealed class UnitCatalog
             MaxAmmo: AtLeast(0, document.MaxAmmo, "maxAmmo"),
             ProductionCost: AtLeast(0, document.ProductionCost, "productionCost"),
             HasManeuver5: document.HasManeuver5 ?? throw Invalid("hasManeuver5"),
-            CanCapture: document.CanCapture ?? throw Invalid("canCapture"),
             StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
             SpecialWeapon: document.SpecialWeapon
         );
@@ -211,7 +210,6 @@ public sealed class UnitCatalog
         public int? MaxAmmo { get; set; }
         public int? ProductionCost { get; set; }
         public bool? HasManeuver5 { get; set; }
-        public bool? CanCapture { get; set; }
         public string? StandardWeapon { get; set; }
         public string? SpecialWeapon { get; set; }
     }
