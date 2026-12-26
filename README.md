@@ -5,16 +5,13 @@ A modern implementation of the classic NES conflict game
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-Multi--Targeted-purple.svg)](https://dotnet.microsoft.com/)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/Chris-Wolfgang/Conflict.Classic)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Chris-Wolfgang/Conflict.Classic/badge)](https://scorecard.dev/viewer/?uri=github.com/Chris-Wolfgang/Conflict.Classic)
 
 ---
 
 ## 📦 Installation
 
-```bash
-dotnet add package Wolfgang.Conflict.Classic
-```
-
-**NuGet Package:** Not applicable
+This is a game, not a library: it is not published as a NuGet package. Build and run it from source (see Quick Start).
 
 ---
 
@@ -28,33 +25,39 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 
 - **GitHub Repository:** [https://github.com/Chris-Wolfgang/Conflict.Classic](https://github.com/Chris-Wolfgang/Conflict.Classic)
 - **API Documentation:** https://Chris-Wolfgang.github.io/Conflict.Classic/
-- **Formatting Guide:** [README-FORMATTING.md](README-FORMATTING.md)
+- **Formatting Guide:** [README-FORMATTING.md](docs/README-FORMATTING.md)
 - **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 
 ## 🚀 Quick Start
 
-{{QUICK_START_EXAMPLE}}
+The game is a Blazor WebAssembly app (`src/Wolfgang.Conflict.Classic.UI.Blazor`) on top of a game engine library (`src/Wolfgang.Conflict.Classic.Engine`). Both are being built on the `initial-dev` branch and have not reached `main` yet. Once they have:
+
+```bash
+git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git
+cd Conflict.Classic
+dotnet run --project src/Wolfgang.Conflict.Classic.UI.Blazor
+```
 
 ---
 
 ## ✨ Features
 
-{{FEATURES_TABLE}}
-
-**Examples:**
-{{FEATURE_EXAMPLES}}
+- A remake of the NES turn-based strategy game *Conflict*.
+- Game rules in a UI-independent engine library (`Wolfgang.Conflict.Classic.Engine`).
+- Playable in the browser through a Blazor WebAssembly front end.
 
 ---
 
 ## 🎯 Target Frameworks
 
-| Framework | Versions |
-|-----------|----------|
-| .NET Framework | .NET 4.6.2, .NET 4.7.0, .NET 4.7.1, .NET 4.7.2, .NET 4.8, .NET 4.8.1 |
-| .NET Core | .NET Core 3.1 |
-| .NET | .NET 5.0, .NET 6.0, .NET 7.0, .NET 8.0, .NET 9.0, .NET 10.0 |
+| Project | Target frameworks |
+|---------|-------------------|
+| `Wolfgang.Conflict.Classic.Engine` | .NET Standard 2.0, .NET 10.0 |
+| `Wolfgang.Conflict.Classic.UI.Blazor` | .NET 10.0 (Blazor WebAssembly) |
+
+Pull requests run the tests on five legs: Linux x64 (`netcoreapp3.1` and `net5.0`+), Windows x64 (every TFM), macOS ARM64 (`net6.0`+), and two ARM64 gates, `Stage 4: Linux ARM64 Tests` (`ubuntu-24.04-arm`) and `Stage 5: Windows ARM64 Tests` (`windows-11-arm`), both `net6.0` and later. .NET Framework runs on Windows x64 only.
 
 ---
 
@@ -91,7 +94,7 @@ This library uses **`BannedSymbols.txt`** to prohibit synchronous APIs and enfor
 ## 🛠️ Building from Source
 
 ### Prerequisites
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download) or later
+- [.NET 10.0 SDK](https://dotnet.microsoft.com/download) (10.0.100 or a later 10.0 feature band, as pinned in `global.json`)
 - Optional: [PowerShell Core](https://github.com/PowerShell/PowerShell) for formatting scripts
 
 ### Build Steps
@@ -111,7 +114,7 @@ dotnet build --configuration Release
 dotnet test --configuration Release
 
 # Run code formatting (PowerShell Core)
-pwsh ./format.ps1
+pwsh ./scripts/format.ps1
 ```
 
 ### Code Formatting
@@ -126,22 +129,22 @@ dotnet format
 dotnet format --verify-no-changes
 ```
 
-See [README-FORMATTING.md](README-FORMATTING.md) for detailed formatting guidelines.
+See [README-FORMATTING.md](docs/README-FORMATTING.md) for detailed formatting guidelines.
 
 ### Building Documentation
 
 This project uses [DocFX](https://dotnet.github.io/docfx/) to generate API documentation:
 
 ```bash
-# Install DocFX (one-time setup)
-dotnet tool install -g docfx
+# Restore the pinned DocFX local tool (.config/dotnet-tools.json)
+dotnet tool restore
 
 # Generate API metadata and build documentation
 cd docfx_project
-docfx metadata  # Extract API metadata from source code
-docfx build     # Build HTML documentation
+dotnet docfx metadata  # Extract API metadata from source code
+dotnet docfx build     # Build HTML documentation
 
-# Documentation is generated in the docs/ folder at the repository root
+# Documentation is generated in docfx_project/_site/
 ```
 
 The documentation is automatically built and deployed to GitHub Pages when changes are pushed to the `main` branch.
@@ -150,14 +153,14 @@ The documentation is automatically built and deployed to GitHub Pages when chang
 ```bash
 # Serve documentation locally (with live reload)
 cd docfx_project
-docfx build --serve
+dotnet docfx build --serve
 
 # Open http://localhost:8080 in your browser
 ```
 
 **Documentation Structure:**
 - `docfx_project/` - DocFX configuration and source files
-- `docs/` - Generated HTML documentation (published to GitHub Pages)
+- `docfx_project/_site/` - Generated HTML documentation (published to GitHub Pages)
 - `docfx_project/index.md` - Main landing page content
 - `docfx_project/docs/` - Additional documentation articles
 - `docfx_project/api/` - Auto-generated API reference YAML files
@@ -171,11 +174,3 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for:
 - Build and test instructions
 - Pull request guidelines
 - Analyzer configuration details
-
----
-
-
-## 🙏 Acknowledgments
-
-{{ACKNOWLEDGMENTS}}
-

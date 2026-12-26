@@ -5,14 +5,14 @@
 This is a **repository template** for creating new .NET repositories. It provides a standardized structure with comprehensive GitHub integration, CI/CD workflows, and development tooling. The template supports multi-TFM .NET projects using C# and follows Microsoft's recommended project organization patterns.
 
 **Repository Type**: Template (not a working project)
-**Target Platforms**: .NET Framework 4.6.2–4.8.1, .NET Core 3.1, .NET 5.0–10.0
+**Target Platforms**: not defined yet (no project files on `main`); the game runs as Blazor WebAssembly
 **Primary Language**: C#
 **Size**: Small template (~15 configuration files, empty project folders)  
 
 ## Build and Validation Instructions
 
 ### Prerequisites
-- .NET SDK (8.0+ recommended; CI tests against .NET 5.0–10.0 and .NET Framework 4.6.2–4.8.1)
+- .NET 10.0 SDK (10.0.100 or a later 10.0 feature band, as pinned in `global.json`); a build requirement only, since this game is not a library
 - ReportGenerator tool (installed via `dotnet tool install -g dotnet-reportgenerator-globaltool`)
 - DevSkim CLI (installed via `dotnet tool install --global Microsoft.CST.DevSkim.CLI`)
 
@@ -48,14 +48,14 @@ This is a **repository template** for creating new .NET repositories. It provide
    ```
 
 ### Critical Build Requirements
-- **Code Coverage**: Minimum 90% line coverage required for all projects
+- **Code Coverage**: Minimum 95% line coverage required for production code (src/), 100% for test assemblies (tests/)
 - **Security Scanning**: DevSkim must pass with no errors
 - **Build Configuration**: Always use Release configuration for CI
 - **Test Pattern**: Test projects must match `*Test*.csproj` pattern in `/tests` folder
 
 ### Common Issues and Workarounds
 - **Timeout Issues**: Coverage and security scans can take 5-10 minutes for larger projects
-- **Coverage Threshold Failures**: If below 90%, the build will fail - this is by design
+- **Coverage Threshold Failures**: If below the threshold (95% production, 100% tests), the build will fail - this is by design
 - **Missing Test Projects**: The workflow expects at least one test project in `/tests` folder
 - **DevSkim False Positives**: Review `devskim-results.txt` for any security findings
 
@@ -64,20 +64,14 @@ This is a **repository template** for creating new .NET repositories. It provide
 ### Standard Directory Structure
 ```
 root/
-├── MySolution.sln              # Solution file (create in root)
+├── Conflict.Classic.slnx       # Solution file
 ├── src/                        # Application projects
-│   ├── MyApp/
-│   │   └── MyApp.csproj
-│   └── MyLib/
-│       └── MyLib.csproj
+│   ├── Wolfgang.Conflict.Classic.Engine/
+│   └── Wolfgang.Conflict.Classic.UI.Blazor/
 ├── tests/                      # Test projects (required)
-│   ├── MyApp.Tests/
-│   │   └── MyApp.Tests.csproj
-│   └── MyLib.Tests/
-│       └── MyLib.Tests.csproj
+│   ├── Wolfgang.Conflict.Classic.Engine.Tests.Unit/
+│   └── Wolfgang.Conflict.Classic.UI.Blazor.Tests.Unit/
 ├── benchmarks/                 # Performance benchmarks (optional)
-│   └── MyApp.Benchmarks/
-│       └── MyApp.Benchmarks.csproj
 ├── examples/                   # Example projects (optional)
 ├── docs/                       # Documentation
 └── .github/                    # GitHub configuration
@@ -86,7 +80,6 @@ root/
 ### Key Configuration Files
 - **`.editorconfig`**: Code style rules (C# file-scoped namespaces, var preferences, analyzer severity)
 - **`.gitignore`**: Comprehensive .NET gitignore (Visual Studio, build artifacts, packages)
-- **`REPO-INSTRUCTIONS.md`**: Template setup instructions (delete after setup)
 - **`CONTRIBUTING.md`**: Contribution guidelines
 - **`CODE_OF_CONDUCT.md`**: Standard Contributor Covenant v2.0
 
@@ -137,7 +130,6 @@ Branch protection rules are configured by running the local PowerShell script `s
 ### Root Directory Files
 - `README.md` - Basic template description (update for your project)
 - `LICENSE` - MIT License
-- `REPO-INSTRUCTIONS.md` - Template setup instructions (delete after setup)
 - `.editorconfig` - Code style configuration
 - `.gitignore` - .NET-specific gitignore
 
@@ -161,18 +153,18 @@ Branch protection rules are configured by running the local PowerShell script `s
 This information has been validated against the template structure and GitHub workflows. **Only search for additional information if these instructions are incomplete or found to be incorrect.**
 
 ### When Working with This Template
-1. **Creating New Projects**: Follow the structure outlined in `REPO-INSTRUCTIONS.md`
+1. **Creating New Projects**: Follow the standard directory structure above (`src/`, `tests/`, `benchmarks/`, `examples/`)
 2. **Adding Dependencies**: Use `dotnet add package` commands
 3. **Code Style**: Follow `.editorconfig` rules (file-scoped namespaces, explicit typing)
 4. **Testing**: Ensure test projects follow `*Test*.csproj` naming convention
-5. **Coverage**: Aim for >90% code coverage to pass CI
+5. **Coverage**: Production code needs >=95% and test assemblies 100% line coverage to pass CI
 6. **Security**: Review DevSkim findings and address security concerns
 
 ### Validation Steps
 Before submitting changes:
 1. Run `dotnet restore && dotnet build --configuration Release`
 2. Run tests with coverage collection
-3. Verify coverage meets 90% threshold
+3. Verify coverage meets the 95% (production) / 100% (tests) thresholds
 4. Run DevSkim security scan
 5. Ensure all GitHub Actions checks pass
 
