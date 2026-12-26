@@ -27,7 +27,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
         return new GameState(
             new MapDefinition("engine-guards", 10, 5, tiles),
             TestCatalog.Catalog,
-            units.ToDictionary(u => u.Id),
+            TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4)),
             new Dictionary<HexCoord, Side>(),
             Side.Blue,
             turnNumber: 1,
