@@ -140,7 +140,7 @@ public sealed class UnitCatalog
             : type with { LossPenalty = AtLeast(0, document.LossPenalty, "lossPenalty") };
 
         string Text(string? value, string property)
-            => string.IsNullOrWhiteSpace(value) ? throw Invalid(property) : value!;
+            => value is { } v && !string.IsNullOrWhiteSpace(v) ? v : throw Invalid(property);
 
         T Defined<T>(T? value, string property) where T : struct, Enum
             => value is { } v && Enum.IsDefined(typeof(T), v) ? v : throw Invalid(property);
@@ -171,7 +171,7 @@ public sealed class UnitCatalog
     }
 
     /// <summary>Returns <see langword="true"/> if a unit type with that id exists.</summary>
-    public bool Contains(string id) => id is not null && _byId.ContainsKey(id);
+    public bool Contains(string? id) => id is not null && _byId.ContainsKey(id);
 
     /// <summary>
     /// Returns the unit types a side may field — those with a matching
@@ -192,10 +192,15 @@ public sealed class UnitCatalog
 
     private sealed class CatalogDocument
     {
+        [JsonPropertyName("unitTypes")]
         public List<UnitTypeDocument?>? UnitTypes { get; set; }
     }
 
 
+
+    // The JSON serializer sets these properties; InspectCode does not see that
+    // for a class that is only used as the item of a list.
+    // ReSharper disable UnusedAutoPropertyAccessor.Local
 
     /// <summary>
     /// One unit type as written in the JSON. Every value is nullable so that a
@@ -203,19 +208,47 @@ public sealed class UnitCatalog
     /// </summary>
     private sealed class UnitTypeDocument
     {
+        [JsonPropertyName("id")]
         public string? Id { get; set; }
+
+        [JsonPropertyName("name")]
         public string? Name { get; set; }
+
+        [JsonPropertyName("shortName")]
         public string? ShortName { get; set; }
+
+        [JsonPropertyName("category")]
         public UnitCategory? Category { get; set; }
+
+        [JsonPropertyName("side")]
         public Side? Side { get; set; }
+
+        [JsonPropertyName("movementDomain")]
         public MovementDomain? MovementDomain { get; set; }
+
+        [JsonPropertyName("movementPoints")]
         public int? MovementPoints { get; set; }
+
+        [JsonPropertyName("maxFuel")]
         public int? MaxFuel { get; set; }
+
+        [JsonPropertyName("maxAmmo")]
         public int? MaxAmmo { get; set; }
+
+        [JsonPropertyName("productionCost")]
         public int? ProductionCost { get; set; }
+
+        [JsonPropertyName("lossPenalty")]
         public int? LossPenalty { get; set; }
+
+        [JsonPropertyName("hasManeuver5")]
         public bool? HasManeuver5 { get; set; }
+
+        [JsonPropertyName("standardWeapon")]
         public string? StandardWeapon { get; set; }
+
+        [JsonPropertyName("specialWeapon")]
         public string? SpecialWeapon { get; set; }
     }
+    // ReSharper restore UnusedAutoPropertyAccessor.Local
 }

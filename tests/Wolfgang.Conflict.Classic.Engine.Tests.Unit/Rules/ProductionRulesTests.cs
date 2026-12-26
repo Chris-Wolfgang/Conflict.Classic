@@ -125,7 +125,7 @@ public class ProductionRulesTests : IClassFixture<CatalogFixture>
         // Infantry is queued like everything else — it materialises on
         // the factory hex at the start of Blue's next turn.
         Assert.True(after.PendingProduction.TryGetValue(Side.Blue, out var pending));
-        Assert.Equal("us-infantry", pending!.TypeId);
+        Assert.Equal("us-infantry", pending.TypeId);
         Assert.Equal(new HexCoord(5, 7), pending.FactoryCoord);
     }
 

@@ -1,6 +1,5 @@
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Rules;
-using Wolfgang.Conflict.Classic.Engine.Units;
 using Xunit;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests.Rules;

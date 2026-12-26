@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 namespace Wolfgang.Conflict.Classic.Engine.Hex;
 
@@ -17,6 +18,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Hex;
 /// rendering. This project is flat-top by convention.
 /// </para>
 /// </remarks>
+[StructLayout(LayoutKind.Auto)]
 public readonly record struct HexCoord(int Q, int R)
 {
     /// <summary>The origin hex <c>(0, 0)</c>.</summary>
@@ -60,6 +62,13 @@ public readonly record struct HexCoord(int Q, int R)
             throw new ArgumentOutOfRangeException(nameof(radius), radius, "Radius must be non-negative.");
         }
 
+        return EnumerateRange(radius);
+    }
+
+
+
+    private IEnumerable<HexCoord> EnumerateRange(int radius)
+    {
         for (var dq = -radius; dq <= radius; dq++)
         {
             var rMin = Math.Max(-radius, -dq - radius);

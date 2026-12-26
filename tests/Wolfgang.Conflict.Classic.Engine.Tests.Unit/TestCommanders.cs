@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests;
 
 /// <summary>
 /// Completes a hand-built unit list with a commander for each side. Without
-/// one <see cref="Rules.VictoryRules"/> sees a finished game, so every engine
+/// one <see cref="VictoryRules"/> sees a finished game, so every engine
 /// command that checks for victory would return a game-over state.
 /// </summary>
 internal static class TestCommanders

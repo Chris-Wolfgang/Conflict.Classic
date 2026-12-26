@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
@@ -148,15 +149,11 @@ public sealed class GameState
 
     private static UnitId FirstFreeUnitId(IReadOnlyDictionary<UnitId, Unit> units)
     {
-        var max = 0;
-        foreach (var id in units.Keys)
-        {
-            if (id.Value > max)
-            {
-                max = id.Value;
-            }
-        }
-        return new UnitId(max + 1);
+        var max = units.Keys
+            .Select(id => id.Value)
+            .DefaultIfEmpty(0)
+            .Max();
+        return new UnitId(Math.Max(0, max) + 1);
     }
 
 

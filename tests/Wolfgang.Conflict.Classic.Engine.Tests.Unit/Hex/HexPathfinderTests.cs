@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Xunit;
 
@@ -16,7 +15,7 @@ public class HexPathfinderTests
 
         Assert.NotNull(path);
         Assert.Single(path);
-        Assert.Equal(0, path!.TotalCost);
+        Assert.Equal(0, path.TotalCost);
     }
 
     [Fact]
@@ -27,7 +26,7 @@ public class HexPathfinderTests
         var path = HexPathfinder.FindPath(HexCoord.Zero, goal, UniformCost);
 
         Assert.NotNull(path);
-        Assert.Equal(4, path!.Count);
+        Assert.Equal(4, path.Count);
         Assert.Equal(3, path.TotalCost);
         Assert.Equal(HexCoord.Zero, path.Start);
         Assert.Equal(goal, path.Destination);
@@ -54,7 +53,7 @@ public class HexPathfinderTests
         var path = HexPathfinder.FindPath(HexCoord.Zero, new HexCoord(2, 0), stepCost);
 
         Assert.NotNull(path);
-        Assert.DoesNotContain(blocked, path!);
+        Assert.DoesNotContain(blocked, path);
         Assert.True(path.TotalCost >= 3);
     }
 
@@ -70,8 +69,8 @@ public class HexPathfinderTests
         var path = HexPathfinder.FindPath(HexCoord.Zero, new HexCoord(2, 0), stepCost);
 
         Assert.NotNull(path);
-        Assert.DoesNotContain(expensive, path!);
-        Assert.Equal(3, path!.TotalCost);
+        Assert.DoesNotContain(expensive, path);
+        Assert.Equal(3, path.TotalCost);
     }
 
     [Fact]

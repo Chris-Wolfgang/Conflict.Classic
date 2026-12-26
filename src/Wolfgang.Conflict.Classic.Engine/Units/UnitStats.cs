@@ -44,10 +44,7 @@ public static class UnitStats
         Terrain.Bridge => 2,
         Terrain.Forest => 2,
         Terrain.Mountain => 3,
-        Terrain.River => null,
-        Terrain.Sea => null,
-        Terrain.Reef => null,
-        _ => null,
+        _ => null, // rivers, sea and reefs
     };
 
     private static int? BuildingCost(MovementDomain domain, BuildingKind building) => building switch
@@ -76,7 +73,6 @@ public static class UnitStats
             Terrain.Forest => 3,
             Terrain.Mountain => 3,
             Terrain.Bridge => 1,
-            Terrain.Shoal => 0,
             _ => 0,
         },
         _ => 0,

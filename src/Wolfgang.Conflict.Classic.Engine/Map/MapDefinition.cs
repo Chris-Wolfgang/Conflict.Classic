@@ -114,6 +114,13 @@ public sealed class MapDefinition
             throw new ArgumentOutOfRangeException(nameof(height), height, "Height must be positive.");
         }
 
+        return EnumerateValidCoords(width, height);
+    }
+
+
+
+    private static IEnumerable<HexCoord> EnumerateValidCoords(int width, int height)
+    {
         for (var q = 0; q < width; q++)
         {
             var rOffset = q / 2;

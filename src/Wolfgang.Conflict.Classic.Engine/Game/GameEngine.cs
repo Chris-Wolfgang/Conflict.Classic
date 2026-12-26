@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
@@ -14,6 +15,12 @@ namespace Wolfgang.Conflict.Classic.Engine.Game;
 /// Stateless orchestrator for the Conflict game. Each public method takes a
 /// <see cref="GameState"/> (and parameters) and returns a new <see cref="GameState"/>.
 /// </summary>
+[SuppressMessage
+(
+    "Minor Code Smell",
+    "S2325:Methods and properties that don't access instance data should be static",
+    Justification = "The engine is used as an object on purpose: callers hold one, and making the methods static would break them."
+)]
 public sealed class GameEngine
 {
     /// <summary>
@@ -439,9 +446,9 @@ public sealed class GameEngine
         // F.P. never go below zero. A neutral factory has nobody to charge.
         void Lose(Side? loser, int amount)
         {
-            if (loser is { } side)
+            if (loser is { } payer)
             {
-                funds[side] = Math.Max(0, funds[side] - amount);
+                funds[payer] = Math.Max(0, funds[payer] - amount);
             }
         }
     }
@@ -574,11 +581,6 @@ public sealed class GameEngine
         // Turn number increments when Blue is about to act again (a full round).
         var newTurnNumber = nextSide == Side.Blue ? state.TurnNumber + 1 : state.TurnNumber;
 
-        // The side starting its turn gets its production-this-turn flag
-        // cleared so it can build again. The ending side's flag is also
-        // dropped — it's only meaningful within a turn.
-        var newBuildThisTurn = new Dictionary<Side, HexCoord>();
-
         var next = new GameState(
             map: state.Map,
             catalog: state.Catalog,
@@ -591,7 +593,7 @@ public sealed class GameEngine
             winner: state.Winner,
             randomSeed: state.RandomSeed,
             buildingHitPoints: state.BuildingHitPoints,
-            buildThisTurn: newBuildThisTurn,
+            buildThisTurn: null, // only meaningful within a turn, so both sides can build again
             pendingProduction: newPending,
             nextUnitId: nextUnitId);
 

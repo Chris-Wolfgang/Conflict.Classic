@@ -70,7 +70,7 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
     public async Task MoveUnit_when_not_your_turn_throws()
     {
         var (engine, state, _) = await Setup();
-        var redInfantry = state.Units.Values.Single(u => u.Side == Side.Red && u.Category == Engine.Units.UnitCategory.Infantry);
+        var redInfantry = state.Units.Values.Single(u => u.Side == Side.Red && u.Category == UnitCategory.Infantry);
 
         // A hex the unit can reach once it is Red's turn, so only the turn
         // check can reject the move now.

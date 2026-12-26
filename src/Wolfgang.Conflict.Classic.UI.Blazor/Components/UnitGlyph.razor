@@ -108,7 +108,7 @@
         }
     }
 
-    private double HpBarWidth => (Width - 2) * Math.Max(0, Unit.HitPoints) / (double)UnitStats.MaxHitPoints;
+    private double HpBarWidth => (Width - 2) * Math.Max(0, Unit.HitPoints) / UnitStats.MaxHitPoints;
 
     private string HpBarColor
     {
