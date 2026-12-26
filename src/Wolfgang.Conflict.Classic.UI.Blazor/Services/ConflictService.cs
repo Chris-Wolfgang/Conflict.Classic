@@ -98,9 +98,6 @@ public sealed class ConflictService
     /// </summary>
     public string? AiBuildPreviewTypeId { get; private set; }
 
-    /// <summary>True if a mission has been started.</summary>
-    public bool IsStarted => CurrentState is not null;
-
     /// <summary>True if it is currently the human's turn.</summary>
     public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide;
 
