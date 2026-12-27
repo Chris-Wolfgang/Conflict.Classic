@@ -15,11 +15,7 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var map = new MapDefinition("plains", 10, 5,
             MapDefinition.EnumerateCoords(10, 5)
                 .Select(c => new Tile(c, Terrain.Plains, Building: null, Owner: null)));
-        var dict = new Dictionary<UnitId, Unit>();
-        foreach (var u in units)
-        {
-            dict[u.Id] = u;
-        }
+        var dict = TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4));
         return new GameState(map, TestCatalog.Catalog, dict,
             new Dictionary<HexCoord, Side>(),
             Side.Blue, turnNumber: 1, phase: GamePhase.PlayerTurn,

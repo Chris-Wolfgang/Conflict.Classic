@@ -11,12 +11,12 @@ public class SupplyUnitTests : IClassFixture<CatalogFixture>
 {
     private static GameState BuildStateWithFriendlyCity(Unit unit)
     {
-        var tiles = MapDefinition.EnumerateCoords(3, 1)
+        var tiles = MapDefinition.EnumerateCoords(5, 1)
             .Select(c => c == new HexCoord(1, 0)
                 ? new Tile(c, Terrain.Plains, Building: BuildingKind.City, Owner: Side.Blue)
                 : new Tile(c, Terrain.Plains, Building: null, Owner: null));
-        var map = new MapDefinition("city", 3, 1, tiles);
-        var dict = new Dictionary<UnitId, Unit> { [unit.Id] = unit };
+        var map = new MapDefinition("city", 5, 1, tiles);
+        var dict = TestCommanders.AddMissing([unit], blueHex: new HexCoord(3, -1), redHex: new HexCoord(4, -2));
         return new GameState(
             map,
             TestCatalog.Catalog,
