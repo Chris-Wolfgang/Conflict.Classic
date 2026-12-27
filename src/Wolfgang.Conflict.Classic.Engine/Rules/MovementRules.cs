@@ -50,7 +50,8 @@ public static class MovementRules
 
     /// <summary>
     /// Returns every hex the unit can legally reach this turn (excluding its
-    /// current hex).
+    /// current hex). Empty when the game is over or it is not the turn of the
+    /// unit's side.
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="unit">The unit being queried.</param>
@@ -69,7 +70,7 @@ public static class MovementRules
             throw new ArgumentNullException(nameof(unit));
         }
 
-        var budget = Budget(unit);
+        var budget = TurnRules.CanCommand(state, unit) ? Budget(unit) : 0;
         if (budget <= 0)
         {
             return [];

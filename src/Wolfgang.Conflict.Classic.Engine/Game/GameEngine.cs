@@ -96,7 +96,8 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Returns every hex the named unit can legally move to this turn.
+    /// Returns every hex the named unit can legally move to this turn. Empty
+    /// when the game is over or it is not the turn of the unit's side.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The unit does not exist.</exception>
@@ -173,7 +174,8 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Returns every enemy unit the named attacker can engage this turn.
+    /// Returns every enemy unit the named attacker can engage this turn. Empty
+    /// when the game is over or it is not the turn of the attacker's side.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The unit does not exist.</exception>

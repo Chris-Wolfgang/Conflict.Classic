@@ -12,7 +12,8 @@ public static class AttackRules
 {
     /// <summary>
     /// Returns <see langword="true"/> if <paramref name="attacker"/> may
-    /// legally engage <paramref name="defender"/> this turn.
+    /// legally engage <paramref name="defender"/> this turn. Does not look at
+    /// the game phase or at whose turn it is.
     /// </summary>
     /// <param name="attacker">The unit attempting the attack.</param>
     /// <param name="defender">The intended target.</param>
@@ -59,7 +60,8 @@ public static class AttackRules
     /// legally engage the building at <paramref name="buildingCoord"/>.
     /// Buildings are stationary targets; the rules are simpler than
     /// unit-vs-unit (no domain check, no matchup minimum), but the
-    /// building must be intact and not owned by the attacker's side.
+    /// building must be intact and not owned by the attacker's side. Does not
+    /// look at the game phase or at whose turn it is.
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="attacker">The candidate attacker.</param>
@@ -112,7 +114,8 @@ public static class AttackRules
 
     /// <summary>
     /// Enumerates every adjacent building <paramref name="attacker"/> can
-    /// legally engage this turn (enemy or neutral, intact).
+    /// legally engage this turn (enemy or neutral, intact). Empty when the
+    /// game is over or it is not the turn of the attacker's side.
     /// </summary>
     /// <exception cref="ArgumentNullException">Any required argument is null.</exception>
     public static IReadOnlyList<HexCoord> GetAttackableBuildings(GameState state, Unit attacker)
@@ -124,6 +127,11 @@ public static class AttackRules
         if (attacker is null)
         {
             throw new ArgumentNullException(nameof(attacker));
+        }
+
+        if (!TurnRules.CanCommand(state, attacker))
+        {
+            return [];
         }
 
         var hits = new List<HexCoord>();
@@ -139,7 +147,8 @@ public static class AttackRules
 
     /// <summary>
     /// Enumerates every enemy unit <paramref name="attacker"/> can legally
-    /// engage this turn.
+    /// engage this turn. Empty when the game is over or it is not the turn of
+    /// the attacker's side.
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="attacker">The candidate attacker.</param>
@@ -156,6 +165,11 @@ public static class AttackRules
         if (attacker is null)
         {
             throw new ArgumentNullException(nameof(attacker));
+        }
+
+        if (!TurnRules.CanCommand(state, attacker))
+        {
+            return [];
         }
 
         var targets = new List<UnitId>();
