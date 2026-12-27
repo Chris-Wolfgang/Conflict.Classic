@@ -92,4 +92,66 @@ public class GameRunnerSmokeTests
             "redStrategy",
             () => GameRunner.RunAsync(state, new RandomTestStrategy(1), null!));
     }
+
+
+
+    [Fact]
+    public async Task A_run_started_with_a_cancelled_token_throws_instead_of_playing_the_game()
+    {
+        var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
+        var strategy = new CancellingStrategy(onChoose: () => { });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>
+        (
+            () => GameRunner.RunAsync(state, strategy, strategy, cancellationToken: new CancellationToken(canceled: true))
+        );
+
+        Assert.Equal(0, strategy.Calls);
+    }
+
+
+
+    [Fact]
+    public async Task A_token_cancelled_during_a_run_stops_it_before_the_next_action()
+    {
+        var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
+        using var cts = new CancellationTokenSource();
+        var strategy = new CancellingStrategy(onChoose: cts.Cancel);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>
+        (
+            () => GameRunner.RunAsync(state, strategy, strategy, cancellationToken: cts.Token)
+        );
+
+        Assert.Equal(1, strategy.Calls);
+    }
+
+
+
+    /// <summary>
+    /// Ends every turn at once and never looks at its token, so only the
+    /// runner's own check can stop the game.
+    /// </summary>
+    private sealed class CancellingStrategy : IPlayerStrategy
+    {
+        private readonly Action _onChoose;
+
+        public CancellingStrategy(Action onChoose)
+        {
+            _onChoose = onChoose;
+        }
+
+
+
+        public int Calls { get; private set; }
+
+
+
+        public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            _onChoose();
+            return Task.FromResult(StrategyAction.EndTurn);
+        }
+    }
 }
