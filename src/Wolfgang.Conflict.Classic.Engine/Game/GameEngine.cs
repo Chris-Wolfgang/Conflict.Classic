@@ -357,9 +357,16 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Produces a new unit of the catalog type <paramref name="typeId"/> on the
-    /// building at <paramref name="buildingCoord"/>. Deducts the F.P. cost.
+    /// Orders a new unit of the catalog type <paramref name="typeId"/> at the
+    /// building at <paramref name="buildingCoord"/>. The unit appears there at
+    /// the start of the ordering side's next turn (see <see cref="EndTurn"/>).
     /// </summary>
+    /// <remarks>
+    /// Building is free: no F.P. is deducted. It is limited by the side's
+    /// current F.P., which must be at least the type's
+    /// <see cref="UnitTypeDefinition.ProductionCost"/>, and by one build per
+    /// side per turn.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The build is illegal.</exception>
     public GameState BuildUnit(GameState state, HexCoord buildingCoord, string typeId)
@@ -382,8 +389,9 @@ public sealed class GameEngine
 
         // Building is FREE. A unit's ProductionCost is its F.P. *value*
         // (used for the half-value loser penalty and the kill-bounty math),
-        // not the price to produce it. Production throughput is capped by
-        // the "one build per turn per side" rule instead of by funds.
+        // not the price to produce it. Funds only decide which types are
+        // unlocked (checked by ValidateBuild above); throughput is capped by
+        // the "one build per turn per side" rule.
 
         // Per the original game, ordered units do not appear on the board
         // immediately — they show up on the factory hex at the start of
@@ -637,7 +645,7 @@ public sealed class GameEngine
 
         // Drop the order; if the factory has been destroyed, lost, or is
         // standing under a unit we silently abandon the production.
-        // (The player paid for it last turn — gamble lost.)
+        // (The order was free, but it used up that turn's one build.)
         pending.Remove(incomingSide);
 
         if (!state.HasIntactBuilding(order.FactoryCoord)) { return (units, pending, state.NextUnitId); }
