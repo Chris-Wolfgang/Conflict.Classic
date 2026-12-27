@@ -2,6 +2,7 @@ using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Units;
 using Xunit;
 
@@ -11,6 +12,9 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
 {
     private static readonly HexCoord AttackerHex = new(2, 1);
     private static readonly HexCoord FactoryHex = new(3, 1);
+    private static readonly HexCoord BlueFactoryHex = new(5, 0);
+    private static readonly HexCoord BesideBlueFactoryHex = new(6, 0);
+    private static readonly HexCoord CityHex = new(0, 2);
     private static readonly UnitId Missing = new(99);
 
     private static GameState State(
@@ -19,9 +23,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
         params Unit[] units)
     {
         var tiles = MapDefinition.EnumerateCoords(10, 5)
-            .Select(c => c == FactoryHex
-                ? new Tile(c, Terrain.Plains, BuildingKind.LandFactory, Side.Red)
-                : new Tile(c, Terrain.Plains, Building: null, Owner: null));
+            .Select(c => new Tile(c, Terrain.Plains, BuildingAt(c), OwnerAt(c)));
         return new GameState(
             new MapDefinition("engine-guards", 10, 5, tiles),
             TestCatalog.Catalog,
@@ -35,6 +37,42 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
             randomSeed: 7,
             buildingHitPoints: buildingHitPoints);
     }
+
+    private static BuildingKind? BuildingAt(HexCoord coord)
+    {
+        if (coord == FactoryHex || coord == BlueFactoryHex)
+        {
+            return BuildingKind.LandFactory;
+        }
+        return coord == CityHex ? BuildingKind.City : null;
+    }
+
+
+
+    private static Side? OwnerAt(HexCoord coord)
+    {
+        if (coord == FactoryHex)
+        {
+            return Side.Red;
+        }
+        return coord == BlueFactoryHex ? Side.Blue : null;
+    }
+
+
+
+    /// <summary>
+    /// Runs the same command before and after the game ends, so the phase
+    /// check is the only guard that can reject it.
+    /// </summary>
+    private static void AssertRejectedOnlyBecauseTheGameIsOver(Func<GameState, GameState> command, params Unit[] units)
+    {
+        Assert.Null(Record.Exception(() => command(State(GamePhase.PlayerTurn, buildingHitPoints: null, units))));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => command(State(GamePhase.GameOver, buildingHitPoints: null, units)));
+        Assert.StartsWith("Game is over", ex.Message, StringComparison.Ordinal);
+    }
+
+
 
     private static Unit Tank(int id, Side side, HexCoord coord)
         => Unit.FullStrength(new UnitId(id), side, TestCatalog.Tank, coord);
@@ -61,9 +99,8 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     public void MoveUnit_when_game_is_over_throws_InvalidOperationException()
     {
         var tank = Tank(1, Side.Blue, AttackerHex);
-        var state = State(GamePhase.GameOver, buildingHitPoints: null, tank);
 
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().MoveUnit(state, tank.Id, new HexCoord(2, 2)));
+        AssertRejectedOnlyBecauseTheGameIsOver(s => new GameEngine().MoveUnit(s, tank.Id, new HexCoord(2, 2)), tank);
     }
 
     [Fact]
@@ -99,7 +136,10 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void AttackUnit_when_game_is_over_throws_InvalidOperationException()
     {
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackUnit(State(GamePhase.GameOver), Missing, Missing));
+        var atk = Tank(1, Side.Blue, new HexCoord(0, 0));
+        var def = Tank(2, Side.Red, new HexCoord(1, 0));
+
+        AssertRejectedOnlyBecauseTheGameIsOver(s => new GameEngine().AttackUnit(s, atk.Id, def.Id), atk, def);
     }
 
     [Fact]
@@ -130,9 +170,8 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     public void AttackBuilding_when_game_is_over_throws_InvalidOperationException()
     {
         var atk = Tank(1, Side.Blue, AttackerHex);
-        var state = State(GamePhase.GameOver, buildingHitPoints: null, atk);
 
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackBuilding(state, atk.Id, FactoryHex));
+        AssertRejectedOnlyBecauseTheGameIsOver(s => new GameEngine().AttackBuilding(s, atk.Id, FactoryHex), atk);
     }
 
     [Fact]
@@ -144,10 +183,14 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void AttackBuilding_when_it_is_not_the_attackers_turn_throws_InvalidOperationException()
     {
-        var atk = Tank(1, Side.Red, AttackerHex);
+        // Red may attack Blue's factory, just not during Blue's turn.
+        var atk = Tank(1, Side.Red, BesideBlueFactoryHex);
         var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+        Assert.True(AttackRules.CanAttackBuilding(state, atk, BlueFactoryHex));
 
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackBuilding(state, atk.Id, FactoryHex));
+        var ex = Assert.Throws<InvalidOperationException>(() => new GameEngine().AttackBuilding(state, atk.Id, BlueFactoryHex));
+
+        Assert.Equal("It is not Red's turn.", ex.Message);
     }
 
     [Fact]
@@ -197,7 +240,11 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void BuildUnit_when_game_is_over_throws_InvalidOperationException()
     {
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().BuildUnit(State(GamePhase.GameOver), FactoryHex, "m1a1"));
+        AssertRejectedOnlyBecauseTheGameIsOver
+        (
+            s => new GameEngine().BuildUnit(s, BlueFactoryHex, "us-infantry"),
+            Tank(1, Side.Blue, AttackerHex)
+        );
     }
 
     [Fact]
@@ -215,7 +262,9 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     [Fact]
     public void SupplyUnit_when_game_is_over_throws_InvalidOperationException()
     {
-        Assert.Throws<InvalidOperationException>(() => new GameEngine().SupplyUnit(State(GamePhase.GameOver), Missing));
+        var tank = Tank(1, Side.Blue, CityHex);
+
+        AssertRejectedOnlyBecauseTheGameIsOver(s => new GameEngine().SupplyUnit(s, tank.Id), tank);
     }
 
     [Fact]

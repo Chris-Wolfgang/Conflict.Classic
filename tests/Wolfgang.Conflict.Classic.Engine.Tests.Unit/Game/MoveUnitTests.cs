@@ -69,8 +69,14 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
         var (engine, state, _) = await Setup();
         var redInfantry = state.Units.Values.Single(u => u.Side == Side.Red && u.Category == Engine.Units.UnitCategory.Infantry);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            engine.MoveUnit(state, redInfantry.Id, new HexCoord(9, -4)));
+        // A hex the unit can reach once it is Red's turn, so only the turn
+        // check can reject the move now.
+        var reachable = engine.GetLegalMoves(engine.EndTurn(state), redInfantry.Id)[0];
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            engine.MoveUnit(state, redInfantry.Id, reachable));
+
+        Assert.Equal("It is not Red's turn.", ex.Message);
     }
 
     [Fact]
