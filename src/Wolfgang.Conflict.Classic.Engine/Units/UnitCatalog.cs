@@ -18,7 +18,7 @@ public sealed class UnitCatalog
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() },
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
     };
 
     private readonly IReadOnlyDictionary<string, UnitTypeDefinition> _byId;
@@ -26,18 +26,9 @@ public sealed class UnitCatalog
     /// <summary>All unit type definitions, in catalog order.</summary>
     public IReadOnlyList<UnitTypeDefinition> All { get; }
 
-    private UnitCatalog(IReadOnlyList<UnitTypeDefinition> types)
+    private UnitCatalog(IReadOnlyList<UnitTypeDefinition> types, IReadOnlyDictionary<string, UnitTypeDefinition> byId)
     {
         All = types;
-        var byId = new Dictionary<string, UnitTypeDefinition>(StringComparer.Ordinal);
-        foreach (var t in types)
-        {
-            if (byId.ContainsKey(t.Id))
-            {
-                throw new ArgumentException($"Duplicate unit type id '{t.Id}'.", nameof(types));
-            }
-            byId.Add(t.Id, t);
-        }
         _byId = byId;
     }
 
@@ -59,7 +50,10 @@ public sealed class UnitCatalog
     /// <param name="cancellationToken">Token used to cancel the read.</param>
     /// <returns>The fully populated catalog.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
-    /// <exception cref="ArgumentException">The JSON is malformed or contains duplicate ids.</exception>
+    /// <exception cref="ArgumentException">
+    /// The JSON is malformed, contains duplicate ids, or has a unit type with
+    /// a missing or invalid value.
+    /// </exception>
     public static async Task<UnitCatalog> LoadFromStreamAsync(Stream stream, CancellationToken cancellationToken = default)
     {
         if (stream is null)
@@ -82,7 +76,72 @@ public sealed class UnitCatalog
             throw new ArgumentException("Unit catalog JSON is empty or missing 'unitTypes'.", nameof(stream));
         }
 
-        return new UnitCatalog(doc.UnitTypes);
+        return Build(doc.UnitTypes, nameof(stream));
+    }
+
+
+
+    private static UnitCatalog Build(List<UnitTypeDocument?> documents, string paramName)
+    {
+        var types = new List<UnitTypeDefinition>(documents.Count);
+        var byId = new Dictionary<string, UnitTypeDefinition>(StringComparer.Ordinal);
+        foreach (var document in documents)
+        {
+            if (document is null)
+            {
+                throw new ArgumentException($"Unit catalog JSON has a null unit type at index {types.Count}.", paramName);
+            }
+
+            var type = BuildType(document, types.Count, paramName);
+            if (byId.ContainsKey(type.Id))
+            {
+                throw new ArgumentException($"Duplicate unit type id '{type.Id}'.", paramName);
+            }
+            byId.Add(type.Id, type);
+            types.Add(type);
+        }
+
+        return new UnitCatalog(types, byId);
+    }
+
+
+
+    private static UnitTypeDefinition BuildType(UnitTypeDocument document, int index, string paramName)
+    {
+        if (document.Side is { } side && !Enum.IsDefined(typeof(Side), side))
+        {
+            throw Invalid("side");
+        }
+
+        return new UnitTypeDefinition
+        (
+            Id: Text(document.Id, "id"),
+            Name: Text(document.Name, "name"),
+            ShortName: Text(document.ShortName, "shortName"),
+            Category: Defined(document.Category, "category"),
+            Side: document.Side,
+            MovementDomain: Defined(document.MovementDomain, "movementDomain"),
+            MovementPoints: AtLeast(1, document.MovementPoints, "movementPoints"),
+            MaxFuel: AtLeast(1, document.MaxFuel, "maxFuel"),
+            MaxAmmo: AtLeast(0, document.MaxAmmo, "maxAmmo"),
+            ProductionCost: AtLeast(0, document.ProductionCost, "productionCost"),
+            HasManeuver5: document.HasManeuver5 ?? throw Invalid("hasManeuver5"),
+            CanCapture: document.CanCapture ?? throw Invalid("canCapture"),
+            StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
+            SpecialWeapon: document.SpecialWeapon
+        );
+
+        string Text(string? value, string property)
+            => value is { } v && !string.IsNullOrWhiteSpace(v) ? v : throw Invalid(property);
+
+        T Defined<T>(T? value, string property) where T : struct, Enum
+            => value is { } v && Enum.IsDefined(typeof(T), v) ? v : throw Invalid(property);
+
+        int AtLeast(int minimum, int? value, string property)
+            => value is { } v && v >= minimum ? v : throw Invalid(property);
+
+        ArgumentException Invalid(string property)
+            => new($"Unit type '{document.Id}' at index {index} has a missing or invalid '{property}'.", paramName);
     }
 
     /// <summary>Returns the definition for <paramref name="id"/>.</summary>
@@ -125,6 +184,63 @@ public sealed class UnitCatalog
 
     private sealed class CatalogDocument
     {
-        public List<UnitTypeDefinition>? UnitTypes { get; set; }
+        [JsonPropertyName("unitTypes")]
+        public List<UnitTypeDocument?>? UnitTypes { get; set; }
     }
+
+
+
+    // The JSON serializer sets these properties; InspectCode does not see that
+    // for a class that is only used as the item of a list.
+    // ReSharper disable UnusedAutoPropertyAccessor.Local
+
+    /// <summary>
+    /// One unit type as written in the JSON. Every value is nullable so that a
+    /// field missing from the file is seen as missing instead of as zero.
+    /// </summary>
+    private sealed class UnitTypeDocument
+    {
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
+
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("shortName")]
+        public string? ShortName { get; set; }
+
+        [JsonPropertyName("category")]
+        public UnitCategory? Category { get; set; }
+
+        [JsonPropertyName("side")]
+        public Side? Side { get; set; }
+
+        [JsonPropertyName("movementDomain")]
+        public MovementDomain? MovementDomain { get; set; }
+
+        [JsonPropertyName("movementPoints")]
+        public int? MovementPoints { get; set; }
+
+        [JsonPropertyName("maxFuel")]
+        public int? MaxFuel { get; set; }
+
+        [JsonPropertyName("maxAmmo")]
+        public int? MaxAmmo { get; set; }
+
+        [JsonPropertyName("productionCost")]
+        public int? ProductionCost { get; set; }
+
+        [JsonPropertyName("hasManeuver5")]
+        public bool? HasManeuver5 { get; set; }
+
+        [JsonPropertyName("canCapture")]
+        public bool? CanCapture { get; set; }
+
+        [JsonPropertyName("standardWeapon")]
+        public string? StandardWeapon { get; set; }
+
+        [JsonPropertyName("specialWeapon")]
+        public string? SpecialWeapon { get; set; }
+    }
+    // ReSharper restore UnusedAutoPropertyAccessor.Local
 }

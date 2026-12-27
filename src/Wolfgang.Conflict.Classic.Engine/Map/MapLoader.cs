@@ -29,7 +29,7 @@ public static class MapLoader
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() },
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
     };
 
     /// <summary>Loads a map from a JSON string.</summary>
@@ -57,7 +57,7 @@ public static class MapLoader
             throw new ArgumentException("Map JSON is empty.", nameof(json));
         }
 
-        return Build(doc);
+        return Build(doc, nameof(json));
     }
 
     /// <summary>Loads a map from a stream of UTF-8 JSON.</summary>
@@ -85,7 +85,7 @@ public static class MapLoader
             throw new ArgumentException("Map JSON is empty.", nameof(stream));
         }
 
-        return Build(doc);
+        return Build(doc, nameof(stream));
     }
 
     /// <summary>
@@ -110,36 +110,93 @@ public static class MapLoader
         return await LoadFromStreamAsync(stream, cancellationToken).ConfigureAwait(false);
     }
 
-    private static MapDefinition Build(MapDocument doc)
+    private static MapDefinition Build(MapDocument doc, string paramName)
     {
         if (doc.Tiles is null)
         {
-            throw new ArgumentException("Map JSON is missing the 'tiles' array.", nameof(doc));
+            throw new ArgumentException("Map JSON is missing the 'tiles' array.", paramName);
         }
 
         var tiles = new List<Tile>(doc.Tiles.Count);
         foreach (var t in doc.Tiles)
         {
-            tiles.Add(new Tile(new HexCoord(t.Q, t.R), t.Terrain, t.Building, t.Owner));
+            tiles.Add(BuildTile(t, tiles.Count, paramName));
         }
 
-        return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles);
+        try
+        {
+            return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles);
+        }
+        catch (ArgumentException ex)
+        {
+            // MapDefinition names its own parameters; the caller of the loader
+            // only knows the JSON it passed in.
+            throw new ArgumentException("Map JSON does not describe a valid map: " + ex.Message, paramName, ex);
+        }
+    }
+
+
+
+    private static Tile BuildTile(TileDocument? tile, int index, string paramName)
+    {
+        if (tile is null)
+        {
+            throw new ArgumentException($"Map JSON has a null tile at index {index}.", paramName);
+        }
+        if (tile.Q is not { } q || tile.R is not { } r)
+        {
+            throw new ArgumentException($"The map tile at index {index} is missing 'q' or 'r'.", paramName);
+        }
+        if (tile.Terrain is not { } terrain || !Enum.IsDefined(typeof(Terrain), terrain))
+        {
+            throw new ArgumentException($"The map tile at ({q},{r}) has a missing or unknown 'terrain'.", paramName);
+        }
+        if (tile.Building is { } building && !Enum.IsDefined(typeof(BuildingKind), building))
+        {
+            throw new ArgumentException($"The map tile at ({q},{r}) has an unknown 'building'.", paramName);
+        }
+        if (tile.Owner is { } owner && !Enum.IsDefined(typeof(Side), owner))
+        {
+            throw new ArgumentException($"The map tile at ({q},{r}) has an unknown 'owner'.", paramName);
+        }
+
+        return new Tile(new HexCoord(q, r), terrain, tile.Building, tile.Owner);
     }
 
     private sealed class MapDocument
     {
+        [JsonPropertyName("name")]
         public string? Name { get; set; }
+
+        [JsonPropertyName("width")]
         public int Width { get; set; }
+
+        [JsonPropertyName("height")]
         public int Height { get; set; }
-        public List<TileDocument>? Tiles { get; set; }
+
+        [JsonPropertyName("tiles")]
+        public List<TileDocument?>? Tiles { get; set; }
     }
 
+    // The JSON serializer sets these properties; InspectCode does not see that
+    // for a class that is only used as the item of a list.
+    // ReSharper disable UnusedAutoPropertyAccessor.Local
     private sealed class TileDocument
     {
-        public int Q { get; set; }
-        public int R { get; set; }
-        public Terrain Terrain { get; set; }
+        [JsonPropertyName("q")]
+        public int? Q { get; set; }
+
+        [JsonPropertyName("r")]
+        public int? R { get; set; }
+
+        [JsonPropertyName("terrain")]
+        public Terrain? Terrain { get; set; }
+
+        [JsonPropertyName("building")]
         public BuildingKind? Building { get; set; }
+
+        [JsonPropertyName("owner")]
         public Side? Owner { get; set; }
     }
+    // ReSharper restore UnusedAutoPropertyAccessor.Local
 }
