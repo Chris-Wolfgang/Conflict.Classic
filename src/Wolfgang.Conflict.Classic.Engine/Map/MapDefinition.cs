@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 
 namespace Wolfgang.Conflict.Classic.Engine.Map;

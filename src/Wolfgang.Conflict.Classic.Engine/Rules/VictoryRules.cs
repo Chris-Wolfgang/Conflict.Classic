@@ -1,3 +1,4 @@
+using System;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Players;
 

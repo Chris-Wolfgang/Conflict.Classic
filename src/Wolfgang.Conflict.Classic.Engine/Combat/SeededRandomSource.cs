@@ -1,3 +1,5 @@
+using System;
+
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>
