@@ -42,8 +42,8 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         var mission = await MissionLoader.LoadMission01Async();
         var state = engine.StartGame(mission, randomSeed: 1);
 
-        // Mark a Red unit as having moved/attacked/supplied; EndTurn from
-        // Blue should still leave Red unchanged. EndTurn from Red should refresh.
+        // Mark a Red unit as having moved/attacked/supplied. When Blue ends
+        // its turn Red is the incoming side, so the flags are cleared.
         var redUnit = state.Units.Values.First(u => u.Side == Side.Red);
         var modified = state.Units[redUnit.Id] with { HasMoved = true, HasAttacked = true, HasSupplied = true };
         var modifiedUnits = new Dictionary<UnitId, Unit>();
@@ -64,17 +64,17 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public async Task EndTurn_when_side_owns_city_and_airbase_grants_income()
+    public async Task EndTurn_when_incoming_side_owns_an_air_factory_grants_100_income()
     {
         var engine = new GameEngine();
         var mission = await MissionLoader.LoadMission01Async();
         var state = engine.StartGame(mission, randomSeed: 1);
 
-        // Blue ends turn. Red gains income from its airbase. Mission01 has 1
-        // Red Airbase (= 100 F.P. per turn) and no Red-owned City at start.
+        // Blue ends its turn, so Red is paid. At the start of mission 01 Red
+        // owns one air factory (100 F.P. per turn); every city is neutral.
         var after = engine.EndTurn(state);
 
-        // Starting war-chest is 5000; Red's lone Air Factory adds 100 per turn.
+        // The starting war-chest is 5000.
         Assert.Equal(5100, after.Funds[Side.Red]);
         Assert.Equal(5000, after.Funds[Side.Blue]);
     }
