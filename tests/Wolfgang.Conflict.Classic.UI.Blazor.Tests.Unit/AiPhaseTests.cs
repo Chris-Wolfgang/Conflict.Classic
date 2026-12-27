@@ -88,6 +88,29 @@ public class AiPhaseTests
 
 
     [Fact]
+    public async Task An_AI_attack_on_a_factory_is_applied_and_logged()
+    {
+        var engine = new GameEngine();
+        var ai = ScriptedStrategy.Playing(StrategyAction.AttackBuilding(TestGame.RedTank, TestGame.BlueAirFactory), StrategyAction.EndTurn);
+        var service = await CreateAsync(ai, s =>
+        {
+            var beside = s.WithUnit(TestGame.RedTank, u => u with { Coord = new HexCoord(0, 2) });
+            return Enumerable
+                .Range(1, 1000)
+                .Select(seed => beside.With(randomSeed: seed))
+                .First(x => !engine.AttackBuilding(engine.EndTurn(x), TestGame.RedTank, TestGame.BlueAirFactory).HasIntactBuilding(TestGame.BlueAirFactory));
+        });
+
+        await service.EndTurnAsync();
+
+        Assert.False(service.CurrentState!.HasIntactBuilding(TestGame.BlueAirFactory));
+        Assert.Contains(service.EventLog, l => l.EndsWith("AI T-62 #5 attacks the AirFactory at (0,1)", StringComparison.Ordinal));
+        Assert.Contains(service.EventLog, l => l.Contains("F.P. swing: Blue -", StringComparison.Ordinal));
+    }
+
+
+
+    [Fact]
     public async Task An_attacking_unit_of_the_AI_may_run_and_costs_it_1000_FP()
     {
         var engine = new GameEngine();
@@ -150,7 +173,7 @@ public class AiPhaseTests
     public async Task An_action_for_a_unit_that_does_not_exist_ends_the_AI_turn()
     {
         var missing = new UnitId(99);
-        foreach (var action in new[] { StrategyAction.Move(missing, HexCoord.Zero), StrategyAction.Attack(missing, missing), StrategyAction.Supply(missing) })
+        foreach (var action in new[] { StrategyAction.Move(missing, HexCoord.Zero), StrategyAction.Attack(missing, missing), StrategyAction.AttackBuilding(missing, HexCoord.Zero), StrategyAction.Supply(missing) })
         {
             var service = await CreateAsync(new ScriptedStrategy(_ => action));
 
