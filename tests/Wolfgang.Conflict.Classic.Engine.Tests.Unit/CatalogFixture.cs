@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests;
