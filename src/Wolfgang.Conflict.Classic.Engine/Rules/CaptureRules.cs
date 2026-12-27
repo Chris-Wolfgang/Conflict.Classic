@@ -12,14 +12,13 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 /// unit can capture: holding a <see cref="BuildingKind.City"/>,
 /// <see cref="BuildingKind.AirFactory"/> or <see cref="BuildingKind.Port"/>
 /// through end of turn flips its ownership ("changes colour"). HQ and
-/// Factory are bound to the commander unit and cannot be captured by
-/// occupation; they vanish when the owning side's commander dies.
+/// land factory are never captured by occupation.
 /// </summary>
 public static class CaptureRules
 {
     /// <summary>
     /// Returns <see langword="true"/> if a building of the given kind can be
-    /// captured by an infantry unit occupying it.
+    /// captured by a unit that ends its turn on it.
     /// </summary>
     public static bool IsCapturable(BuildingKind building) => building switch
     {

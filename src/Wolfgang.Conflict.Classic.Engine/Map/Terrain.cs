@@ -12,10 +12,10 @@ public enum Terrain
     /// <summary>Wooded ground; slow to cross, defense bonus.</summary>
     Forest = 1,
 
-    /// <summary>Impassable to ground units; flyers ignore.</summary>
+    /// <summary>Rough high ground; the slowest hex for ground units (3 MP), defense bonus.</summary>
     Mountain = 2,
 
-    /// <summary>Flowing water; passable only at a <see cref="Bridge"/>.</summary>
+    /// <summary>Flowing water; impassable to ground units except at a <see cref="Bridge"/>. Aircraft fly over it.</summary>
     River = 4,
 
     /// <summary>A steel bridge across a <see cref="River"/>; passable to ground at cost 2.</summary>
@@ -24,9 +24,9 @@ public enum Terrain
     /// <summary>Shallow water near shore — passable to ground at extra cost (2 MP).</summary>
     Shoal = 6,
 
-    /// <summary>Open water; passable only by sea/air units.</summary>
+    /// <summary>Open water; only aircraft can enter it.</summary>
     Sea = 7,
 
-    /// <summary>Hazardous sea hex; impassable to most sea units.</summary>
+    /// <summary>Hazardous sea hex; only aircraft can enter it.</summary>
     Reef = 8,
 }

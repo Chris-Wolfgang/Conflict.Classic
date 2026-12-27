@@ -67,8 +67,8 @@ public static class RelationsTable
         };
     }
 
-    // RED defender is an aircraft — only Flak Panzers and aircraft reach
-    // this branch (see CanEngage).
+    // The defender is an aircraft. CanEngage permits every pairing, so ground
+    // units other than the Flak Panzer land in the default arm.
     private static MatchupTier AirDefenderOutlook(UnitCategory attacker, UnitCategory defender) => attacker switch
     {
         // Anti-air vehicles dominate every aircraft (manual: ◎ across the row).
@@ -97,7 +97,7 @@ public static class RelationsTable
         _ => MatchupTier.CompleteDefeat,
     };
 
-    // RED defender is on the ground.
+    // The defender is on the ground.
     private static MatchupTier GroundDefenderOutlook(UnitCategory attacker, UnitCategory defender) => attacker switch
     {
         UnitCategory.Infantry => InfantryOutlook(defender),
