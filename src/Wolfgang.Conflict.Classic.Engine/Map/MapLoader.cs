@@ -199,26 +199,53 @@ public static class MapLoader
 
     private sealed class MapDocument
     {
+        [JsonPropertyName("name")]
         public string? Name { get; set; }
+
+        [JsonPropertyName("width")]
         public int Width { get; set; }
+
+        [JsonPropertyName("height")]
         public int Height { get; set; }
+
+        [JsonPropertyName("buildLists")]
         public List<BuildListDocument?>? BuildLists { get; set; }
+
+        [JsonPropertyName("tiles")]
         public List<TileDocument?>? Tiles { get; set; }
     }
 
+    // The JSON serializer sets these properties; InspectCode does not see that
+    // for a class that is only used as the item of a list.
+    // ReSharper disable UnusedAutoPropertyAccessor.Local
     private sealed class BuildListDocument
     {
+        [JsonPropertyName("building")]
         public BuildingKind? Building { get; set; }
+
+        [JsonPropertyName("side")]
         public Side? Side { get; set; }
+
+        [JsonPropertyName("units")]
         public List<string?>? Units { get; set; }
     }
 
     private sealed class TileDocument
     {
+        [JsonPropertyName("q")]
         public int? Q { get; set; }
+
+        [JsonPropertyName("r")]
         public int? R { get; set; }
+
+        [JsonPropertyName("terrain")]
         public Terrain? Terrain { get; set; }
+
+        [JsonPropertyName("building")]
         public BuildingKind? Building { get; set; }
+
+        [JsonPropertyName("owner")]
         public Side? Owner { get; set; }
     }
+    // ReSharper restore UnusedAutoPropertyAccessor.Local
 }
