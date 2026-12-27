@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Xunit;
 
