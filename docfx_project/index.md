@@ -9,7 +9,7 @@ Welcome to the Wolfgang.Conflict.Classic documentation. This site contains compr
 ## Quick Links
 
 - [Getting Started](docs/getting-started.md) - Learn the basics
-- [API Reference](xref:Wolfgang.Conflict.Classic) - Complete API documentation
+- [API Reference](api/index.md) - Complete API documentation
 - [GitHub Repository](https://github.com/Chris-Wolfgang/Conflict.Classic) - View source code
 
 ## About Wolfgang.Conflict.Classic
@@ -31,7 +31,7 @@ dotnet run --project src/Wolfgang.Conflict.Classic.UI.Blazor
 ### 📖 [Documentation](docs/getting-started.md)
 Step-by-step guides and tutorials to help you use Wolfgang.Conflict.Classic effectively.
 
-### 📚 [API Reference](xref:Wolfgang.Conflict.Classic)
+### 📚 [API Reference](api/index.md)
 Complete API documentation automatically generated from source code XML comments.
 
 ## Additional Resources
