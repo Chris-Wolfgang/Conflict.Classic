@@ -93,6 +93,12 @@ public static class SupplyRules
         };
     }
 
+    /// <summary>True if supplies are at hand and give <paramref name="unit"/> something it lacks.</summary>
+    internal static bool HelpsNow(GameState state, Unit unit)
+        => AvailableSource(state, unit) is { } source && ApplySupply(unit, source) != unit with { HasSupplied = true };
+
+
+
     private static bool HasSupplyVehicleBeside(GameState state, Unit unit)
     {
         var supplier = IsAircraft(unit) ? UnitCategory.SupplyPlane : UnitCategory.SupplyVehicle;
