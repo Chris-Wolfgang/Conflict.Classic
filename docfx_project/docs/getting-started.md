@@ -17,7 +17,7 @@ cd Conflict.Classic
 dotnet run --project src/Wolfgang.Conflict.Classic.UI.Blazor
 ```
 
-The code is being built on the `initial-dev` branch and has not reached `main` yet.
+The code is being built on the `develop` branch and has not reached `main` yet.
 
 ## Next Steps
 

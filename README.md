@@ -32,7 +32,7 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 
 ## 🚀 Quick Start
 
-The game is a Blazor WebAssembly app (`src/Wolfgang.Conflict.Classic.UI.Blazor`) on top of a game engine library (`src/Wolfgang.Conflict.Classic.Engine`). Both are being built on the `initial-dev` branch and have not reached `main` yet. Once they have:
+The game is a Blazor WebAssembly app (`src/Wolfgang.Conflict.Classic.UI.Blazor`) on top of a game engine library (`src/Wolfgang.Conflict.Classic.Engine`). Both are being built on the `develop` branch and have not reached `main` yet. Once they have:
 
 ```bash
 git clone https://github.com/Chris-Wolfgang/Conflict.Classic.git
