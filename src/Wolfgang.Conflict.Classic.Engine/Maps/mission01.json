@@ -24,6 +24,16 @@
       "units": ["red-infantry", "red-commando", "red-supply-truck", "mi24", "su17", "mig29"]
     }
   ],
+  "openings": [
+    {
+      "side": "Red",
+      "moves": [
+        { "q": 21, "r": -8, "toQ": 19, "toR": -6 },
+        { "q": 21, "r": -7, "toQ": 17, "toR": -5 },
+        { "q": 20, "r": -7, "toQ": 17, "toR": 0 }
+      ]
+    }
+  ],
   "tiles": [
     {
       "q": 0,

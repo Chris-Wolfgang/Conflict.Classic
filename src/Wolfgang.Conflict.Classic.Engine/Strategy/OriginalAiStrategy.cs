@@ -17,7 +17,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Strategy;
 /// Plays with the tactics of the original game's computer player. It gives one
 /// unit one order at a time and starts again from the top of its list after each:
 /// build, guard its commander, guard its factories, repair, hunt the enemy
-/// commander, raid enemy factories, strike from the air, capture, advance.
+/// commander, raid enemy factories, strike from the air, capture, advance. On the
+/// first turn it plays the map's opening moves, if there are any.
 /// </summary>
 /// <remarks>
 /// It differs from the original on purpose where that gets stuck or wastes
@@ -92,6 +93,7 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
             => Supply()
                 ?? AttackAfterMoving()
                 ?? Build()
+                ?? Open()
                 ?? GuardCommander()
                 ?? GuardFactories()
                 ?? Repair()
@@ -133,6 +135,28 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
                 .Where(factory => _state.GetUnitAt(factory.Coord) is null)
                 .Select(factory => BuildAt(factory.Coord, factory.Building!.Value))
                 .FirstOrDefault(build => build is not null);
+        }
+
+
+
+        /// <summary>
+        /// On the first turn of a map with an opening the original plays that and
+        /// nothing else.
+        /// </summary>
+        private StrategyAction? Open()
+        {
+            if (_state.TurnNumber != 1 || !_state.Map.Openings.TryGetValue(_side, out var moves))
+            {
+                return null;
+            }
+
+            return moves
+                .Select(move => _own.Find(own => own.Coord == move.From && CanAct(own)) is { } unit
+                    && MovementRules.FindPath(_state, unit, move.To) is not null
+                        ? StrategyAction.Move(unit.Id, move.To)
+                        : null)
+                .FirstOrDefault(move => move is not null)
+                ?? StrategyAction.EndTurn;
         }
 
 

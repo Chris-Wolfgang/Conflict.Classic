@@ -210,4 +210,45 @@ public class MapLoaderTests
         Assert.Equal("json", fromJson.ParamName);
         Assert.Equal("stream", fromStream.ParamName);
     }
+
+
+
+    [Fact]
+    public void Openings_are_read_by_side()
+    {
+        var map = MapLoader.LoadFromJson("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 0, "r": 0, "toQ": 0, "toR": 1 } ] } ] }""");
+
+        Assert.Equal([Side.Red], map.Openings.Keys);
+        Assert.Equal([new OpeningMove(new HexCoord(0, 0), new HexCoord(0, 1))], map.Openings[Side.Red]);
+    }
+
+
+
+    [Fact]
+    public void A_map_without_openings_has_none()
+    {
+        var map = MapLoader.LoadFromJson("""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" } ] }""");
+
+        Assert.Empty(map.Openings);
+    }
+
+
+
+    [Theory]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ null ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "moves": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red" } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "99", "moves": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [] }, { "side": "Red", "moves": [] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ null ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ {  "r": 0, "toQ": 0, "toR": 1 } ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 0,  "toQ": 0, "toR": 1 } ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 0, "r": 0,  "toR": 1 } ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 0, "r": 0, "toQ": 0 } ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 0, "r": 0, "toQ": 5, "toR": 0 } ] } ] }""")]
+    [InlineData("""{ "name": "m", "width": 1, "height": 2, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains" }, { "q": 0, "r": 1, "terrain": "Plains" } ], "openings": [ { "side": "Red", "moves": [ { "q": 5, "r": 0, "toQ": 0, "toR": 0 } ] } ] }""")]
+    public void An_incomplete_repeated_or_impossible_opening_is_rejected(string json)
+    {
+        Assert.Throws<ArgumentException>("json", () => MapLoader.LoadFromJson(json));
+    }
 }

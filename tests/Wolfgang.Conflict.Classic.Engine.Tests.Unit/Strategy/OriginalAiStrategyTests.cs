@@ -634,6 +634,67 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public async Task On_the_first_turn_only_the_opening_is_played()
+    {
+        _board.Turn = 1;
+        _board.Add(BuildingKind.City, 20, 0);
+        var second = _board.Add("red-infantry", 20, 2);
+        _board.Openings[Side.Red] =
+        [
+            new OpeningMove(AiBoard.At(16, 2), AiBoard.At(17, 2)),
+            new OpeningMove(AiBoard.At(20, 2), AiBoard.At(13, 2)),
+            new OpeningMove(AiBoard.At(20, 2), AiBoard.At(19, 2)),
+        ];
+
+        var opening = await NextAsync();
+        _board.Turn = 2;
+        var later = await NextAsync();
+
+        // Nobody stands on the first hex, and the second goal is too far away.
+        AssertMovesTo(AiBoard.At(19, 2), second, opening);
+        AssertMovesTo(AiBoard.At(20, 0), second, later);
+    }
+
+
+
+    [Fact]
+    public async Task With_the_opening_played_the_first_turn_ends()
+    {
+        _board.Turn = 1;
+        _board.Add(BuildingKind.City, 20, 0);
+        _board.Add("red-infantry", 20, 2);
+        _board.Openings[Side.Red] = [];
+
+        Assert.Equal(StrategyActionKind.EndTurn, (await NextAsync()).Kind);
+    }
+
+
+
+    [Fact]
+    public async Task Red_opens_mission_01_like_the_original()
+    {
+        var engine = new GameEngine();
+        var state = engine.EndTurn(engine.StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1));
+        var commander = state.Units.Values.Single(unit => unit is { Side: Side.Red, IsCommander: true });
+
+        state = await GameRunner.RunAsync(state, new RandomTestStrategy(seed: 1), new OriginalAiStrategy(), maxFullTurns: 1);
+
+        var red = state.Units.Values
+            .Where(unit => unit.Side == Side.Red)
+            .ToDictionary(unit => unit.Type.Id, unit => unit.Coord, StringComparer.Ordinal);
+        Assert.Equal(new HexCoord(19, -6), red["red-infantry"]);
+        Assert.Equal(new HexCoord(17, -5), red["red-commando"]);
+        Assert.Equal(new HexCoord(17, 0), red["mi24"]);
+        Assert.Equal(new HexCoord(18, -7), red["brdm2"]);
+        Assert.Equal(new HexCoord(18, -6), red["red-supply-truck"]);
+        Assert.Equal(commander.Coord, red["t80"]);
+        Assert.Equal("mig29", state.PendingProduction[Side.Red].TypeId);
+        Assert.All(state.Map.Openings[Side.Red], move => Assert.Equal(Side.Red, state.GetBuildingOwner(move.To)));
+    }
+
+
+
+    [Fact]
     public async Task Two_of_them_finish_every_game_of_mission_01_without_an_illegal_order()
     {
         var mission = await MissionLoader.LoadMission01Async();

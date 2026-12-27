@@ -25,6 +25,9 @@ namespace Wolfgang.Conflict.Classic.Engine.Map;
 ///     { "building": "LandFactory", "side": "Blue", "units": ["us-infantry", "m1a1"] },
 ///     ...
 ///   ],
+///   "openings": [
+///     { "side": "Red", "moves": [ { "q": 5, "r": 1, "toQ": 4, "toR": 3 } ] }
+///   ],
 ///   "tiles": [
 ///     { "q": 0, "r": 0, "terrain": "Plains", "building": null, "owner": null },
 ///     ...
@@ -132,9 +135,10 @@ public static class MapLoader
         }
 
         var buildLists = ReadBuildLists(doc.BuildLists, paramName);
+        var openings = ReadOpenings(doc.Openings, paramName);
         try
         {
-            return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles, buildLists);
+            return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles, buildLists, openings);
         }
         catch (ArgumentException ex)
         {
@@ -168,6 +172,35 @@ public static class MapLoader
 
         return lists;
     }
+
+
+
+    private static Dictionary<Side, IReadOnlyList<OpeningMove>> ReadOpenings(List<OpeningDocument?>? documents, string paramName)
+    {
+        var openings = new Dictionary<Side, IReadOnlyList<OpeningMove>>();
+        foreach (var document in documents ?? [])
+        {
+            if (document is not { Side: { } side, Moves: { } moves } || !Enum.IsDefined(typeof(Side), side))
+            {
+                throw new ArgumentException("An opening of the map JSON has a missing or unknown 'side' or 'moves'.", paramName);
+            }
+            if (openings.ContainsKey(side))
+            {
+                throw new ArgumentException($"The map JSON has two openings for {side}.", paramName);
+            }
+
+            openings.Add(side, moves.ConvertAll(move => ReadOpeningMove(move, side, paramName)));
+        }
+
+        return openings;
+    }
+
+
+
+    private static OpeningMove ReadOpeningMove(OpeningMoveDocument? move, Side side, string paramName)
+        => move is { Q: { } q, R: { } r, ToQ: { } toQ, ToR: { } toR }
+            ? new OpeningMove(new HexCoord(q, r), new HexCoord(toQ, toR))
+            : throw new ArgumentException($"A move of {side}'s opening in the map JSON is missing 'q', 'r', 'toQ' or 'toR'.", paramName);
 
 
 
@@ -211,6 +244,9 @@ public static class MapLoader
         [JsonPropertyName("buildLists")]
         public List<BuildListDocument?>? BuildLists { get; set; }
 
+        [JsonPropertyName("openings")]
+        public List<OpeningDocument?>? Openings { get; set; }
+
         [JsonPropertyName("tiles")]
         public List<TileDocument?>? Tiles { get; set; }
     }
@@ -228,6 +264,30 @@ public static class MapLoader
 
         [JsonPropertyName("units")]
         public List<string?>? Units { get; set; }
+    }
+
+    private sealed class OpeningDocument
+    {
+        [JsonPropertyName("side")]
+        public Side? Side { get; set; }
+
+        [JsonPropertyName("moves")]
+        public List<OpeningMoveDocument?>? Moves { get; set; }
+    }
+
+    private sealed class OpeningMoveDocument
+    {
+        [JsonPropertyName("q")]
+        public int? Q { get; set; }
+
+        [JsonPropertyName("r")]
+        public int? R { get; set; }
+
+        [JsonPropertyName("toQ")]
+        public int? ToQ { get; set; }
+
+        [JsonPropertyName("toR")]
+        public int? ToR { get; set; }
     }
 
     private sealed class TileDocument

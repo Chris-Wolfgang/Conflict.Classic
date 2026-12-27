@@ -46,6 +46,8 @@ internal sealed class AiBoard
 
     public int Turn { get; set; } = 2;
 
+    public Dictionary<Side, IReadOnlyList<OpeningMove>> Openings { get; } = [];
+
     public Dictionary<Side, HexCoord> BuiltThisTurn { get; } = [];
 
     public Dictionary<Side, PendingProductionOrder> Pending { get; } = [];
@@ -91,7 +93,7 @@ internal sealed class AiBoard
 
         return new GameState
         (
-            new MapDefinition("ai", Columns, Rows, tiles, BuildLists),
+            new MapDefinition("ai", Columns, Rows, tiles, BuildLists, Openings),
             TestCatalog.Catalog,
             _units.ToDictionary(unit => unit.Id),
             new Dictionary<HexCoord, Side>(),
