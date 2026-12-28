@@ -657,6 +657,110 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
 
 
 
+    [Theory]
+    [InlineData(2, 19)]
+    [InlineData(3, 20)]
+    public async Task With_few_units_per_turn_a_long_opening_goes_on_in_the_next_turns(int turn, int expectedColumn)
+    {
+        _board.UnitsPerTurn = 1;
+        _board.Turn = turn;
+        _board.Add(BuildingKind.City, 20, 0);
+        var infantry = _board.Add("red-infantry", 20, 2);
+        _board.Openings[Side.Red] =
+        [
+            new OpeningMove(AiBoard.At(16, 2), AiBoard.At(17, 2)),
+            new OpeningMove(AiBoard.At(20, 2), AiBoard.At(19, 2)),
+        ];
+
+        AssertMovesTo(AiBoard.At(expectedColumn, turn == 2 ? 2 : 0), infantry, await NextAsync());
+    }
+
+
+
+    private static void AssertSupplies(UnitId unit, StrategyAction action)
+        => Assert.Equal((StrategyActionKind.Supply, unit), (action.Kind, action.UnitId));
+
+
+
+    [Fact]
+    public async Task With_few_units_per_turn_a_damaged_unit_uses_its_order_for_supplies()
+    {
+        _board.UnitsPerTurn = 3;
+        _board.Add(BuildingKind.City, 20, 0);
+        _board.Add(BuildingKind.City, 20, 4, Side.Red);
+        _board.Add("red-infantry", 20, 2);
+        var damaged = _board.Add("t62", 20, 4, life: 5);
+
+        AssertSupplies(damaged, await NextAsync());
+    }
+
+
+
+    [Fact]
+    public async Task With_few_units_per_turn_a_unit_takes_supplies_as_part_of_its_own_order_only()
+    {
+        _board.UnitsPerTurn = 3;
+        _board.Add(BuildingKind.City, 18, 0);
+        _board.Add(BuildingKind.City, 20, 4, Side.Red);
+        var near = _board.Add("red-infantry", 18, 1);
+        var scratched = _board.Add("t62", 20, 4, life: 12);
+
+        AssertMovesTo(AiBoard.At(18, 0), near, await NextAsync());
+
+        _board.UnitsPerTurn = null;
+        AssertSupplies(scratched, await NextAsync());
+    }
+
+
+
+    [Fact]
+    public async Task With_few_units_per_turn_a_unit_takes_supplies_before_it_goes()
+    {
+        _board.UnitsPerTurn = 3;
+        _board.Add(BuildingKind.City, 18, 0);
+        _board.Add(BuildingKind.City, 20, 4, Side.Red);
+        var scratched = _board.Add("t62", 20, 4, life: 12);
+
+        AssertSupplies(scratched, await NextAsync());
+    }
+
+
+
+    [Fact]
+    public async Task With_few_units_per_turn_another_unit_advances_first_each_turn()
+    {
+        _board.UnitsPerTurn = 1;
+        _board.Add("red-infantry", 20, 1);
+        _board.Add("red-infantry", 20, 3);
+
+        _board.Turn = 2;
+        var even = await NextAsync();
+        _board.Turn = 3;
+        var odd = await NextAsync();
+
+        Assert.Equal((StrategyActionKind.Move, StrategyActionKind.Move), (even.Kind, odd.Kind));
+        Assert.NotEqual(even.UnitId, odd.UnitId);
+    }
+
+
+
+    [Fact]
+    public async Task A_unit_steps_back_from_the_enemy_commander_for_one_that_can_fight_it()
+    {
+        // The commander stands in a corner with two neighbours, both taken by infantry.
+        var first = _board.Add("red-infantry", 0, 1);
+        _board.Add("red-infantry", 1, 0);
+        Assert.Equal(StrategyActionKind.EndTurn, (await NextAsync()).Kind);
+        _board.Add("su17", 2, 1);
+
+        var action = await NextAsync();
+
+        Assert.Equal((StrategyActionKind.Move, first), (action.Kind, action.UnitId));
+        Assert.True(action.Hex.DistanceTo(AiBoard.At(0, 0)) > 1);
+    }
+
+
+
     [Fact]
     public async Task With_the_opening_played_the_other_units_get_their_usual_orders()
     {

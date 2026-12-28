@@ -29,10 +29,14 @@ public sealed class GameEngine
     /// </summary>
     /// <param name="mission">The mission to start.</param>
     /// <param name="randomSeed">Seed for the combat RNG; each attack advances it.</param>
+    /// <param name="unitsPerTurn">
+    /// How many units a side can give orders to in one turn, 3 in the original's
+    /// "3 units" mode; <see langword="null"/> for all of them.
+    /// </param>
     /// <returns>The starting state with <c>NextToAct = Blue</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="mission"/> is null.</exception>
     /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side), or the map has a build list with an unknown type or one of the other side.</exception>
-    public GameState StartGame(MissionDefinition mission, int randomSeed)
+    public GameState StartGame(MissionDefinition mission, int randomSeed, int? unitsPerTurn = null)
     {
         if (mission is null)
         {
@@ -52,7 +56,8 @@ public sealed class GameEngine
             phase: GamePhase.PlayerTurn,
             funds: CopyStartingFunds(mission),
             winner: null,
-            randomSeed: randomSeed);
+            randomSeed: randomSeed,
+            unitQuota: unitsPerTurn is { } limit ? new UnitQuota(limit) : null);
     }
 
     private static Dictionary<Side, int> CopyStartingFunds(MissionDefinition mission)
@@ -183,6 +188,7 @@ public sealed class GameEngine
             throw new InvalidOperationException($"It is not {unit.Side}'s turn.");
         }
 
+        CheckQuota(state, unit);
         if (unit.HasMoved)
         {
             throw new InvalidOperationException($"Unit {id} has already moved this turn.");
@@ -206,7 +212,7 @@ public sealed class GameEngine
         var newUnits = CopyUnits(state.Units);
         newUnits[id] = moved;
 
-        return WithUnits(state, newUnits);
+        return WithUnits(state, newUnits, unit);
     }
 
     /// <summary>
@@ -354,6 +360,8 @@ public sealed class GameEngine
         {
             throw new InvalidOperationException($"It is not {attacker.Side}'s turn.");
         }
+
+        CheckQuota(state, attacker);
         if (!AttackRules.CanAttack(attacker, defender))
         {
             throw new InvalidOperationException($"{attackerId} cannot attack {defenderId}.");
@@ -379,7 +387,7 @@ public sealed class GameEngine
 
         var updatedFunds = SettleBattle(state.Funds, attacker, defender.Side, defender.Type.LossPenalty, result);
 
-        var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, advanceSeed: true);
+        var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, attacker, advanceSeed: true);
         return CheckVictory(after);
     }
 
@@ -428,6 +436,8 @@ public sealed class GameEngine
         {
             throw new InvalidOperationException($"It is not {attacker.Side}'s turn.");
         }
+
+        CheckQuota(state, attacker);
         if (!AttackRules.CanAttackBuilding(state, attacker, buildingCoord))
         {
             throw new InvalidOperationException($"{attackerId} cannot attack the building at {buildingCoord}.");
@@ -461,7 +471,8 @@ public sealed class GameEngine
             buildingHitPoints: newHits,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId));
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(attacker)));
     }
 
     // Factories self-repair between attacks: one that survives a battle is back
@@ -614,7 +625,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildThisTurn: newBuildThisTurn,
             pendingProduction: newPending,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota);
     }
 
     private static Dictionary<Side, HexCoord> CopyBuildThisTurn(IReadOnlyDictionary<Side, HexCoord> source)
@@ -698,7 +710,8 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: null, // only meaningful within a turn, so both sides can build again
             pendingProduction: newPending,
-            nextUnitId: nextUnitId);
+            nextUnitId: nextUnitId,
+            unitQuota: state.UnitQuota?.Renewed());
 
         return CheckVictory(next);
     }
@@ -731,6 +744,7 @@ public sealed class GameEngine
             throw new InvalidOperationException($"It is not {unit.Side}'s turn.");
         }
 
+        CheckQuota(state, unit);
         var source = SupplyRules.AvailableSource(state, unit)
             ?? throw new InvalidOperationException($"Unit {id} has no supply source available.");
 
@@ -738,8 +752,18 @@ public sealed class GameEngine
         var newUnits = CopyUnits(state.Units);
         newUnits[id] = supplied;
 
-        return WithUnits(state, newUnits);
+        return WithUnits(state, newUnits, unit);
     }
+
+    private static void CheckQuota(GameState state, Unit unit)
+    {
+        if (!state.IsWithinQuota(unit))
+        {
+            throw new InvalidOperationException($"{state.NextToAct} has already given orders to {state.UnitQuota!.Limit} units this turn.");
+        }
+    }
+
+
 
     private static int ComputeIncome(
         MapDefinition map,
@@ -791,7 +815,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota);
     }
 
 
@@ -915,7 +940,7 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static GameState WithUnits(GameState state, IReadOnlyDictionary<UnitId, Unit> newUnits) =>
+    private static GameState WithUnits(GameState state, IReadOnlyDictionary<UnitId, Unit> newUnits, Unit acting) =>
         new(
             map: state.Map,
             catalog: state.Catalog,
@@ -930,12 +955,14 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(acting));
 
     private static GameState WithUnitsAndFunds(
         GameState state,
         IReadOnlyDictionary<UnitId, Unit> newUnits,
         IReadOnlyDictionary<Side, int> newFunds,
+        Unit acting,
         bool advanceSeed) =>
         new(
             map: state.Map,
@@ -951,5 +978,6 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(acting));
 }

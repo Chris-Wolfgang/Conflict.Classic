@@ -34,7 +34,8 @@ public static class SupplyRules
     /// <summary>
     /// Returns the kind of supply source available to <paramref name="unit"/>
     /// in the current <paramref name="state"/>, or <see langword="null"/> if
-    /// no supply is currently available.
+    /// no supply is currently available, or the side has already given orders
+    /// to as many units as it may this turn.
     /// </summary>
     /// <param name="state">The current game state.</param>
     /// <param name="unit">The unit asking for supply.</param>
@@ -51,7 +52,7 @@ public static class SupplyRules
             throw new ArgumentNullException(nameof(unit));
         }
 
-        if (unit.HasSupplied)
+        if (unit.HasSupplied || !state.IsWithinQuota(unit))
         {
             return null;
         }

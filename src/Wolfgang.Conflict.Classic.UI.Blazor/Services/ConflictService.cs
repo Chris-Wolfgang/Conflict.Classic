@@ -94,6 +94,12 @@ public sealed class ConflictService
     /// </summary>
     public bool TwoPlayers { get; set; }
 
+    /// <summary>
+    /// How many units a side can give orders to each turn of the next game, as in
+    /// the original's "3 units" mode; <see langword="null"/> for all units.
+    /// </summary>
+    public int? UnitsPerTurn { get; set; }
+
     /// <summary>What <see cref="TwoPlayers"/> was when the current game started.</summary>
     private bool _isGameForTwo;
 
@@ -189,7 +195,7 @@ public sealed class ConflictService
     {
         var mission = await LoadChosenMissionAsync(level, cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
-        CurrentState = _engine.StartGame(mission, rngSeed);
+        CurrentState = _engine.StartGame(mission, rngSeed, UnitsPerTurn);
         _isGameForTwo = TwoPlayers;
         ResetTransientUiState();
         _eventLog.Clear();

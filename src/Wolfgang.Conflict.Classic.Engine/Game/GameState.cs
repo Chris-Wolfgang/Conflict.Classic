@@ -86,6 +86,12 @@ public sealed class GameState
     /// </summary>
     public UnitId NextUnitId { get; }
 
+    /// <summary>
+    /// How many units the side whose turn it is can give orders to;
+    /// <see langword="null"/> if all its units can act.
+    /// </summary>
+    public UnitQuota? UnitQuota { get; }
+
     /// <summary>Constructs a state snapshot. Most callers should go through <c>GameEngine.StartGame</c> instead.</summary>
     /// <param name="map">The map for the current mission.</param>
     /// <param name="catalog">The unit catalog in effect.</param>
@@ -105,6 +111,7 @@ public sealed class GameState
     /// above the highest id in <paramref name="units"/>; pass it when rebuilding
     /// a saved state, because destroyed units are no longer in that list.
     /// </param>
+    /// <param name="unitQuota">The limit on units that act in a turn; no limit when <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="nextUnitId"/> is not above every id in <paramref name="units"/>.</exception>
     public GameState(
@@ -121,7 +128,8 @@ public sealed class GameState
         IReadOnlyDictionary<HexCoord, int>? buildingHitPoints = null,
         IReadOnlyDictionary<Side, HexCoord>? buildThisTurn = null,
         IReadOnlyDictionary<Side, PendingProductionOrder>? pendingProduction = null,
-        UnitId? nextUnitId = null)
+        UnitId? nextUnitId = null,
+        UnitQuota? unitQuota = null)
     {
         Map = map ?? throw new ArgumentNullException(nameof(map));
         Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -136,6 +144,7 @@ public sealed class GameState
         Phase = phase;
         Winner = winner;
         RandomSeed = randomSeed;
+        UnitQuota = unitQuota;
 
         var firstFreeId = FirstFreeUnitId(units);
         if (nextUnitId is { } id && id.Value < firstFreeId.Value)
@@ -157,6 +166,18 @@ public sealed class GameState
     }
 
 
+
+    /// <summary>
+    /// True if the limit on units per turn lets <paramref name="unit"/> act: there
+    /// is no limit, it has begun its orders, or fewer units than allowed have.
+    /// </summary>
+    /// <param name="unit">A unit of the side whose turn it is.</param>
+    /// <returns><see langword="true"/> if the limit does not stop the unit.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="unit"/> is null.</exception>
+    public bool IsWithinQuota(Unit unit)
+        => unit is null
+            ? throw new ArgumentNullException(nameof(unit))
+            : UnitQuota is not { IsUsedUp: true } || unit.HasActed;
 
     /// <summary>True if <paramref name="side"/> has already produced a unit this turn.</summary>
     public bool HasBuiltThisTurn(Side side) => _buildThisTurn.ContainsKey(side);
