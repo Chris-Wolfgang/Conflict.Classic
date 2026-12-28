@@ -66,6 +66,10 @@ h1 {
 
 .level-picker select { padding: 0.5rem; font-size: 1rem; }
 
+.mission-file { margin-top: 1rem; }
+
+.mission-file .file-error { color: #ff9080; }
+
 .start-button:hover, .action-button:hover { background: #4878d0; }
 
 .action-button:disabled {

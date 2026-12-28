@@ -236,7 +236,7 @@ public class AiPhaseTests
     public async Task The_real_AI_plays_its_turn_and_hands_it_back()
     {
         var service = new ConflictService(new FakeJsRuntime(), new OriginalAiStrategy(), new FakeClock());
-        await service.StartMission01Async(seed: 1);
+        await service.StartMissionAsync(seed: 1);
 
         await service.EndTurnAsync();
 

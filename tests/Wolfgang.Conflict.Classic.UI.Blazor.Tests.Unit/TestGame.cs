@@ -55,7 +55,7 @@ internal static class TestGame
 
         return new GameState
         (
-            new MapDefinition("test", 8, 3, tiles, BuildLists),
+            new MapDefinition("Mission 01: First Strike", 8, 3, tiles, BuildLists),
             catalog,
             new[]
             {

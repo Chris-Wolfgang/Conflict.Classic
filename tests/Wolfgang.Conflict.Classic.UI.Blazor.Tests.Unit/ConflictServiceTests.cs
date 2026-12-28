@@ -79,7 +79,7 @@ public class ConflictServiceTests
         var changes = 0;
         service.StateChanged += (_, _) => changes++;
 
-        await service.StartMission01Async(seed: 42);
+        await service.StartMissionAsync(seed: 42);
 
         Assert.Equal(1, changes);
         Assert.True(service.IsHumanTurn);
@@ -97,7 +97,7 @@ public class ConflictServiceTests
         service.OnHexClicked(At(service, TestGame.RedTank));
         Assert.NotNull(service.PendingAttack);
 
-        await service.StartMission01Async();
+        await service.StartMissionAsync();
 
         Assert.Null(service.SelectedUnitId);
         Assert.Null(service.PendingAttack);

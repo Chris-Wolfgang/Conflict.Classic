@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
@@ -82,7 +83,7 @@ public class PageTests : BunitContext
         Assert.Equal("Turn 1", page.Find(".turn").TextContent);
         Assert.Equal("Blue's turn", page.Find(".side").TextContent);
         Assert.Contains("Click one of your units", page.Find(".hint").TextContent, StringComparison.Ordinal);
-        Assert.Contains("Mission 01 started", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Mission 01: First Strike started at level 1", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
     }
 
 
@@ -104,6 +105,113 @@ public class PageTests : BunitContext
         page.WaitForElement("svg.hex-board");
 
         Assert.Equal([blue, red], page.FindAll(".funds").Select(e => e.TextContent));
+    }
+
+
+
+    [Fact]
+    public async Task A_mission_file_can_be_played_instead_of_Mission_01()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForAssertion(() => Assert.Equal("My mission", page.Find("h1").TextContent));
+        Button(page, "Start My mission").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Contains("My mission started at level 1", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task After_choosing_a_mission_file_the_player_can_go_back_to_Mission_01()
+    {
+        AddService();
+        var page = Render<Game>();
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForState(() => page.FindAll(".mission-file button").Count == 1);
+
+        Button(page, "Back to Mission 01").Click();
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Equal("Mission 01: First Strike", page.Find("h1").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task After_a_game_another_mission_can_be_chosen()
+    {
+        AddService((await TestGame.CreateAsync()).With(phase: GamePhase.GameOver, winner: Side.Red));
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForAssertion(() => Assert.Equal("Start My mission", page.Find(".start-button").TextContent));
+        Button(page, "Start My mission").Click();
+        page.WaitForState(() => page.FindAll(".game-over").Count == 0);
+
+        Assert.Equal("My mission", page.Find("h1").TextContent);
+    }
+
+
+
+    [Theory]
+    [InlineData("not a mission", "malformed")]
+    [InlineData("{}", "can't be played")]
+    public void A_file_that_is_no_mission_is_refused_with_the_reason(string content, string reason)
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, content);
+        page.WaitForElement(".file-error");
+
+        Assert.Contains(reason, page.Find(".file-error").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Mission 01: First Strike", page.Find("h1").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task A_mission_with_impossible_units_is_refused()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("\"type\": \"m151\"", "\"type\": \"sword\"", StringComparison.Ordinal));
+        page.WaitForElement(".file-error");
+
+        Assert.Contains("Unknown unit type 'sword'", page.Find(".file-error").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void A_file_over_1_MB_is_refused()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, new string(' ', (1024 * 1024) + 1));
+
+        Assert.Contains("too big", page.Find(".file-error").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    private static void ChooseFile(IRenderedComponent<Game> page, string content)
+        => page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(content, "mission.json"));
+
+
+
+    private static async Task<string> Mission01Async()
+    {
+        await using var stream = typeof(MissionLoader).Assembly.GetManifestResourceStream("Wolfgang.Conflict.Classic.Engine.Maps.mission01.json")!;
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
     }
 
 
