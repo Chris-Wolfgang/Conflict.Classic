@@ -25,8 +25,16 @@ internal sealed class FakeJsRuntime : IJSRuntime
 /// <summary>An AI that asks the test what to do.</summary>
 internal sealed class ScriptedStrategy(Func<GameState, StrategyAction> choose) : IPlayerStrategy
 {
+    /// <summary>Runs each time the strategy is asked for an action.</summary>
+    public Action? BeforeChoosing { get; set; }
+
+
+
     public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken cancellationToken = default)
-        => Task.FromResult(choose(state));
+    {
+        BeforeChoosing?.Invoke();
+        return Task.FromResult(choose(state));
+    }
 
     /// <summary>Plays the given actions in order.</summary>
     public static ScriptedStrategy Playing(params StrategyAction[] actions)
