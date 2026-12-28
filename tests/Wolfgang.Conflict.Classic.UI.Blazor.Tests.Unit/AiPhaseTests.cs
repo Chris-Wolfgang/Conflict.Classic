@@ -24,13 +24,10 @@ public class AiPhaseTests
     [Fact]
     public async Task Ending_the_turn_clears_the_selection_before_the_AI_acts()
     {
-        ConflictService? service = null;
         UnitId? selectedDuringAi = TestGame.BlueTank;
-        service = await CreateAsync(new ScriptedStrategy(_ =>
-        {
-            selectedDuringAi = service!.SelectedUnitId;
-            return StrategyAction.EndTurn;
-        }));
+        var ai = new ScriptedStrategy(_ => StrategyAction.EndTurn);
+        var service = await CreateAsync(ai);
+        ai.BeforeChoosing = () => selectedDuringAi = service.SelectedUnitId;
         service.OnHexClicked(new HexCoord(3, 0));
         Assert.Equal(TestGame.BlueTank, service.SelectedUnitId);
 
@@ -46,13 +43,13 @@ public class AiPhaseTests
     [Fact]
     public async Task Clicks_are_ignored_while_the_AI_phase_runs()
     {
-        ConflictService? service = null;
-        service = await CreateAsync(new ScriptedStrategy(_ =>
+        var ai = new ScriptedStrategy(_ => StrategyAction.EndTurn);
+        var service = await CreateAsync(ai);
+        ai.BeforeChoosing = () =>
         {
-            service!.OnHexClicked(new HexCoord(3, 0));
+            service.OnHexClicked(new HexCoord(3, 0));
             service.OnHexClicked(TestGame.BlueLandFactory);
-            return StrategyAction.EndTurn;
-        }));
+        };
 
         await service.EndTurnAsync();
 
@@ -176,11 +173,13 @@ public class AiPhaseTests
             clock: new FakeClock(frozen: true)
         );
 
-        var turn = service.EndTurnAsync(cancellation.Token);
-        Assert.Equal("red-infantry", service.AiBuildPreviewTypeId);
-        await cancellation.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => turn);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            var turn = service.EndTurnAsync(cancellation.Token);
+            Assert.Equal("red-infantry", service.AiBuildPreviewTypeId);
+            await cancellation.CancelAsync();
+            await turn;
+        });
         Assert.True(service.IsHumanTurn);
         Assert.Null(service.OpenedFactory);
     }
