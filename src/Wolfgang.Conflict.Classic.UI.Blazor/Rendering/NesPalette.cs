@@ -39,6 +39,10 @@ public static class NesPalette
     public const string Shoal = "#e8d0a0";
     /// <summary>Sea hex colour.</summary>
     public const string Sea = "#1c4c98";
+    /// <summary>Barren ground hex base colour.</summary>
+    public const string Barren = "#a8834a";
+    /// <summary>Barren ground hex shading.</summary>
+    public const string BarrenDark = "#74562a";
     /// <summary>Reef hex colour.</summary>
     public const string Reef = "#143058";
 

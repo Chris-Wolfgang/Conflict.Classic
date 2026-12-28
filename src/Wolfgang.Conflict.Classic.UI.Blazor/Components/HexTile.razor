@@ -68,6 +68,15 @@
                   stroke="@NesPalette.BridgeLight" stroke-width="0.6" />
             break;
 
+        case Terrain.Barren:
+            // Short cracks scattered over dry ground.
+            @foreach (var (dx, dy) in Cracks)
+            {
+                <path d="M @F(Cx + dx - 3) @F(Cy + dy) l 2.5 -1.5 l 1.5 2 l 2 -1" stroke="@NesPalette.BarrenDark"
+                      stroke-width="1" fill="none" stroke-linecap="round" />
+            }
+            break;
+
         case Terrain.Shoal:
             // Three little wave caps on a sandy backdrop.
             @foreach (var (dx, dy) in WaveCaps)
@@ -144,6 +153,12 @@
         var baseRightX = Cx + p.Dx + p.HalfWidth;
         return $"{F(apexX)},{F(apexY)} {F(baseMidX)},{F(baseY)} {F(baseRightX)},{F(baseY)}";
     }
+
+    // Where the cracks lie on a Barren hex.
+    private static readonly (double Dx, double Dy)[] Cracks =
+    [
+        (-7, -5), (3, -8), (8, 0), (-3, 2), (-8, 8), (4, 9),
+    ];
 
     // Three small wave-cap positions on a Shoal hex.
     private static readonly (double Dx, double Dy)[] WaveCaps =

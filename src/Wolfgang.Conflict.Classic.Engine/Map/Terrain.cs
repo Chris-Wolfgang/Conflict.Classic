@@ -29,4 +29,7 @@ public enum Terrain
 
     /// <summary>Hazardous sea hex; only aircraft can enter it.</summary>
     Reef = 8,
+
+    /// <summary>Broken, bare ground — slow to cross (2 MP), no defense bonus.</summary>
+    Barren = 9,
 }

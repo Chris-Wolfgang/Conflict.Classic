@@ -16,6 +16,7 @@ public static class TerrainColors
         Terrain.Shoal => NesPalette.Shoal,
         Terrain.Sea => NesPalette.Sea,
         Terrain.Reef => NesPalette.Reef,
+        Terrain.Barren => NesPalette.Barren,
         _ => NesPalette.Background,
     };
 
@@ -25,6 +26,7 @@ public static class TerrainColors
         Terrain.Plains => NesPalette.PlainsDark,
         Terrain.Forest => NesPalette.ForestDark,
         Terrain.Mountain => NesPalette.MountainDark,
+        Terrain.Barren => NesPalette.BarrenDark,
         _ => NesPalette.Grid,
     };
 }
