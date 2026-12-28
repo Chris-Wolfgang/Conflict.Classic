@@ -5,7 +5,6 @@ using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
-using Wolfgang.Conflict.Classic.Engine.Units;
 using Wolfgang.Conflict.Classic.UI.Blazor.Components;
 using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
@@ -165,11 +164,11 @@ public class CommandedBattleTests : BunitContext
         var service = Service(await TestGame.CreateAsync(), StrategyAction.Attack(TestGame.RedTank, TestGame.BlueTank));
         using var cancel = new CancellationTokenSource();
 
-        var turn = service.EndTurnAsync(cancel.Token);
+        var turn = Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.EndTurnAsync(cancel.Token));
         Assert.NotNull(service.Battle);
         await cancel.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => turn);
+        await turn;
         Assert.Null(service.Battle);
         Assert.True(service.IsHumanTurn);
     }
