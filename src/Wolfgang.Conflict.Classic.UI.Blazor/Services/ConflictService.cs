@@ -100,6 +100,27 @@ public sealed class ConflictService
     /// </summary>
     public int? UnitsPerTurn { get; set; }
 
+    /// <summary>
+    /// True to show the player what the other side builds: in its production
+    /// menu, in the event log and as <see cref="EnemyOrder"/>. When false, only
+    /// the fact that it built something is logged.
+    /// </summary>
+    public bool ShowsEnemyBuilds { get; set; } = true;
+
+    /// <summary>
+    /// What the other side has on order during the player's turn, or
+    /// <see langword="null"/> if nothing is or it is kept hidden.
+    /// </summary>
+    public PendingProductionOrder? EnemyOrder
+        => ShowsEnemyBuilds
+            && IsHumanTurn
+            && CurrentState!.PendingProduction.TryGetValue(EnemySide, out var order)
+                ? order
+                : null;
+
+    /// <summary>The side that <see cref="HumanSide"/> plays against.</summary>
+    public Side EnemySide => HumanSide == Side.Blue ? Side.Red : Side.Blue;
+
     /// <summary>What <see cref="TwoPlayers"/> was when the current game started.</summary>
     private bool _isGameForTwo;
 
@@ -552,7 +573,9 @@ public sealed class ConflictService
         try
         {
             CurrentState = _engine.BuildUnit(CurrentState, factory, typeId);
-            Log($"Build queued: {typeId} at ({factory.Q},{factory.R}) — appears next {HumanSide} turn.");
+            Log(ShowsEnemyBuilds || !_isGameForTwo
+                ? $"Build queued: {typeId} at ({factory.Q},{factory.R}) — appears next {HumanSide} turn."
+                : $"{HumanSide} has ordered a unit.");
         }
         catch (InvalidOperationException ex)
         {
@@ -676,7 +699,12 @@ public sealed class ConflictService
     {
         var action = await _aiStrategy.ChooseNextActionAsync(s, s.NextToAct, cancellationToken).ConfigureAwait(false);
 
-        if (action.Kind == StrategyActionKind.Build)
+        if (action.Kind == StrategyActionKind.Build && !ShowsEnemyBuilds)
+        {
+            CurrentState = ApplyAction(action, s);
+            Log($"AI {s.NextToAct} has ordered a unit.");
+        }
+        else if (action.Kind == StrategyActionKind.Build)
         {
             // Pop the factory menu open with the chosen unit highlighted
             // so the player can see what the AI is buying. The try/finally

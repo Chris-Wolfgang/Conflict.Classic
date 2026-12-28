@@ -154,6 +154,25 @@ public class AiPhaseTests
 
 
     [Fact]
+    public async Task A_hidden_AI_build_is_not_previewed_or_named()
+    {
+        var service = await CreateAsync(ScriptedStrategy.Playing(StrategyAction.Build(TestGame.RedLandFactory, "red-infantry"), StrategyAction.EndTurn));
+        service.ShowsEnemyBuilds = false;
+        var previews = new List<HexCoord?>();
+        service.StateChanged += (_, _) => previews.Add(service.OpenedFactory);
+
+        await service.EndTurnAsync();
+
+        Assert.All(previews, factory => Assert.Null(factory));
+        Assert.True(service.CurrentState!.PendingProduction.ContainsKey(Side.Red));
+        Assert.Null(service.EnemyOrder);
+        Assert.Contains(service.EventLog, l => l.EndsWith("AI Red has ordered a unit.", StringComparison.Ordinal));
+        Assert.DoesNotContain(service.EventLog, l => l.Contains("infantry", StringComparison.OrdinalIgnoreCase));
+    }
+
+
+
+    [Fact]
     public async Task An_action_the_engine_rejects_ends_the_AI_turn()
     {
         var service = await CreateAsync(new ScriptedStrategy(_ => StrategyAction.Build(TestGame.RedLandFactory, "nope")));

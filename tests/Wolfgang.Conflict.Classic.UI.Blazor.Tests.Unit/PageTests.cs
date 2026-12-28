@@ -154,6 +154,23 @@ public class PageTests : BunitContext
 
 
     [Fact]
+    public async Task The_page_says_what_Red_is_building_until_that_is_hidden()
+    {
+        var state = (await TestGame.CreateAsync()).With(nextToAct: Side.Red);
+        var engine = new GameEngine();
+        AddService(engine.EndTurn(engine.BuildUnit(state, TestGame.RedLandFactory, "red-infantry")));
+        var page = Render<Game>();
+
+        Assert.StartsWith("Red is building: ", page.Find(".enemy-order").TextContent, StringComparison.Ordinal);
+        page.Find(".enemy-builds select").Change("hidden");
+        Assert.Empty(page.FindAll(".enemy-order"));
+        page.Find(".enemy-builds select").Change("shown");
+        Assert.Single(page.FindAll(".enemy-order"));
+    }
+
+
+
+    [Fact]
     public async Task A_mission_file_can_be_played_instead_of_Mission_01()
     {
         AddService();

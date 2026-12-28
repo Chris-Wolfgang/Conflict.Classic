@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
@@ -14,6 +15,28 @@ public class TwoPlayerTests : BunitContext
         {
             TwoPlayers = true,
         };
+
+
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_other_players_build_is_named_only_when_builds_are_shown(bool shown)
+    {
+        var service = Service();
+        service.ShowsEnemyBuilds = shown;
+        await service.StartMissionAsync(seed: 1);
+        var state = service.CurrentState!;
+        var factory = state.Map.Tiles.Values.First(t => t.Building == BuildingKind.LandFactory && t.Owner == Side.Blue).Coord;
+
+        service.OnHexClicked(factory);
+        service.BuildAtOpenedFactory("us-infantry");
+        Assert.Null(service.EnemyOrder);
+        await service.EndTurnAsync();
+
+        Assert.Equal(shown ? "us-infantry" : null, service.EnemyOrder?.TypeId);
+        Assert.Equal(shown, service.EventLog.Any(l => l.Contains("us-infantry", StringComparison.Ordinal)));
+    }
 
 
 
