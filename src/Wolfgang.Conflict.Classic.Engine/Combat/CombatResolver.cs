@@ -48,13 +48,18 @@ public static class CombatResolver
             throw new ArgumentNullException(nameof(defender));
         }
 
-        return new Battle
+        return Automatic(state, attacker, defender, weapon, rng, attackerMayRetreat).Fight();
+    }
+
+
+
+    internal static Battle Automatic(GameState state, Unit attacker, Unit defender, Weapon weapon, IRandomSource rng, bool attackerMayRetreat)
+        => new
         (
             Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun, mayRetreat: attackerMayRetreat),
             Combatant.FromUnit(state, defender, mayRetreat: true),
             rng
-        ).Fight();
-    }
+        );
 
 
 
@@ -85,13 +90,18 @@ public static class CombatResolver
             throw new ArgumentNullException(nameof(rng));
         }
 
-        return new Battle
+        return AutomaticAgainstFactory(state, attacker, factoryCoord, weapon, rng).Fight();
+    }
+
+
+
+    internal static Battle AutomaticAgainstFactory(GameState state, Unit attacker, HexCoord factoryCoord, Weapon weapon, IRandomSource rng)
+        => new
         (
             Combatant.FromUnit(state, attacker, gunOnly: weapon == Weapon.Gun),
             Combatant.FromFactory(state.Map.Tiles[factoryCoord]),
             rng
-        ).Fight();
-    }
+        );
 
 
 

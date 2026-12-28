@@ -254,11 +254,51 @@ public sealed class GameEngine
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal under <see cref="AttackRules"/>.</exception>
     public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null, bool attackerMayRetreat = false)
+        => ReportAttack(state, attackerId, defenderId, weapon, attackerMayRetreat).After!;
+
+
+
+    /// <summary>
+    /// Does what <see cref="AttackUnit"/> does and also tells how the battle
+    /// went, round by round.
+    /// </summary>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="defenderId">The unit it attacks.</param>
+    /// <param name="weapon">As for <see cref="AttackUnit"/>.</param>
+    /// <param name="attackerMayRetreat">As for <see cref="AttackUnit"/>.</param>
+    /// <returns>The rounds, the result and the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
+    public BattleReport ReportAttack(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null, bool attackerMayRetreat = false)
     {
         var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
         var rng = new SeededRandomSource(state.RandomSeed);
         var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
-        return AfterBattle(state, attacker, defender, CombatResolver.Resolve(state, attacker, defender, used, rng, attackerMayRetreat));
+        var battle = CombatResolver.Automatic(state, attacker, defender, used, rng, attackerMayRetreat);
+        return Report(battle, result => AfterBattle(state, attacker, defender, result));
+    }
+
+
+
+    /// <summary>
+    /// Does what <see cref="AttackBuilding"/> does and also tells how the battle
+    /// went, round by round.
+    /// </summary>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="buildingCoord">The hex of the factory.</param>
+    /// <param name="weapon">As for <see cref="AttackBuilding"/>.</param>
+    /// <returns>The rounds, the result and the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
+    public BattleReport ReportAttack(GameState state, UnitId attackerId, HexCoord buildingCoord, Weapon? weapon = null)
+    {
+        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        var rng = new SeededRandomSource(state.RandomSeed);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
+        var battle = CombatResolver.AutomaticAgainstFactory(state, attacker, buildingCoord, used, rng);
+        return Report(battle, result => AfterFactoryBattle(state, attacker, buildingCoord, result));
     }
 
 
@@ -409,12 +449,7 @@ public sealed class GameEngine
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
     public GameState AttackBuilding(GameState state, UnitId attackerId, HexCoord buildingCoord, Weapon? weapon = null)
-    {
-        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
-        var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
-        return AfterFactoryBattle(state, attacker, buildingCoord, CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng));
-    }
+        => ReportAttack(state, attackerId, buildingCoord, weapon).After!;
 
 
 

@@ -4,7 +4,7 @@ using Wolfgang.Conflict.Classic.Engine.Game;
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>
-/// How far a battle has come in which a player gives the orders. Either
+/// How a battle went, or how far it has come if a player gives the orders. Either
 /// <paramref name="Choice"/> or <paramref name="After"/> has a value.
 /// </summary>
 /// <param name="Rounds">The rounds fought so far.</param>
