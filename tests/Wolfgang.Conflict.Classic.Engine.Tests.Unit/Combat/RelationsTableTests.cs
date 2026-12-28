@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
@@ -35,18 +36,14 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
     [InlineData("[H]",             "◎◎◎○○◎◎○○○○□△△○△○◎□")]
     public void Every_cell_matches_the_manual_from_both_sides(string blueRow, string symbols)
     {
-        if (symbols is null)
-        {
-            throw new ArgumentNullException(nameof(symbols));
-        }
-
-        Assert.Equal(RedColumns.Length, symbols.Length);
+        var cells = new List<char>(symbols);
+        Assert.Equal(RedColumns.Length, cells.Count);
         var blue = ChartUnit(Side.Blue, blueRow);
 
         for (var i = 0; i < RedColumns.Length; i++)
         {
             var red = ChartUnit(Side.Red, RedColumns[i]);
-            var (forBlue, forRed) = Tiers(symbols[i]);
+            var (forBlue, forRed) = Tiers[cells[i]];
 
             Assert.True(forBlue == RelationsTable.Outlook(blue, red), $"{blueRow} attacking {RedColumns[i]} should be {forBlue}");
             Assert.True(forRed == RelationsTable.Outlook(red, blue), $"{RedColumns[i]} attacking {blueRow} should be {forRed}");
@@ -204,6 +201,15 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
 
     private const string CommanderLine = "[H]";
 
+    private static readonly Dictionary<char, (MatchupTier ForBlue, MatchupTier ForRed)> Tiers = new()
+    {
+        ['◎'] = (MatchupTier.TotalVictory, MatchupTier.CompleteDefeat),
+        ['○'] = (MatchupTier.AtAdvantage, MatchupTier.AtDisadvantage),
+        ['□'] = (MatchupTier.Equal, MatchupTier.Equal),
+        ['△'] = (MatchupTier.AtDisadvantage, MatchupTier.AtAdvantage),
+        ['×'] = (MatchupTier.CompleteDefeat, MatchupTier.TotalVictory),
+    };
+
 
 
     private static Unit ChartUnit(Side side, string line)
@@ -212,16 +218,4 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
         var commanderModel = side == Side.Blue ? "m1a1" : "t80";
         return Unit.FullStrength(new UnitId(1), side, TestCatalog.Get(isCommander ? commanderModel : line), HexCoord.Zero, isCommander);
     }
-
-
-
-    private static (MatchupTier ForBlue, MatchupTier ForRed) Tiers(char symbol) => symbol switch
-    {
-        '◎' => (MatchupTier.TotalVictory, MatchupTier.CompleteDefeat),
-        '○' => (MatchupTier.AtAdvantage, MatchupTier.AtDisadvantage),
-        '□' => (MatchupTier.Equal, MatchupTier.Equal),
-        '△' => (MatchupTier.AtDisadvantage, MatchupTier.AtAdvantage),
-        '×' => (MatchupTier.CompleteDefeat, MatchupTier.TotalVictory),
-        _ => throw new ArgumentOutOfRangeException(nameof(symbol), symbol, "Not a chart symbol."),
-    };
 }
