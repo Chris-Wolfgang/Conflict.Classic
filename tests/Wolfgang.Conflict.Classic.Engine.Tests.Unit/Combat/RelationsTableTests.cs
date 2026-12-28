@@ -144,12 +144,15 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
         var blue = ChartUnit(Side.Blue, "m1a1");
         var red = ChartUnit(Side.Red, "t80");
         var offChart = red with { Type = red.Type with { Id = "t99" } };
+        var blueOffChart = blue with { Type = blue.Type with { Id = "m99" } };
 
         Assert.Throws<ArgumentNullException>("attacker", () => RelationsTable.Outlook(null!, red));
         Assert.Throws<ArgumentNullException>("defender", () => RelationsTable.Outlook(blue, null!));
         Assert.Throws<ArgumentException>("defender", () => RelationsTable.Outlook(blue, blue));
         Assert.Throws<ArgumentException>("defender", () => RelationsTable.Outlook(blue, offChart));
         Assert.Throws<ArgumentException>("attacker", () => RelationsTable.Outlook(offChart, blue));
+        Assert.Throws<ArgumentException>("attacker", () => RelationsTable.Outlook(blueOffChart, red));
+        Assert.Throws<ArgumentException>("defender", () => RelationsTable.Outlook(red, blueOffChart));
     }
 
 
