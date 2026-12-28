@@ -12,7 +12,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// defender may find its attacker and strike back, or both lose sight of each
 /// other and search. It ends when one is destroyed or escapes, or when either
 /// has attacked five times. All chances are out of 256. In the original's NORMAL
-/// mode a player gives one side's orders, and the rest is the same.
+/// mode players give the orders of one side or both, and the rest is the same.
 /// </summary>
 internal sealed class Battle
 {
@@ -152,7 +152,7 @@ internal sealed class Battle
         if (_orders.Count == 0)
         {
             var enemyOrder = ReferenceEquals(self, _first) ? null : enemy.CurrentOrder;
-            Choice = new BattleChoice(possible, self.HasSight, enemy.HasSight, enemyOrder);
+            Choice = new BattleChoice(ReferenceEquals(self, _attacker), possible, self.HasSight, enemy.HasSight, enemyOrder);
             return false;
         }
 

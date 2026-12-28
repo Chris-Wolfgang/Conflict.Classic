@@ -259,25 +259,30 @@ public sealed class GameEngine
 
     /// <summary>
     /// Fights an attack on a unit in the original game's NORMAL mode, in which a
-    /// player gives one side's orders round by round. Call it with no orders
+    /// player, or two, give the orders round by round. Call it with no orders
     /// first, then again with one order more each time, taken from
     /// <see cref="BattleReport.Choice"/>, until the battle is over.
     /// </summary>
     /// <param name="state">The game before the battle. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
     /// <param name="defenderId">The unit it attacks.</param>
-    /// <param name="commandedSide">The side whose orders the player gives.</param>
-    /// <param name="orders">All orders the player has given in this battle.</param>
+    /// <param name="commandedSides">The side whose orders a player gives, or both sides for two players.</param>
+    /// <param name="orders">All orders given in this battle, in the order they were asked for.</param>
     /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="state"/> or <paramref name="orders"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
-    public BattleReport CommandAttack(GameState state, UnitId attackerId, UnitId defenderId, Side commandedSide, IReadOnlyList<BattleOrder> orders)
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, UnitId defenderId, IReadOnlyCollection<Side> commandedSides, IReadOnlyList<BattleOrder> orders)
     {
         var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
+        if (commandedSides is null)
+        {
+            throw new ArgumentNullException(nameof(commandedSides));
+        }
+
         var battle = new Battle
         (
-            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: attacker.Side == commandedSide),
-            Combatant.FromUnit(state, defender, mayRetreat: true, isCommanded: defender.Side == commandedSide),
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: commandedSides.Contains(attacker.Side)),
+            Combatant.FromUnit(state, defender, mayRetreat: true, isCommanded: commandedSides.Contains(defender.Side)),
             new SeededRandomSource(state.RandomSeed),
             orders ?? throw new ArgumentNullException(nameof(orders))
         );
@@ -288,24 +293,29 @@ public sealed class GameEngine
 
     /// <summary>
     /// Fights an attack on a factory with a player's orders, as
-    /// <see cref="CommandAttack(GameState, UnitId, UnitId, Side, IReadOnlyList{BattleOrder})"/>
+    /// <see cref="CommandAttack(GameState, UnitId, UnitId, IReadOnlyCollection{Side}, IReadOnlyList{BattleOrder})"/>
     /// does an attack on a unit. A factory cannot retreat.
     /// </summary>
     /// <param name="state">The game before the battle. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
     /// <param name="buildingCoord">The hex of the factory.</param>
-    /// <param name="commandedSide">The side whose orders the player gives.</param>
-    /// <param name="orders">All orders the player has given in this battle.</param>
+    /// <param name="commandedSides">The side whose orders a player gives, or both sides for two players.</param>
+    /// <param name="orders">All orders given in this battle, in the order they were asked for.</param>
     /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="state"/> or <paramref name="orders"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
-    public BattleReport CommandAttack(GameState state, UnitId attackerId, HexCoord buildingCoord, Side commandedSide, IReadOnlyList<BattleOrder> orders)
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, HexCoord buildingCoord, IReadOnlyCollection<Side> commandedSides, IReadOnlyList<BattleOrder> orders)
     {
         var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        if (commandedSides is null)
+        {
+            throw new ArgumentNullException(nameof(commandedSides));
+        }
+
         var battle = new Battle
         (
-            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: attacker.Side == commandedSide),
-            Combatant.FromFactory(state.Map.Tiles[buildingCoord], isCommanded: state.GetBuildingOwner(buildingCoord) == commandedSide),
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: commandedSides.Contains(attacker.Side)),
+            Combatant.FromFactory(state.Map.Tiles[buildingCoord], isCommanded: state.GetBuildingOwner(buildingCoord) is { } owner && commandedSides.Contains(owner)),
             new SeededRandomSource(state.RandomSeed),
             orders ?? throw new ArgumentNullException(nameof(orders))
         );

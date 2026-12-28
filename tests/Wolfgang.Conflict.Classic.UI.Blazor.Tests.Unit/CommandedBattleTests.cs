@@ -71,7 +71,7 @@ public class CommandedBattleTests : BunitContext
 
     private static BattleOrder BattleOrderOf(GameState state)
         => Enumerable.Range(1, 100)
-            .Select(seed => new GameEngine().CommandAttack(state.With(randomSeed: seed), TestGame.BlueTank, TestGame.RedTank, Side.Blue, []).Choice)
+            .Select(seed => new GameEngine().CommandAttack(state.With(randomSeed: seed), TestGame.BlueTank, TestGame.RedTank, [Side.Blue], []).Choice)
             .First(c => c is not null)!
             .Orders[0];
 
@@ -251,9 +251,9 @@ public class CommandedBattleTests : BunitContext
         var orders = new List<BattleOrder>();
         while (true)
         {
-            var report = new GameEngine().CommandAttack(state, attacker, defender, Side.Blue, orders);
+            var report = new GameEngine().CommandAttack(state, attacker, defender, [Side.Blue], orders);
             var battle = new CommandedBattle(state, PendingAttackInfo.Unit(attacker, defender), orders, report);
-            var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle).Add(x => x.HumanSide, Side.Blue));
+            var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle));
             texts.UnionWith(panel.FindAll(".sights, .outcome").Select(e => e.TextContent));
             Assert.Equal(report.Choice is null, panel.FindAll(".outcome").Count == 1);
             if (report.Choice is not { } choice)
@@ -277,7 +277,7 @@ public class CommandedBattleTests : BunitContext
         var standing = new BattleResult(attackerLife, 0, defenderLife, 0, 0, AttackerEscaped: false, defenderEscaped);
         var battle = new CommandedBattle(state, PendingAttackInfo.Building(TestGame.BlueTank, TestGame.City), [], new BattleReport([], standing, Choice: null, state));
 
-        var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle).Add(x => x.HumanSide, Side.Blue));
+        var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle));
 
         Assert.Equal(text, panel.Find(".outcome").TextContent);
     }

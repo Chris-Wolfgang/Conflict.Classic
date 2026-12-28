@@ -82,8 +82,20 @@ public sealed class ConflictService
         _eventLog.Add($"[{prefix}] {entry}");
     }
 
-    /// <summary>Which side is human-controlled in this UI session.</summary>
-    public Side HumanSide { get; } = Side.Blue;
+    /// <summary>
+    /// The side that the person at the screen plays now: always Blue against the
+    /// computer, and the side whose turn it is in a game for two.
+    /// </summary>
+    public Side HumanSide => _isGameForTwo && CurrentState is { } s ? s.NextToAct : Side.Blue;
+
+    /// <summary>
+    /// True if the next game is for two people who take turns at this screen;
+    /// false if the computer plays Red.
+    /// </summary>
+    public bool TwoPlayers { get; set; }
+
+    /// <summary>What <see cref="TwoPlayers"/> was when the current game started.</summary>
+    private bool _isGameForTwo;
 
     /// <summary>Fired whenever <see cref="CurrentState"/> changes.</summary>
     public event EventHandler? StateChanged;
@@ -178,6 +190,7 @@ public sealed class ConflictService
         var mission = await LoadChosenMissionAsync(level, cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
         CurrentState = _engine.StartGame(mission, rngSeed);
+        _isGameForTwo = TwoPlayers;
         ResetTransientUiState();
         _eventLog.Clear();
         Log($"{mission.Map.Name} started at level {(int)level} (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
@@ -397,11 +410,15 @@ public sealed class ConflictService
 
 
 
+    private IReadOnlyCollection<Side> CommandedSides => _isGameForTwo ? [Side.Blue, Side.Red] : [HumanSide];
+
+
+
     private CommandedBattle Fight(GameState before, PendingAttackInfo attack, IReadOnlyList<BattleOrder> orders)
     {
         var report = attack.TargetUnitId is { } target
-            ? _engine.CommandAttack(before, attack.AttackerId, target, HumanSide, orders)
-            : _engine.CommandAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, HumanSide, orders);
+            ? _engine.CommandAttack(before, attack.AttackerId, target, CommandedSides, orders)
+            : _engine.CommandAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, CommandedSides, orders);
         return new CommandedBattle(before, attack, orders, report);
     }
 
