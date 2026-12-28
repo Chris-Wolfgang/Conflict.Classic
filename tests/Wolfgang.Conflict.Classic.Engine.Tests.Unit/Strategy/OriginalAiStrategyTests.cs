@@ -634,7 +634,7 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
-    public async Task On_the_first_turn_only_the_opening_is_played()
+    public async Task On_the_first_turn_the_opening_comes_before_any_other_move()
     {
         _board.Turn = 1;
         _board.Add(BuildingKind.City, 20, 0);
@@ -658,14 +658,14 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
-    public async Task With_the_opening_played_the_first_turn_ends()
+    public async Task With_the_opening_played_the_other_units_get_their_usual_orders()
     {
         _board.Turn = 1;
         _board.Add(BuildingKind.City, 20, 0);
-        _board.Add("red-infantry", 20, 2);
+        var infantry = _board.Add("red-infantry", 20, 2);
         _board.Openings[Side.Red] = [];
 
-        Assert.Equal(StrategyActionKind.EndTurn, (await NextAsync()).Kind);
+        AssertMovesTo(AiBoard.At(20, 0), infantry, await NextAsync());
     }
 
 
@@ -685,8 +685,12 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
         Assert.Equal(new HexCoord(19, -6), red["red-infantry"]);
         Assert.Equal(new HexCoord(17, -5), red["red-commando"]);
         Assert.Equal(new HexCoord(17, 0), red["mi24"]);
-        Assert.Equal(new HexCoord(18, -7), red["brdm2"]);
-        Assert.Equal(new HexCoord(18, -6), red["red-supply-truck"]);
+
+        // After the opening these two make for the next town, by a route of their own.
+        var town = new HexCoord(15, 2);
+        Assert.InRange(red["brdm2"].DistanceTo(town), 0, 4);
+        Assert.InRange(red["red-supply-truck"].DistanceTo(town), 0, 4);
+
         Assert.Equal(commander.Coord, red["t80"]);
         Assert.Equal("mig29", state.PendingProduction[Side.Red].TypeId);
         Assert.All(state.Map.Openings[Side.Red], move => Assert.Equal(Side.Red, state.GetBuildingOwner(move.To)));
