@@ -42,7 +42,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void Resolve_when_tank_attacks_infantry_inflicts_damage_and_defender_counters()
+    public void Resolve_when_tank_attacks_infantry_inflicts_damage_and_the_infantry_cannot_counter()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank,     new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Infantry, new HexCoord(1, 0));
@@ -54,7 +54,8 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         // defense 0 (plains), shooter at full HP, roll 0.
         Assert.Equal(11, result.DamageToDefender);
         Assert.False(result.DefenderDestroyed); // 15 HP - 11 = 4
-        Assert.True(result.DefenderCountered);  // Infantry can still chip a Tank, so it counters.
+        Assert.False(result.DefenderCountered); // Infantry cannot hurt a tank.
+        Assert.Equal(0, result.DamageToAttacker);
     }
 
     [Fact]

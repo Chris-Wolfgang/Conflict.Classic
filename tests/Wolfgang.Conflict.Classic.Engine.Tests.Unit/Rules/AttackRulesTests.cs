@@ -63,6 +63,24 @@ public class AttackRulesTests : IClassFixture<CatalogFixture>
         Assert.True(AttackRules.CanAttack(atk, def));
     }
 
+    [Theory]
+    [InlineData("t62", false)]
+    [InlineData("t80", false)]
+    [InlineData("su25", false)]
+    [InlineData("su17", true)]
+    [InlineData("zsu23", true)]
+    [InlineData("brdm2", true)]
+    public void Infantry_may_not_attack_a_tank_or_an_Su25_because_it_cannot_hurt_them(string redTypeId, bool expected)
+    {
+        var atk = Make(1, Side.Blue, TestCatalog.Infantry, new HexCoord(0, 0));
+        var def = Make(2, Side.Red, TestCatalog.Get(redTypeId), new HexCoord(1, 0));
+
+        Assert.Equal(expected, AttackRules.CanAttack(atk, def));
+        Assert.True(AttackRules.CanAttack(def, atk));
+    }
+
+
+
     private static readonly HexCoord AttackerHex = new(2, 1);
     private static readonly HexCoord AdjacentHex = new(3, 1);
     private static readonly HexCoord FarHex = new(6, 1);
