@@ -54,6 +54,11 @@ public static class NesPalette
     /// <summary>Colour of a building no side owns.</summary>
     public const string NeutralBuilding = "#a89060";
 
+    /// <summary>Colour of a destroyed building, whoever owned it.</summary>
+    public const string DestroyedBuilding = "#5a5a5a";
+    /// <summary>Destroyed building shading.</summary>
+    public const string DestroyedBuildingDark = "#343434";
+
     // Grid + UI
     /// <summary>Hex grid outline colour.</summary>
     public const string Grid = "#1c2030";

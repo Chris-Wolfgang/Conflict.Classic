@@ -60,7 +60,8 @@
         {
             var c = HexLayout.Centre(coord);
             var owner = State.GetBuildingOwner(coord);
-            <BuildingGlyph Kind="building" Owner="owner" Cx="c.X" Cy="c.Y" />
+            var destroyed = !State.HasIntactBuilding(coord);
+            <BuildingGlyph Kind="building" Owner="owner" Destroyed="destroyed" Cx="c.X" Cy="c.Y" />
         }
     }
 
