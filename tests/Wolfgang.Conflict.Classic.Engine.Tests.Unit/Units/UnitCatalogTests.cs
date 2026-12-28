@@ -190,6 +190,23 @@ public class UnitCatalogTests
 
 
 
+    [Theory]
+    [InlineData("us-infantry", 0, 100)]
+    [InlineData("red-infantry", 0, 100)]
+    [InlineData("a7", 3400, 1800)]
+    [InlineData("su17", 3400, 1800)]
+    [InlineData("m1a1", 6000, 3000)]
+    [InlineData("us-commando", 800, 400)]
+    public async Task Losing_a_unit_costs_what_it_does_in_the_original_game(string id, int unlockedAt, int lossPenalty)
+    {
+        var type = (await Catalog()).Get(id);
+
+        Assert.Equal(unlockedAt, type.ProductionCost);
+        Assert.Equal(lossPenalty, type.LossPenalty);
+    }
+
+
+
     private const string ValidUnit =
         """
         { "id": "x", "name": "X", "shortName": "X", "category": "Jeep", "side": null, "movementDomain": "Tread",
@@ -243,6 +260,7 @@ public class UnitCatalogTests
     [InlineData("\"maxAmmo\": 0", "\"maxAmmo\": -1")]
     [InlineData("\"productionCost\": 0,", "")]
     [InlineData("\"productionCost\": 0", "\"productionCost\": -1")]
+    [InlineData("\"productionCost\": 0", "\"productionCost\": 0, \"lossPenalty\": -1")]
     [InlineData("\"hasManeuver5\": false,", "")]
     [InlineData(", \"standardWeapon\": \"Gun\"", "")]
     public async Task A_unit_type_with_a_missing_or_invalid_value_is_rejected(string valid, string invalid)

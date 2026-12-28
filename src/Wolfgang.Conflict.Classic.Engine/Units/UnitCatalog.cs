@@ -118,7 +118,7 @@ public sealed class UnitCatalog
             throw Invalid("side");
         }
 
-        return new UnitTypeDefinition
+        var type = new UnitTypeDefinition
         (
             Id: Text(document.Id, "id"),
             Name: Text(document.Name, "name"),
@@ -134,6 +134,10 @@ public sealed class UnitCatalog
             StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
             SpecialWeapon: document.SpecialWeapon
         );
+
+        return document.LossPenalty is null
+            ? type
+            : type with { LossPenalty = AtLeast(0, document.LossPenalty, "lossPenalty") };
 
         string Text(string? value, string property)
             => value is { } v && !string.IsNullOrWhiteSpace(v) ? v : throw Invalid(property);
@@ -233,6 +237,9 @@ public sealed class UnitCatalog
 
         [JsonPropertyName("productionCost")]
         public int? ProductionCost { get; set; }
+
+        [JsonPropertyName("lossPenalty")]
+        public int? LossPenalty { get; set; }
 
         [JsonPropertyName("hasManeuver5")]
         public bool? HasManeuver5 { get; set; }
