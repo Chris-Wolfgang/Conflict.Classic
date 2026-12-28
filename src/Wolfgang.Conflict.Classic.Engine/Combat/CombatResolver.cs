@@ -64,7 +64,7 @@ public static class CombatResolver
 
         var defenderWeapon = defender.AvailableWeapons[0];
         var defenderCanCounter = !defenderDestroyed
-            && RelationsTable.BaseAttack(defender, attacker, defenderWeapon) > 0;
+            && RelationsTable.BaseAttack(attacker: defender, defender: attacker, defenderWeapon) > 0;
 
         var dmgToAttacker = 0;
         var attackerDestroyed = false;
@@ -86,7 +86,7 @@ public static class CombatResolver
             DefenderCountered: defenderCanCounter,
             DefenderWeapon: defenderWeapon,
             AttackerOutlook: RelationsTable.Outlook(attacker, defender),
-            DefenderOutlook: RelationsTable.Outlook(defender, attacker));
+            DefenderOutlook: RelationsTable.Outlook(attacker: defender, defender: attacker));
     }
 
     /// <summary>
