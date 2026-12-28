@@ -537,7 +537,7 @@ public sealed class GameEngine
 
     /// <summary>
     /// Ends the current side's turn. Captures the cities, airports and ports
-    /// its units stand on, drains fuel from the units that moved,
+    /// its units stand on, drains fuel from the units that acted,
     /// transfers control to the other side, delivers that side's pending
     /// order, refreshes per-turn fields on its units, accrues its +100 income
     /// per owned city and airport, and checks for victory.
@@ -562,8 +562,9 @@ public sealed class GameEngine
         var flips = CaptureRules.ComputeFlips(state, endingSide);
         var newOwners = MergeOwners(state.BuildingOwners, flips);
 
-        // 2. Drain one fuel from every unit on the ending side that moved.
-        var fuelDrained = DrainFuelForMovers(state.Units, endingSide);
+        // 2. Drain one fuel from every unit on the ending side that moved,
+        //    attacked or was supplied.
+        var fuelDrained = DrainFuelOfUnitsThatActed(state.Units, endingSide);
 
         // 2b. Materialise any production the incoming side ordered last
         //     turn — the unit appears on its factory hex now, at the
@@ -708,13 +709,13 @@ public sealed class GameEngine
         return merged;
     }
 
-    private static Dictionary<UnitId, Unit> DrainFuelForMovers(IReadOnlyDictionary<UnitId, Unit> units, Side endingSide)
+    private static Dictionary<UnitId, Unit> DrainFuelOfUnitsThatActed(IReadOnlyDictionary<UnitId, Unit> units, Side endingSide)
     {
         var drained = new Dictionary<UnitId, Unit>(units.Count);
         foreach (var kv in units)
         {
             var u = kv.Value;
-            if (u.Side == endingSide && u.HasMoved && u.Fuel > 0)
+            if (u.Side == endingSide && u.HasActed && u.Fuel > 0)
             {
                 drained[kv.Key] = u with { Fuel = u.Fuel - 1 };
             }

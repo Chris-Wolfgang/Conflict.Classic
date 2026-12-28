@@ -16,9 +16,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// <param name="Coord">Current hex.</param>
 /// <param name="HitPoints">Current LIFE, in <c>[0, <see cref="UnitStats.MaxHitPoints"/>]</c>.</param>
 /// <param name="Fuel">
-/// Current FUEL counter: the number of turns this unit can still spend
-/// moving before needing to refuel. Drained by 1 at end of any turn the
-/// unit moved. A unit at Fuel = 0 cannot move until resupplied.
+/// Current FUEL counter: the number of turns this unit can still act in
+/// before needing to refuel. Drained by 1 at the end of any turn in which the
+/// unit moved, attacked or was supplied, as in the original game. A unit at
+/// Fuel = 0 cannot move until resupplied.
 /// </param>
 /// <param name="Ammo">Current SHELL (special-weapon ammo); standard weapon is unlimited.</param>
 /// <param name="MovesRemaining">Remaining movement points this turn.</param>
@@ -46,6 +47,9 @@ public sealed record Unit(
 
     /// <summary>True if the unit has zero HP.</summary>
     public bool IsDead => HitPoints <= 0;
+
+    /// <summary>True once the unit has moved, attacked or been supplied this turn, which costs it 1 FUEL.</summary>
+    public bool HasActed => HasMoved || HasAttacked || HasSupplied;
 
     /// <summary>The unit's functional category (shortcut for <c>Type.Category</c>).</summary>
     public UnitCategory Category => Type.Category;

@@ -19,7 +19,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// </param>
 /// <param name="MovementDomain">How the unit pays terrain costs.</param>
 /// <param name="MovementPoints">Manual "MOVING": hexes per turn.</param>
-/// <param name="MaxFuel">Manual "FUEL": turns of movement before refuelling.</param>
+/// <param name="MaxFuel">Manual "FUEL": turns the unit can act in before refuelling.</param>
 /// <param name="MaxAmmo">Manual "SHELL": special-weapon ammunition capacity.</param>
 /// <param name="ProductionCost">
 /// Manual "F.P." value. Building is free: this is the F.P. a side must hold to
