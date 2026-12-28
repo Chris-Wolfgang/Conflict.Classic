@@ -11,6 +11,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 public static class UnitStats
 {
     /// <summary>Maximum hit points ("LIFE") shared by every unit.</summary>
+    /// <remarks>
+    /// The manual (p. 30) gives the SA-8 a LIFE of 13. That is treated as a
+    /// misprint: every other unit has 15, its counterpart the M48 included.
+    /// </remarks>
     public const int MaxHitPoints = 15;
 
     /// <summary>
@@ -66,12 +70,12 @@ public static class UnitStats
         BuildingKind.Hq => 3,
         BuildingKind.AirFactory => 0,
         BuildingKind.Port => 0,
-        BuildingKind.LandFactory => 0,
+        BuildingKind.LandFactory => 2,
         null => terrain switch
         {
             Terrain.Forest => 3,
             Terrain.Mountain => 3,
-            Terrain.Bridge => 2,
+            Terrain.Bridge => 1,
             Terrain.Shoal => 0,
             _ => 0,
         },
