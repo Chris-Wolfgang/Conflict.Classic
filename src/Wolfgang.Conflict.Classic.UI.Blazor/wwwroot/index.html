@@ -20,8 +20,8 @@
     <script src="_framework/blazor.webassembly.js"></script>
     <script>
         // Triggers a same-tab download of the given text content under
-        // the given filename. The browser places it in the user's default
-        // Downloads folder (no Save-As dialog for plain text downloads).
+        // the given filename. The browser's download settings decide where it
+        // goes, whether a Save-As dialog appears, and how a repeat is renamed.
         window.conflictDownloadText = (filename, text) => {
             const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);

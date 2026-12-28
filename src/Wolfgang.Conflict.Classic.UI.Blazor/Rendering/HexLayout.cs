@@ -36,8 +36,6 @@ public static class HexLayout
     {
         var x = HexSize + ColumnStride * coord.Q;
         var y = HexSize + HexHeight * (coord.R + coord.Q / 2.0);
-        // Translate so that the lowest valid Y (which can be negative for
-        // wide maps) sits comfortably below the top edge.
         return (x, y);
     }
 

@@ -50,8 +50,9 @@ public sealed class ConflictService
 
     /// <summary>
     /// Pushes the current event log to the user's browser download folder
-    /// as a plain-text file. Filename is fixed so Claude can read the
-    /// same path each time the player saves.
+    /// as a plain-text file. The requested filename is always
+    /// <c>conflict-log.txt</c>, but the browser has the last word: it may
+    /// rename a repeated save, for example to <c>conflict-log (1).txt</c>.
     /// </summary>
     public async Task SaveLogAsync()
     {
@@ -347,8 +348,8 @@ public sealed class ConflictService
     /// <summary>
     /// Builds <paramref name="typeId"/> at the currently-open factory.
     /// No-op if the human has already built somewhere this turn or no menu
-    /// is open. After a successful build the menu stays open so the player
-    /// can see the box outline; they dismiss it with <see cref="CloseFactoryMenu"/>.
+    /// is open. A successful build closes the menu; a build the engine
+    /// rejects is logged and leaves it open.
     /// </summary>
     public void BuildAtOpenedFactory(string typeId)
     {
@@ -373,9 +374,8 @@ public sealed class ConflictService
             Log($"Build rejected: {ex.Message}");
             return;
         }
-        // Close the menu once the build lands. The newly-built unit now
-        // sits on the factory hex and the player can pick it up via a
-        // normal hex click.
+        // Close the menu once the build is queued. The unit appears on the
+        // factory hex at the start of the player's next turn.
         OpenedFactory = null;
         Notify();
     }
@@ -411,7 +411,8 @@ public sealed class ConflictService
         ResetTransientUiState();
         Notify();
 
-        // Drive the AI's whole phase synchronously (it's fast).
+        // Run the AI's whole phase before returning. It is paced with delays
+        // between actions so the player can follow it, so this takes a while.
         await RunAiPhaseAsync(cancellationToken).ConfigureAwait(false);
     }
 
