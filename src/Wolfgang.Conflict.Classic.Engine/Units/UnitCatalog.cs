@@ -131,7 +131,6 @@ public sealed class UnitCatalog
             MaxAmmo: AtLeast(0, document.MaxAmmo, "maxAmmo"),
             ProductionCost: AtLeast(0, document.ProductionCost, "productionCost"),
             HasManeuver5: document.HasManeuver5 ?? throw Invalid("hasManeuver5"),
-            CanCapture: document.CanCapture ?? throw Invalid("canCapture"),
             StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
             SpecialWeapon: document.SpecialWeapon
         );
@@ -237,9 +236,6 @@ public sealed class UnitCatalog
 
         [JsonPropertyName("hasManeuver5")]
         public bool? HasManeuver5 { get; set; }
-
-        [JsonPropertyName("canCapture")]
-        public bool? CanCapture { get; set; }
 
         [JsonPropertyName("standardWeapon")]
         public string? StandardWeapon { get; set; }

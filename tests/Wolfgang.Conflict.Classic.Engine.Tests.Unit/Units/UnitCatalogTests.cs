@@ -61,18 +61,6 @@ public class UnitCatalogTests
     }
 
     [Fact]
-    public async Task All_when_enumerated_only_infantry_and_commando_can_capture()
-    {
-        var catalog = await Catalog();
-
-        foreach (var def in catalog.All)
-        {
-            var expectCapture = def.Category is UnitCategory.Infantry or UnitCategory.Commando;
-            Assert.Equal(expectCapture, def.CanCapture);
-        }
-    }
-
-    [Fact]
     public async Task All_when_enumerated_battle_tanks_and_fighters_have_maneuver5()
     {
         var catalog = await Catalog();
@@ -161,7 +149,7 @@ public class UnitCatalogTests
         """
         { "id": "x", "name": "X", "shortName": "X", "category": "Jeep", "side": null, "movementDomain": "Tread",
           "movementPoints": 5, "maxFuel": 6, "maxAmmo": 0, "productionCost": 0, "hasManeuver5": false,
-          "canCapture": false, "standardWeapon": "Gun" }
+          "standardWeapon": "Gun" }
         """;
 
 
@@ -182,7 +170,7 @@ public class UnitCatalogTests
         var def = Assert.Single(catalog.All);
         Assert.Equal
         (
-            new UnitTypeDefinition("x", "X", "X", UnitCategory.Jeep, Side: null, MovementDomain.Tread, 5, 6, 0, 0, HasManeuver5: false, CanCapture: false, "Gun", SpecialWeapon: null),
+            new UnitTypeDefinition("x", "X", "X", UnitCategory.Jeep, Side: null, MovementDomain.Tread, 5, 6, 0, 0, HasManeuver5: false, "Gun", SpecialWeapon: null),
             def
         );
     }
@@ -211,7 +199,6 @@ public class UnitCatalogTests
     [InlineData("\"productionCost\": 0,", "")]
     [InlineData("\"productionCost\": 0", "\"productionCost\": -1")]
     [InlineData("\"hasManeuver5\": false,", "")]
-    [InlineData("\"canCapture\": false,", "")]
     [InlineData(", \"standardWeapon\": \"Gun\"", "")]
     public async Task A_unit_type_with_a_missing_or_invalid_value_is_rejected(string valid, string invalid)
     {

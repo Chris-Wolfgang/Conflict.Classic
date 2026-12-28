@@ -24,7 +24,6 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// unlock the type, and half of it is lost when the unit is destroyed.
 /// </param>
 /// <param name="HasManeuver5">Whether the unit can use Defense Maneuver 5.</param>
-/// <param name="CanCapture">Whether the unit can capture buildings.</param>
 /// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon.</param>
 /// <param name="SpecialWeapon">Name of the SHELL-limited special weapon, or null.</param>
 public sealed record UnitTypeDefinition(
@@ -39,6 +38,5 @@ public sealed record UnitTypeDefinition(
     int MaxAmmo,
     int ProductionCost,
     bool HasManeuver5,
-    bool CanCapture,
     string StandardWeapon,
     string? SpecialWeapon);

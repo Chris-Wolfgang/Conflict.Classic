@@ -12,7 +12,6 @@
       "maxAmmo": 0,
       "productionCost": 0,
       "hasManeuver5": false,
-      "canCapture": true,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
     },
@@ -28,7 +27,6 @@
       "maxAmmo": 4,
       "productionCost": 800,
       "hasManeuver5": false,
-      "canCapture": true,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "RPG-7"
     },
@@ -44,7 +42,6 @@
       "maxAmmo": 8,
       "productionCost": 1000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "TOW ATM"
     },
@@ -60,7 +57,6 @@
       "maxAmmo": 14,
       "productionCost": 4200,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "105mm Gun",
       "specialWeapon": "105mm Tank Gun"
     },
@@ -76,7 +72,6 @@
       "maxAmmo": 14,
       "productionCost": 6000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "120mm Gun",
       "specialWeapon": "120mm Tank Gun"
     },
@@ -92,7 +87,6 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "40mm Gun",
       "specialWeapon": null
     },
@@ -108,7 +102,6 @@
       "maxAmmo": 4,
       "productionCost": 4600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "SAM"
     },
@@ -124,7 +117,6 @@
       "maxAmmo": 8,
       "productionCost": 5000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "Sparrow AAM"
     },
@@ -140,7 +132,6 @@
       "maxAmmo": 6,
       "productionCost": 6200,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "Sidewinder AAM"
     },
@@ -156,7 +147,6 @@
       "maxAmmo": 8,
       "productionCost": 7000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "AMRAAM"
     },
@@ -172,7 +162,6 @@
       "maxAmmo": 8,
       "productionCost": 7800,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "AMRAAM"
     },
@@ -188,7 +177,6 @@
       "maxAmmo": 10,
       "productionCost": 3400,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "MK83 Bomb"
     },
@@ -204,7 +192,6 @@
       "maxAmmo": 12,
       "productionCost": 5800,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "30mm Gatling Gun",
       "specialWeapon": "MK83 Bomb"
     },
@@ -220,7 +207,6 @@
       "maxAmmo": 8,
       "productionCost": 2400,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "25mm Machine Gun",
       "specialWeapon": "TOW ATM"
     },
@@ -236,7 +222,6 @@
       "maxAmmo": 12,
       "productionCost": 3800,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "30mm Chain Gun",
       "specialWeapon": "Fire Dart"
     },
@@ -252,7 +237,6 @@
       "maxAmmo": 8,
       "productionCost": 5600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "25mm Machine Gun",
       "specialWeapon": "MK83 Bomb"
     },
@@ -268,7 +252,6 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": null
     },
@@ -284,7 +267,6 @@
       "maxAmmo": 0,
       "productionCost": 1600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "7.5mm Machine Gun",
       "specialWeapon": null
     },
@@ -300,7 +282,6 @@
       "maxAmmo": 0,
       "productionCost": 0,
       "hasManeuver5": false,
-      "canCapture": true,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
     },
@@ -316,7 +297,6 @@
       "maxAmmo": 4,
       "productionCost": 800,
       "hasManeuver5": false,
-      "canCapture": true,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "RPG-7"
     },
@@ -332,7 +312,6 @@
       "maxAmmo": 8,
       "productionCost": 1000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "Dimeter ATM"
     },
@@ -348,7 +327,6 @@
       "maxAmmo": 14,
       "productionCost": 4200,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "115mm Gun",
       "specialWeapon": "115mm Tank Gun"
     },
@@ -364,7 +342,6 @@
       "maxAmmo": 14,
       "productionCost": 6000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "125mm Gun",
       "specialWeapon": "125mm Tank Gun"
     },
@@ -380,7 +357,6 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "23mm Gun",
       "specialWeapon": null
     },
@@ -396,7 +372,6 @@
       "maxAmmo": 4,
       "productionCost": 4600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "Gecko SAM"
     },
@@ -412,7 +387,6 @@
       "maxAmmo": 8,
       "productionCost": 5000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Aphid AAM"
     },
@@ -428,7 +402,6 @@
       "maxAmmo": 6,
       "productionCost": 6200,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "AA-11 AAM"
     },
@@ -444,7 +417,6 @@
       "maxAmmo": 8,
       "productionCost": 7000,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Alamo AAM"
     },
@@ -460,7 +432,6 @@
       "maxAmmo": 8,
       "productionCost": 7800,
       "hasManeuver5": true,
-      "canCapture": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Alamo AAM"
     },
@@ -476,7 +447,6 @@
       "maxAmmo": 10,
       "productionCost": 3400,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -492,7 +462,6 @@
       "maxAmmo": 12,
       "productionCost": 5800,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -508,7 +477,6 @@
       "maxAmmo": 8,
       "productionCost": 2400,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Daatser ATM"
     },
@@ -524,7 +492,6 @@
       "maxAmmo": 12,
       "productionCost": 3800,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "23mm Chain Gun",
       "specialWeapon": "Spiral ATM"
     },
@@ -540,7 +507,6 @@
       "maxAmmo": 8,
       "productionCost": 5600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -556,7 +522,6 @@
       "maxAmmo": 0,
       "productionCost": 3000,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": null
     },
@@ -572,7 +537,6 @@
       "maxAmmo": 0,
       "productionCost": 1600,
       "hasManeuver5": false,
-      "canCapture": false,
       "standardWeapon": "7.5mm Machine Gun",
       "specialWeapon": null
     }

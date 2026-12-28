@@ -67,6 +67,36 @@ public class CaptureRulesTests : IClassFixture<CatalogFixture>
         Assert.Empty(CaptureRules.ComputeFlips(state, Side.Blue));
     }
 
+    [Theory]
+    [InlineData(BuildingKind.City)]
+    [InlineData(BuildingKind.AirFactory)]
+    public void Every_unit_type_captures_the_enemy_cities_and_airports_it_stands_on(BuildingKind building)
+    {
+        var coord = new HexCoord(1, 0);
+
+        foreach (var type in TestCatalog.Catalog.All)
+        {
+            var side = Assert.NotNull(type.Side);
+            var enemy = side == Side.Blue ? Side.Red : Side.Blue;
+            var tiles = MapDefinition.EnumerateCoords(3, 1)
+                .Select(c => c == coord
+                    ? new Tile(c, Terrain.Plains, building, Owner: enemy)
+                    : new Tile(c, Terrain.Plains, Building: null, Owner: null));
+            var unit = Unit.FullStrength(new UnitId(1), side, type, coord);
+            var state = new GameState(new MapDefinition("one-building", 3, 1, tiles), TestCatalog.Catalog,
+                new Dictionary<UnitId, Unit> { [unit.Id] = unit },
+                new Dictionary<HexCoord, Side>(),
+                side, turnNumber: 1, phase: GamePhase.PlayerTurn,
+                new Dictionary<Side, int> { [Side.Blue] = 0, [Side.Red] = 0 },
+                winner: null, randomSeed: 1);
+
+            var flip = Assert.Single(CaptureRules.ComputeFlips(state, side));
+
+            Assert.Equal(coord, flip.Key);
+            Assert.Equal(side, flip.Value);
+        }
+    }
+
     [Fact]
     public void ComputeFlips_when_any_unit_holds_a_city_captures_it()
     {

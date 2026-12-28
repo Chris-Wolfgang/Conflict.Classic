@@ -8,10 +8,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// </summary>
 public enum UnitCategory
 {
-    /// <summary>Foot soldiers; can capture buildings.</summary>
+    /// <summary>Foot soldiers.</summary>
     Infantry = 0,
 
-    /// <summary>Elite foot soldiers with anti-armour rockets; can capture.</summary>
+    /// <summary>Elite foot soldiers with anti-armour rockets.</summary>
     Commando = 1,
 
     /// <summary>Light wheeled scout vehicle. No unit type in the catalog uses it yet.</summary>
