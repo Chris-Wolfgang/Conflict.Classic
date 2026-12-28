@@ -140,8 +140,8 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
 
 
         /// <summary>
-        /// On the first turn of a map with an opening the original plays that and
-        /// nothing else.
+        /// On the first turn the original plays the map's opening, then gives its
+        /// other units their usual orders.
         /// </summary>
         private StrategyAction? Open()
         {
@@ -155,8 +155,7 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
                     && MovementRules.FindPath(_state, unit, move.To) is not null
                         ? StrategyAction.Move(unit.Id, move.To)
                         : null)
-                .FirstOrDefault(move => move is not null)
-                ?? StrategyAction.EndTurn;
+                .FirstOrDefault(move => move is not null);
         }
 
 
