@@ -29,11 +29,15 @@ public class ConflictServiceTests
     private static int CountChanges(ConflictService service, Action action)
     {
         var changes = 0;
-        void Count(object? sender, EventArgs e) => changes++;
         service.StateChanged += Count;
         action();
         service.StateChanged -= Count;
         return changes;
+
+        void Count(object? sender, EventArgs e)
+        {
+            changes++;
+        }
     }
 
 
@@ -80,7 +84,7 @@ public class ConflictServiceTests
         Assert.Equal(1, changes);
         Assert.True(service.IsHumanTurn);
         Assert.Equal(42, service.CurrentState!.RandomSeed);
-        Assert.Contains("seed 42", Assert.Single(service.EventLog));
+        Assert.Contains("seed 42", Assert.Single(service.EventLog), StringComparison.Ordinal);
     }
 
 
@@ -180,7 +184,7 @@ public class ConflictServiceTests
         Assert.Equal(1, changes);
         Assert.Equal(TestGame.EmptyNextToTank, At(service, TestGame.BlueTank));
         Assert.Equal(TestGame.BlueTank, service.SelectedUnitId);
-        Assert.Contains("moved (3,0) -> (3,1)", service.EventLog[^1]);
+        Assert.Contains("moved (3,0) -> (3,1)", service.EventLog[^1], StringComparison.Ordinal);
     }
 
 
@@ -288,7 +292,7 @@ public class ConflictServiceTests
 
         Assert.False(service.CurrentState!.Units.ContainsKey(TestGame.BlueTank));
         Assert.Null(service.SelectedUnitId);
-        Assert.Contains("atk DESTROYED", service.EventLog[^1]);
+        Assert.Contains("atk DESTROYED", service.EventLog[^1], StringComparison.Ordinal);
     }
 
 
@@ -346,7 +350,7 @@ public class ConflictServiceTests
         var infantry = service.CurrentState!.Units[TestGame.BlueInfantry];
         Assert.Equal(infantry.Type.MaxFuel, infantry.Fuel);
         Assert.False(service.CanSupplySelected());
-        Assert.Contains("supplied at (1,1)", service.EventLog[^1]);
+        Assert.Contains("supplied at (1,1)", service.EventLog[^1], StringComparison.Ordinal);
     }
 
 
@@ -424,7 +428,7 @@ public class ConflictServiceTests
 
         Assert.Null(service.OpenedFactory);
         Assert.Equal("us-infantry", service.CurrentState!.PendingProduction[Side.Blue].TypeId);
-        Assert.Contains("Build queued: us-infantry", service.EventLog[^1]);
+        Assert.Contains("Build queued: us-infantry", service.EventLog[^1], StringComparison.Ordinal);
 
         service.OnHexClicked(TestGame.BlueAirFactory);
         var before = service.CurrentState;
@@ -443,7 +447,7 @@ public class ConflictServiceTests
         service.BuildAtOpenedFactory("a10");
 
         Assert.Equal(TestGame.BlueLandFactory, service.OpenedFactory);
-        Assert.Contains("Build rejected:", service.EventLog[^1]);
+        Assert.Contains("Build rejected:", service.EventLog[^1], StringComparison.Ordinal);
     }
 
 
