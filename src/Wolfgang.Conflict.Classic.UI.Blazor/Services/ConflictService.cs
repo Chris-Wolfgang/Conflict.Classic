@@ -114,15 +114,21 @@ public sealed class ConflictService
     /// <summary>True if it is currently the human's turn.</summary>
     public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide;
 
-    /// <summary>Starts a new Mission 01 game with a fresh RNG seed.</summary>
-    public async Task StartMission01Async(int? seed = null, CancellationToken cancellationToken = default)
+    /// <summary>Starts a new Mission 01 game.</summary>
+    /// <param name="seed">The RNG seed, or <see langword="null"/> for a fresh one.</param>
+    /// <param name="level">The level, which sets the F.P. each side starts with.</param>
+    /// <param name="cancellationToken">Token used to cancel loading the mission.</param>
+    public async Task StartMission01Async(
+        int? seed = null,
+        MissionLevel level = MissionLevel.One,
+        CancellationToken cancellationToken = default)
     {
-        var mission = await MissionLoader.LoadMission01Async(cancellationToken).ConfigureAwait(false);
+        var mission = await MissionLoader.LoadMission01Async(level, cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
         CurrentState = _engine.StartGame(mission, rngSeed);
         ResetTransientUiState();
         _eventLog.Clear();
-        Log($"Mission 01 started (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
+        Log($"Mission 01 started at level {(int)level} (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
         Notify();
     }
 
