@@ -127,7 +127,7 @@ public class CommandedBattleTests : BunitContext
         var service = Service(await TestGame.CreateAsync(), StrategyAction.Attack(TestGame.RedTank, TestGame.BlueTank));
 
         var turn = service.EndTurnAsync();
-        await WaitForBattleAsync(service);
+        Assert.NotNull(service.Battle);
         Assert.False(turn.IsCompleted);
         FightOn(service);
         var fought = service.Battle!.Report.After!;
@@ -149,7 +149,7 @@ public class CommandedBattleTests : BunitContext
         var service = Service(state, StrategyAction.AttackBuilding(TestGame.RedTank, TestGame.BlueLandFactory));
 
         var turn = service.EndTurnAsync();
-        await WaitForBattleAsync(service);
+        Assert.NotNull(service.Battle);
         FightOn(service);
         service.CloseBattle();
         await turn;
@@ -166,30 +166,12 @@ public class CommandedBattleTests : BunitContext
         using var cancel = new CancellationTokenSource();
 
         var turn = service.EndTurnAsync(cancel.Token);
-        await WaitForBattleAsync(service);
+        Assert.NotNull(service.Battle);
         await cancel.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => turn);
         Assert.Null(service.Battle);
         Assert.True(service.IsHumanTurn);
-    }
-
-
-
-    private static async Task WaitForBattleAsync(ConflictService service)
-    {
-        var started = new TaskCompletionSource();
-        service.StateChanged += (_, _) =>
-        {
-            if (service.Battle is not null)
-            {
-                started.TrySetResult();
-            }
-        };
-        if (service.Battle is null)
-        {
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        }
     }
 
 

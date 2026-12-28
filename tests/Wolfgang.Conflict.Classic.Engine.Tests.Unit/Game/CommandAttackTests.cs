@@ -250,25 +250,15 @@ public class CommandAttackTests : IClassFixture<CatalogFixture>
     public void If_both_run_the_battle_ends_and_nobody_pays()
     {
         // A damaged SA-8 runs from a tank now and then.
-        for (var seed = 1; seed <= 2000; seed++)
-        {
-            var state = Battlefield(seed, "m60a3", "sa8", defenderLife: 5);
-            if (Command(state, Side.Blue, NoOrders).Choice is not { SeesEnemy: false } choice)
-            {
-                continue;
-            }
+        var (state, report) = Enumerable.Range(1, 2000)
+            .Select(seed => Battlefield(seed, "m60a3", "sa8", defenderLife: 5))
+            .Where(s => Command(s, Side.Blue, NoOrders).Choice is { SeesEnemy: false })
+            .Select(s => (s, Command(s, Side.Blue, [FirstOf(Command(s, Side.Blue, NoOrders).Choice!, BattleAction.Retreat)])))
+            .First(x => x.Item2.Rounds.Count > 0 && x.Item2.Rounds[0].DefenderOrder.Action == BattleAction.Retreat);
 
-            var report = Command(state, Side.Blue, [FirstOf(choice, BattleAction.Retreat)]);
-            if (report.Rounds.Count > 0 && report.Rounds[0].DefenderOrder.Action == BattleAction.Retreat)
-            {
-                Assert.False(report.Standing.AttackerEscaped);
-                Assert.False(report.Standing.DefenderEscaped);
-                Assert.Equal(state.Funds, report.After!.Funds);
-                return;
-            }
-        }
-
-        Assert.Fail("Both never ran.");
+        Assert.False(report.Standing.AttackerEscaped);
+        Assert.False(report.Standing.DefenderEscaped);
+        Assert.Equal(state.Funds, report.After!.Funds);
     }
 
 
