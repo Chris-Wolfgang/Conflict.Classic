@@ -60,8 +60,7 @@ public static class AttackRules
     /// <summary>
     /// Returns <see langword="true"/> if <paramref name="attacker"/> may
     /// legally engage the building at <paramref name="buildingCoord"/>.
-    /// Buildings are stationary targets; the rules are simpler than
-    /// unit-vs-unit (no domain check, no matchup minimum), but the
+    /// Any unit may attack a factory, however poor its chances, but the
     /// building must be intact and not owned by the attacker's side. Does not
     /// look at the game phase or at whose turn it is.
     /// </summary>

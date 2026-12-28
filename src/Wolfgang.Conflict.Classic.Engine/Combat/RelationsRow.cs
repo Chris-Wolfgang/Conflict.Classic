@@ -25,6 +25,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// <param name="Il76">Outlook against the IL-76.</param>
 /// <param name="SupplyTruck">Outlook against the supply truck.</param>
 /// <param name="Commander">Outlook against the commander, the [H] column.</param>
+/// <param name="Factory">Outlook against a factory.</param>
 internal sealed record RelationsRow
 (
     MatchupTier Infantry,
@@ -45,7 +46,8 @@ internal sealed record RelationsRow
     MatchupTier Mi28,
     MatchupTier Il76,
     MatchupTier SupplyTruck,
-    MatchupTier Commander
+    MatchupTier Commander,
+    MatchupTier Factory
 )
 {
     /// <summary>

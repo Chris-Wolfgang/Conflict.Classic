@@ -10,10 +10,6 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// [H] row and column for the commander. A Red attacker is read from the same
 /// cell, seen from the other side.
 /// </summary>
-/// <remarks>
-/// The chart's FACTORY row and column are not used: attacking a building
-/// follows <see cref="BaseAttackOnBuilding"/>.
-/// </remarks>
 public static class RelationsTable
 {
     /// <summary>
@@ -97,9 +93,33 @@ public static class RelationsTable
     /// <exception cref="ArgumentException">
     /// Both units are on the same side, or a unit's model is not on the chart.
     /// </exception>
-    public static int BaseAttack(Unit attacker, Unit defender) => Outlook(attacker, defender) switch
+    public static int BaseAttack(Unit attacker, Unit defender)
     {
-        _ when !CanEngage(attacker, defender) => 0,
+        var outlook = Outlook(attacker, defender);
+        return CanEngage(attacker, defender) ? BaseAttack(outlook) : 0;
+    }
+
+    /// <summary>
+    /// Returns the pre-combat outlook of a unit that attacks a factory, as the
+    /// manual's RELATIONS chart gives it. A commander is read from the [H] line.
+    /// </summary>
+    /// <param name="attacker">The attacking unit.</param>
+    /// <returns>The outlook for <paramref name="attacker"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attacker"/> is null.</exception>
+    /// <exception cref="ArgumentException">The unit's model is not on the chart.</exception>
+    public static MatchupTier OutlookAgainstFactory(Unit attacker)
+    {
+        if (attacker is null)
+        {
+            throw new ArgumentNullException(nameof(attacker));
+        }
+
+        return RowOf(attacker, nameof(attacker)).Factory;
+    }
+
+    /// <summary>Base attack value of a side that has the given outlook.</summary>
+    internal static int BaseAttack(MatchupTier outlook) => outlook switch
+    {
         MatchupTier.TotalVictory => 11,
         MatchupTier.AtAdvantage => 8,
         MatchupTier.Equal => 6,
@@ -107,24 +127,15 @@ public static class RelationsTable
         _ => 2,
     };
 
-    /// <summary>
-    /// Base attack value (0&#x2013;15 scale) of a unit of the given category
-    /// against a building. This is the game's own scale, not the chart's
-    /// FACTORY column.
-    /// </summary>
-    internal static int BaseAttackOnBuilding(UnitCategory attacker) => attacker switch
-    {
-        UnitCategory.BattleMissileLauncher or UnitCategory.BattleTank or UnitCategory.Attacker => 11,
-        UnitCategory.Commando or UnitCategory.FlakPanzer or UnitCategory.Helicopter => 8,
-        UnitCategory.Fighter or UnitCategory.SupplyVehicle or UnitCategory.SupplyPlane => 2,
-        _ => 6,
-    };
-
     private static MatchupTier BlueOutlook(Unit blue, Unit red, string blueName, string redName)
     {
-        var row = RelationsChart.RowOf(blue) ?? throw NotOnChart(blue, blueName);
-        return row.Against(red) ?? throw NotOnChart(red, redName);
+        return RowOf(blue, blueName).Against(red) ?? throw NotOnChart(red, redName);
     }
+
+
+
+    private static RelationsRow RowOf(Unit unit, string paramName)
+        => RelationsChart.RowOf(unit) ?? throw NotOnChart(unit, paramName);
 
 
 
@@ -133,7 +144,8 @@ public static class RelationsTable
 
 
 
-    private static MatchupTier SeenFromOtherSide(MatchupTier tier) => tier switch
+    /// <summary>The outlook the opponent has when one side has <paramref name="tier"/>.</summary>
+    internal static MatchupTier SeenFromOtherSide(MatchupTier tier) => tier switch
     {
         MatchupTier.TotalVictory => MatchupTier.CompleteDefeat,
         MatchupTier.AtAdvantage => MatchupTier.AtDisadvantage,

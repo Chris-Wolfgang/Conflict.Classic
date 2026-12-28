@@ -30,7 +30,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: Equal,
         SupplyTruck: Equal,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: CompleteDefeat
     );
 
 
@@ -56,7 +57,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: Equal,
         SupplyTruck: AtAdvantage,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: CompleteDefeat
     );
 
 
@@ -82,7 +84,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: Equal,
         SupplyTruck: TotalVictory,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: AtDisadvantage
     );
 
 
@@ -108,7 +111,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -134,7 +138,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -160,7 +165,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: TotalVictory,
         SupplyTruck: TotalVictory,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: AtDisadvantage
     );
 
 
@@ -186,7 +192,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: TotalVictory,
         SupplyTruck: Equal,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: CompleteDefeat
     );
 
 
@@ -212,7 +219,8 @@ internal static class RelationsChart
         Mi28: AtAdvantage,
         Il76: TotalVictory,
         SupplyTruck: Equal,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -238,7 +246,8 @@ internal static class RelationsChart
         Mi28: TotalVictory,
         Il76: TotalVictory,
         SupplyTruck: AtAdvantage,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -264,7 +273,8 @@ internal static class RelationsChart
         Mi28: TotalVictory,
         Il76: TotalVictory,
         SupplyTruck: AtAdvantage,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -290,7 +300,8 @@ internal static class RelationsChart
         Mi28: TotalVictory,
         Il76: TotalVictory,
         SupplyTruck: AtAdvantage,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -316,7 +327,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: Equal,
         SupplyTruck: TotalVictory,
-        Commander: Equal
+        Commander: Equal,
+        Factory: AtAdvantage
     );
 
 
@@ -342,7 +354,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: AtAdvantage
+        Commander: AtAdvantage,
+        Factory: TotalVictory
     );
 
 
@@ -368,7 +381,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: AtAdvantage
+        Commander: AtAdvantage,
+        Factory: TotalVictory
     );
 
 
@@ -394,7 +408,8 @@ internal static class RelationsChart
         Mi28: AtDisadvantage,
         Il76: Equal,
         SupplyTruck: TotalVictory,
-        Commander: AtAdvantage
+        Commander: AtAdvantage,
+        Factory: AtAdvantage
     );
 
 
@@ -420,7 +435,8 @@ internal static class RelationsChart
         Mi28: Equal,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: Equal
+        Commander: Equal,
+        Factory: TotalVictory
     );
 
 
@@ -446,7 +462,8 @@ internal static class RelationsChart
         Mi28: AtDisadvantage,
         Il76: Equal,
         SupplyTruck: Equal,
-        Commander: AtDisadvantage
+        Commander: AtDisadvantage,
+        Factory: CompleteDefeat
     );
 
 
@@ -472,7 +489,8 @@ internal static class RelationsChart
         Mi28: CompleteDefeat,
         Il76: Equal,
         SupplyTruck: Equal,
-        Commander: CompleteDefeat
+        Commander: CompleteDefeat,
+        Factory: CompleteDefeat
     );
 
 
@@ -498,7 +516,8 @@ internal static class RelationsChart
         Mi28: AtDisadvantage,
         Il76: AtAdvantage,
         SupplyTruck: TotalVictory,
-        Commander: Equal
+        Commander: Equal,
+        Factory: TotalVictory
     );
 
 

@@ -19,6 +19,9 @@ public static class EconomyRules
         _ => 0,
     };
 
+    /// <summary>F.P. awarded to the side that destroyed a factory.</summary>
+    public const int FactoryDestroyedReward = 500;
+
     /// <summary>
     /// F.P. lost by the side that just lost a unit in combat. Equal to half
     /// the destroyed unit's production cost (rounded down).

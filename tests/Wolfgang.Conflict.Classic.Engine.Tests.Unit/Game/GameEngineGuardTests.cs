@@ -17,6 +17,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     private static readonly HexCoord FactoryHex = new(3, 1);
     private static readonly HexCoord BlueFactoryHex = new(5, 0);
     private static readonly HexCoord BesideBlueFactoryHex = new(6, 0);
+    private static readonly HexCoord NeutralFactoryHex = new(4, 2);
     private static readonly HexCoord CityHex = new(0, 2);
     private static readonly UnitId Missing = new(99);
 
@@ -43,7 +44,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
 
     private static BuildingKind? BuildingAt(HexCoord coord)
     {
-        if (coord == FactoryHex || coord == BlueFactoryHex)
+        if (coord == FactoryHex || coord == BlueFactoryHex || coord == NeutralFactoryHex)
         {
             return BuildingKind.LandFactory;
         }
@@ -206,7 +207,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void AttackBuilding_when_strike_is_not_fatal_spends_ammo_and_building_self_repairs_to_full()
+    public void Destroying_a_factory_spends_the_attack_and_pays_500()
     {
         var atk = Tank(1, Side.Blue, AttackerHex);
         var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
@@ -215,24 +216,60 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
 
         Assert.True(next.Units[atk.Id].HasAttacked);
         Assert.Equal(atk.Ammo - 1, next.Units[atk.Id].Ammo);
-        // Factories self-repair: only a one-shot kill persists damage (GameEngine.UpdateBuildingHits).
-        Assert.Equal(GameState.MaxBuildingHitPoints, next.GetBuildingHitPoints(FactoryHex));
-        Assert.NotEqual(state.RandomSeed, next.RandomSeed);
-        Assert.Equal(0, next.Funds[Side.Blue]);
-    }
-
-    [Fact]
-    public void AttackBuilding_when_building_is_destroyed_awards_the_attacker_500()
-    {
-        var atk = Tank(1, Side.Blue, AttackerHex);
-        var state = State(GamePhase.PlayerTurn, buildingHitPoints: new Dictionary<HexCoord, int> { [FactoryHex] = 1 }, atk);
-
-        var next = new GameEngine().AttackBuilding(state, atk.Id, FactoryHex);
-
         Assert.Equal(0, next.GetBuildingHitPoints(FactoryHex));
+        Assert.NotEqual(state.RandomSeed, next.RandomSeed);
         Assert.Equal(500, next.Funds[Side.Blue]);
         Assert.Equal(0, next.Funds[Side.Red]);
     }
+
+
+
+    [Fact]
+    public void A_factory_that_destroys_its_attacker_pays_its_owner_and_is_at_full_strength_again()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, AttackerHex);
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+
+        var next = new GameEngine().AttackBuilding(state, atk.Id, FactoryHex);
+
+        Assert.False(next.Units.ContainsKey(atk.Id));
+        Assert.Equal(GamePhase.PlayerTurn, next.Phase);
+        Assert.Equal(GameState.MaxBuildingHitPoints, next.GetBuildingHitPoints(FactoryHex));
+        Assert.Equal(EconomyRules.WinnerReward(MatchupTier.TotalVictory), next.Funds[Side.Red]);
+        Assert.Equal(0, next.Funds[Side.Blue]);
+    }
+
+
+
+    [Fact]
+    public void A_neutral_factory_that_destroys_its_attacker_pays_nobody()
+    {
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, new HexCoord(3, 2));
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, atk);
+
+        var next = new GameEngine().AttackBuilding(state, atk.Id, NeutralFactoryHex);
+
+        Assert.False(next.Units.ContainsKey(atk.Id));
+        Assert.Equal(0, next.Funds[Side.Red]);
+        Assert.Equal(0, next.Funds[Side.Blue]);
+    }
+
+
+
+    [Fact]
+    public void Losing_the_commander_to_a_factory_loses_the_game()
+    {
+        // Forced by its state: a commander with 1 LIFE cannot win against a factory.
+        var commander = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("m1a1"), AttackerHex, isCommander: true) with { HitPoints = 1 };
+        var state = State(GamePhase.PlayerTurn, buildingHitPoints: null, commander);
+
+        var next = new GameEngine().AttackBuilding(state, commander.Id, FactoryHex);
+
+        Assert.Equal(GamePhase.GameOver, next.Phase);
+        Assert.Equal(Side.Red, next.Winner);
+    }
+
+
 
     [Fact]
     public void BuildUnit_when_state_is_null_throws_ArgumentNullException()

@@ -241,10 +241,12 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Attacks the building at <paramref name="buildingCoord"/> with the
-    /// named unit. Buildings are stationary targets: damage is applied
-    /// directly to the building's HP and there is no counter-attack. A
-    /// building reduced to zero HP is considered destroyed.
+    /// Attacks the factory at <paramref name="buildingCoord"/> with the named
+    /// unit. The factory fights back, and the battle goes on until one of them
+    /// is destroyed (<see cref="CombatResolver.ResolveAgainstFactory"/>).
+    /// Destroying a factory pays 500 F.P.; losing the attacker costs and pays
+    /// the same as losing it to a unit. A factory that survives is at full
+    /// strength again before the next attack.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
@@ -272,23 +274,27 @@ public sealed class GameEngine
         }
 
         var rng = new SeededRandomSource(state.RandomSeed);
-        var damage = ComputeBuildingDamage(attacker, rng);
-        var currentHp = state.GetBuildingHitPoints(buildingCoord);
-        var newHp = Math.Max(0, currentHp - damage);
-        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, newHp);
+        var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, rng);
+        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.FactoryHitPoints);
 
         var newUnits = CopyUnits(state.Units);
-        newUnits[attackerId] = attacker with
+        if (result.AttackerDestroyed)
         {
-            Ammo = Math.Max(0, attacker.Ammo - 1),
-            HasAttacked = true,
-        };
+            newUnits.Remove(attackerId);
+        }
+        else
+        {
+            newUnits[attackerId] = attacker with
+            {
+                HitPoints = result.AttackerHitPoints,
+                Ammo = Math.Max(0, attacker.Ammo - 1),
+                HasAttacked = true,
+            };
+        }
 
-        var newFunds = (newHp == 0 && currentHp > 0)
-            ? AwardBuildingBounty(state.Funds, attacker.Side)
-            : state.Funds;
+        var newFunds = SettleFactoryBattle(state.Funds, attacker, state.GetBuildingOwner(buildingCoord), result);
 
-        return new GameState(
+        return CheckVictory(new GameState(
             map: state.Map,
             catalog: state.Catalog,
             units: newUnits,
@@ -302,12 +308,12 @@ public sealed class GameEngine
             buildingHitPoints: newHits,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId));
     }
 
-    // Factories self-repair between attacks: a non-fatal strike heals back
-    // to full HP before the next swing (even on the same turn). Only a
-    // one-shot kill (newHp == 0) actually persists damage.
+    // Factories self-repair between attacks: one that survives a battle is back
+    // at full HP before the next attack (even on the same turn), so only its
+    // destruction is recorded. Nothing else on the board heals by itself.
     private static Dictionary<HexCoord, int> UpdateBuildingHits(
         IReadOnlyDictionary<HexCoord, int> source,
         HexCoord coord,
@@ -335,19 +341,27 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static Dictionary<Side, int> AwardBuildingBounty(IReadOnlyDictionary<Side, int> source, Side beneficiary)
+    private static Dictionary<Side, int> SettleFactoryBattle(
+        IReadOnlyDictionary<Side, int> source,
+        Unit attacker,
+        Side? factoryOwner,
+        FactoryBattleResult result)
     {
         var funds = CopyFunds(source);
-        funds[beneficiary] += 500;
+        if (result.FactoryDestroyed)
+        {
+            funds[attacker.Side] += EconomyRules.FactoryDestroyedReward;
+        }
+        if (result.AttackerDestroyed)
+        {
+            // F.P. is floored at zero — a side never carries negative funds.
+            funds[attacker.Side] = Math.Max(0, funds[attacker.Side] - EconomyRules.LoserPenalty(attacker.Type.ProductionCost));
+            if (factoryOwner is { } owner)
+            {
+                funds[owner] += EconomyRules.WinnerReward(result.FactoryOutlook);
+            }
+        }
         return funds;
-    }
-
-    private static int ComputeBuildingDamage(Unit attacker, IRandomSource rng)
-    {
-        var baseAttack = RelationsTable.BaseAttackOnBuilding(attacker.Category);
-        var scaled = (baseAttack * attacker.HitPoints) / UnitStats.MaxHitPoints;
-        var roll = rng.NextInt(-2, 2);
-        return Math.Max(0, scaled + roll);
     }
 
     /// <summary>
