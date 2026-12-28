@@ -64,7 +64,7 @@ public static class CombatResolver
 
         var defenderWeapon = defender.AvailableWeapons[0];
         var defenderCanCounter = !defenderDestroyed
-            && RelationsTable.BaseAttack(attacker: defender, defender: attacker, defenderWeapon) > 0;
+            && CanHurt(defender, attacker, defenderWeapon);
 
         var dmgToAttacker = 0;
         var attackerDestroyed = false;
@@ -85,8 +85,8 @@ public static class CombatResolver
             AttackerDestroyed: attackerDestroyed,
             DefenderCountered: defenderCanCounter,
             DefenderWeapon: defenderWeapon,
-            AttackerOutlook: RelationsTable.Outlook(attacker, defender),
-            DefenderOutlook: RelationsTable.Outlook(attacker: defender, defender: attacker));
+            AttackerOutlook: OutlookFor(attacker, defender),
+            DefenderOutlook: OutlookFor(defender, attacker));
     }
 
     /// <summary>
@@ -147,6 +147,16 @@ public static class CombatResolver
 
         return new FactoryBattleResult(attackerHp, factoryHp, attackerOutlook, factoryOutlook);
     }
+
+    private static bool CanHurt(Unit shooter, Unit target, Weapon weapon)
+        => RelationsTable.BaseAttack(shooter, target, weapon) > 0;
+
+
+
+    private static MatchupTier OutlookFor(Unit shooter, Unit target)
+        => RelationsTable.Outlook(shooter, target);
+
+
 
     private static int ComputeDamage(Unit shooter, Unit target, Weapon weapon, Tile targetTile, IRandomSource rng)
         => ComputeDamage(RelationsTable.BaseAttack(shooter, target, weapon), shooter.HitPoints, target.HitPoints, targetTile, rng);
