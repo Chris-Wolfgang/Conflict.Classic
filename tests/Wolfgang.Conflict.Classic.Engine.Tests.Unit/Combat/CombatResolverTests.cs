@@ -204,7 +204,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
 
         // The tank has base 8 against a factory (defense 2), the factory 3 in return.
         // Factory: 15 -> 9 -> 4 -> 0. Tank: 15 -> 14, then the factory is too weak.
-        Assert.Equal(new FactoryBattleResult(14, 0, MatchupTier.AtAdvantage, MatchupTier.AtDisadvantage), result);
+        Assert.Equal(new FactoryBattleResult(14, 0, MatchupTier.AtDisadvantage), result);
         Assert.True(result.FactoryDestroyed);
         Assert.False(result.AttackerDestroyed);
     }
@@ -218,7 +218,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
 
         var result = CombatResolver.ResolveAgainstFactory(FactoryState(infantry), infantry, FactoryHex, Weapon.Gun, new FixedRng(0));
 
-        Assert.Equal(new FactoryBattleResult(0, 15, MatchupTier.CompleteDefeat, MatchupTier.TotalVictory), result);
+        Assert.Equal(new FactoryBattleResult(0, 15, MatchupTier.TotalVictory), result);
         Assert.True(result.AttackerDestroyed);
         Assert.False(result.FactoryDestroyed);
     }
