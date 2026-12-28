@@ -193,6 +193,8 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         // A second build attempt (even of free infantry) must be rejected.
         Assert.Throws<InvalidOperationException>(
             () => engine.BuildUnit(afterFirst, BlueFactory, TestCatalog.Infantry.Id));
+        Assert.Throws<InvalidOperationException>(
+            () => engine.BuildUnit(afterFirst, BlueAirbase, TestCatalog.Infantry.Id));
     }
 
     [Fact]
