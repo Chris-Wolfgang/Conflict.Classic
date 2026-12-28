@@ -52,7 +52,7 @@ public class ComponentTests : BunitContext
         board.Render(p => p.Add(x => x.State, state.WithUnit(TestGame.BlueTank, u => u with { HasMoved = true, HasAttacked = true })));
         Assert.Empty(board.FindAll("polygon[fill-opacity]"));
 
-        board.Render(p => p.Add(x => x.SelectedUnitId, (UnitId?)null));
+        board.Render(p => p.Add(x => x.SelectedUnitId, value: null));
         Assert.Empty(board.FindAll($"polygon[stroke='{NesPalette.Selection}']"));
     }
 
