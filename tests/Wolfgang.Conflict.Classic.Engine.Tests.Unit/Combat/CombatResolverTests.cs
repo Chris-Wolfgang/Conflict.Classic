@@ -294,6 +294,6 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
         var gun = CombatResolver.ResolveAgainstFactory(state, tank, FactoryHex, Weapon.Gun, new FixedRng(0));
 
         Assert.True(gun.AttackerHitPoints < special.AttackerHitPoints);
-        Assert.Equal(special.AttackerOutlook, gun.AttackerOutlook);
+        Assert.Equal(special.FactoryOutlook, gun.FactoryOutlook);
     }
 }
