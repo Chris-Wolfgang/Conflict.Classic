@@ -139,7 +139,7 @@ public static class CombatResolver
             }
         }
 
-        return new FactoryBattleResult(attackerHp, factoryHp, attackerOutlook, factoryOutlook);
+        return new FactoryBattleResult(attackerHp, factoryHp, factoryOutlook);
     }
 
     private static bool CanHurt(Unit shooter, Unit target)
