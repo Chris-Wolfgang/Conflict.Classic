@@ -15,7 +15,7 @@ public class CaptureRulesTests : IClassFixture<CatalogFixture>
 {
     [Theory]
     [InlineData(BuildingKind.City, true)]
-    [InlineData(BuildingKind.AirFactory, true)]
+    [InlineData(BuildingKind.AirFactory, false)]
     [InlineData(BuildingKind.Port, true)]
     [InlineData(BuildingKind.Hq, false)]
     [InlineData(BuildingKind.LandFactory, false)]
@@ -69,8 +69,8 @@ public class CaptureRulesTests : IClassFixture<CatalogFixture>
 
     [Theory]
     [InlineData(BuildingKind.City)]
-    [InlineData(BuildingKind.AirFactory)]
-    public void Every_unit_type_captures_the_enemy_cities_and_airports_it_stands_on(BuildingKind building)
+    [InlineData(BuildingKind.Port)]
+    public void Every_unit_type_captures_the_enemy_cities_and_ports_it_stands_on(BuildingKind building)
     {
         var coord = new HexCoord(1, 0);
 

@@ -52,10 +52,10 @@ public static class UnitStats
 
     private static int? BuildingCost(MovementDomain domain, BuildingKind building) => building switch
     {
-        BuildingKind.LandFactory => null,
+        // No unit moves onto a factory. One built there may stay or leave, not return.
+        BuildingKind.LandFactory or BuildingKind.AirFactory => null,
         BuildingKind.City => 1,
         BuildingKind.Hq => 1,
-        BuildingKind.AirFactory => 1,
         BuildingKind.Port => domain is MovementDomain.Helicopter or MovementDomain.Fighter ? 1 : null,
         _ => null,
     };

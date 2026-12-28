@@ -240,12 +240,14 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
     [Fact]
     public void A_building_captured_this_turn_no_longer_pays_its_old_owner()
     {
-        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, RedAirFactoryHex);
+        var infantry = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, CityHex);
+        var owners = new Dictionary<HexCoord, Side> { [CityHex] = Side.Red };
 
-        var redTurn = new GameEngine().EndTurn(BoardWithBuildings(units: infantry));
+        var redTurn = new GameEngine().EndTurn(BoardWithBuildings(owners, units: infantry));
 
-        Assert.Equal(Side.Blue, redTurn.GetBuildingOwner(RedAirFactoryHex));
-        Assert.Equal(0, redTurn.Funds[Side.Red]);
+        // Red is paid for its air factory only.
+        Assert.Equal(Side.Blue, redTurn.GetBuildingOwner(CityHex));
+        Assert.Equal(100, redTurn.Funds[Side.Red]);
     }
 
 

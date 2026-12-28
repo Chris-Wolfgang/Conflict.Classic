@@ -53,13 +53,14 @@ public class UnitStatsTests
     [InlineData(MovementDomain.Fighter)]
     public void TerrainCost_when_hex_has_factory_is_impassable_to_all(MovementDomain domain)
     {
+        Assert.Null(UnitStats.TerrainCost(domain, Terrain.Plains, BuildingKind.AirFactory));
         Assert.Null(UnitStats.TerrainCost(domain, Terrain.Plains, BuildingKind.LandFactory));
     }
 
     [Theory]
     [InlineData(MovementDomain.Foot,    BuildingKind.City)]
     [InlineData(MovementDomain.Tread,   BuildingKind.Hq)]
-    [InlineData(MovementDomain.Fighter, BuildingKind.AirFactory)]
+    [InlineData(MovementDomain.Fighter, BuildingKind.City)]
     public void TerrainCost_when_hex_has_passable_building_returns_one(MovementDomain domain, BuildingKind building)
     {
         Assert.Equal(1, UnitStats.TerrainCost(domain, Terrain.Plains, building));

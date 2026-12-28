@@ -433,8 +433,8 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Ends the current side's turn. Captures the cities, air factories and
-    /// ports its units stand on, drains fuel from the units that moved,
+    /// Ends the current side's turn. Captures the cities and ports
+    /// its units stand on, drains fuel from the units that moved,
     /// transfers control to the other side, delivers that side's pending
     /// order, refreshes per-turn fields on its units, accrues its +100 income
     /// per owned city and air factory, and checks for victory.

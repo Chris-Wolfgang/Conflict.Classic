@@ -14,12 +14,12 @@ public enum BuildingKind
     /// <summary>Headquarters. The built-in mission has none: the commander unit plays that role, and losing it ends the game.</summary>
     Hq = 1,
 
-    /// <summary>Air Factory; produces and repairs air units.</summary>
+    /// <summary>Air Factory; provides income and produces air units. No unit can move onto it.</summary>
     AirFactory = 2,
 
     /// <summary>Port; can be captured and is open to aircraft only. It produces nothing yet, because there are no sea units.</summary>
     Port = 3,
 
-    /// <summary>Land Factory; produces armoured ground units.</summary>
+    /// <summary>Land Factory; produces armoured ground units. No unit can move onto it.</summary>
     LandFactory = 4,
 }
