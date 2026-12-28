@@ -1,22 +1,21 @@
+using System;
+using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>
-/// Combat matchup table keyed by <see cref="UnitCategory"/>, calibrated to
-/// the manual's section-4 RELATIONS chart. The chart is per-model, but its
-/// rows are category-determined (all fighters share a row, both tanks share
-/// a row, &#x2026;), so a category matrix reproduces it faithfully.
+/// Reads the manual's section-4 RELATIONS chart (pp. 32&#x2013;33).
+/// The chart has one row per Blue model and one column per Red model, plus an
+/// [H] row and column for the commander. A Red attacker is read from the same
+/// cell, seen from the other side.
 /// </summary>
+/// <remarks>
+/// The chart's FACTORY row and column are not used: attacking a building
+/// follows <see cref="BaseAttackOnBuilding"/>.
+/// </remarks>
 public static class RelationsTable
 {
-    /// <summary>True if a category is an aircraft.</summary>
-    public static bool IsAir(UnitCategory category) => category
-        is UnitCategory.Attacker
-        or UnitCategory.Helicopter
-        or UnitCategory.Fighter
-        or UnitCategory.SupplyPlane;
-
     /// <summary>
     /// True if <paramref name="attacker"/> can engage <paramref name="defender"/>
     /// at all. Every unit carries at least a machine gun, so every adjacent
@@ -33,159 +32,95 @@ public static class RelationsTable
 
     /// <summary>
     /// Returns the pre-combat matchup outlook from the attacker's perspective,
-    /// calibrated to the manual's RELATIONS chart.
+    /// as the manual's RELATIONS chart gives it.
     /// </summary>
-    public static MatchupTier Outlook(UnitCategory attacker, UnitCategory defender)
+    /// <remarks>
+    /// A commander is always read from the [H] row or column, whatever its
+    /// model. A model fielded by the side that does not own it is read as its
+    /// counterpart on the other roster; no mission does that.
+    /// </remarks>
+    /// <param name="attacker">The attacking unit.</param>
+    /// <param name="defender">The defending unit.</param>
+    /// <returns>The outlook for <paramref name="attacker"/>.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attacker"/> or <paramref name="defender"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Both units are on the same side, or a unit's model is not on the chart.
+    /// </exception>
+    public static MatchupTier Outlook(Unit attacker, Unit defender)
     {
-        if (!CanEngage(attacker, defender))
+        if (attacker is null)
         {
-            return MatchupTier.CompleteDefeat;
+            throw new ArgumentNullException(nameof(attacker));
         }
-        return IsAir(defender)
-            ? AirDefenderOutlook(attacker, defender)
-            : GroundDefenderOutlook(attacker, defender);
+        if (defender is null)
+        {
+            throw new ArgumentNullException(nameof(defender));
+        }
+        if (attacker.Side == defender.Side)
+        {
+            throw new ArgumentException("The chart only covers units on opposite sides.", nameof(defender));
+        }
+
+        return attacker.Side == Side.Blue
+            ? BlueOutlook(attacker, defender, nameof(attacker), nameof(defender))
+            : SeenFromOtherSide(BlueOutlook(defender, attacker, nameof(defender), nameof(attacker)));
     }
 
     /// <summary>
     /// Base attack value (0&#x2013;15 scale) derived from the matchup tier.
-    /// Zero when the attacker cannot engage the defender.
     /// </summary>
-    public static int BaseAttack(UnitCategory attacker, UnitCategory defender)
+    /// <param name="attacker">The attacking unit.</param>
+    /// <param name="defender">The defending unit.</param>
+    /// <returns>The base attack value of <paramref name="attacker"/>.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attacker"/> or <paramref name="defender"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Both units are on the same side, or a unit's model is not on the chart.
+    /// </exception>
+    public static int BaseAttack(Unit attacker, Unit defender) => Outlook(attacker, defender) switch
     {
-        if (!CanEngage(attacker, defender))
-        {
-            return 0;
-        }
-        return Outlook(attacker, defender) switch
-        {
-            MatchupTier.TotalVictory => 11,
-            MatchupTier.AtAdvantage => 8,
-            MatchupTier.Equal => 6,
-            MatchupTier.AtDisadvantage => 3,
-            MatchupTier.CompleteDefeat => 2,
-            _ => 5,
-        };
+        MatchupTier.TotalVictory => 11,
+        MatchupTier.AtAdvantage => 8,
+        MatchupTier.Equal => 6,
+        MatchupTier.AtDisadvantage => 3,
+        _ => 2,
+    };
+
+    /// <summary>
+    /// Base attack value (0&#x2013;15 scale) of a unit of the given category
+    /// against a building. This is the game's own scale, not the chart's
+    /// FACTORY column.
+    /// </summary>
+    internal static int BaseAttackOnBuilding(UnitCategory attacker) => attacker switch
+    {
+        UnitCategory.BattleMissileLauncher or UnitCategory.BattleTank or UnitCategory.Attacker => 11,
+        UnitCategory.Commando or UnitCategory.FlakPanzer or UnitCategory.Helicopter => 8,
+        UnitCategory.Fighter or UnitCategory.SupplyVehicle or UnitCategory.SupplyPlane => 2,
+        _ => 6,
+    };
+
+    private static MatchupTier BlueOutlook(Unit blue, Unit red, string blueName, string redName)
+    {
+        var row = RelationsChart.RowOf(blue) ?? throw NotOnChart(blue, blueName);
+        return row.Against(red) ?? throw NotOnChart(red, redName);
     }
 
-    // The defender is an aircraft. CanEngage permits every pairing, so ground
-    // units other than the Flak Panzer land in the default arm.
-    private static MatchupTier AirDefenderOutlook(UnitCategory attacker, UnitCategory defender) => attacker switch
-    {
-        // Anti-air vehicles dominate every aircraft (manual: ◎ across the row).
-        UnitCategory.FlakPanzer => MatchupTier.TotalVictory,
-        UnitCategory.Fighter => defender switch
-        {
-            UnitCategory.Helicopter => MatchupTier.TotalVictory,
-            UnitCategory.SupplyPlane => MatchupTier.TotalVictory,
-            UnitCategory.Attacker => MatchupTier.AtAdvantage,
-            _ => MatchupTier.Equal,
-        },
-        // Ground-attack aircraft can defend themselves against other
-        // aircraft but lose a dogfight to a true fighter.
-        UnitCategory.Attacker => defender switch
-        {
-            UnitCategory.Fighter => MatchupTier.AtDisadvantage,
-            UnitCategory.SupplyPlane => MatchupTier.AtAdvantage,
-            _ => MatchupTier.Equal,
-        },
-        UnitCategory.Helicopter => defender switch
-        {
-            UnitCategory.Helicopter => MatchupTier.Equal,
-            UnitCategory.SupplyPlane => MatchupTier.AtAdvantage,
-            _ => MatchupTier.AtDisadvantage,
-        },
-        _ => MatchupTier.CompleteDefeat,
-    };
 
-    // The defender is on the ground.
-    private static MatchupTier GroundDefenderOutlook(UnitCategory attacker, UnitCategory defender) => attacker switch
+
+    private static ArgumentException NotOnChart(Unit unit, string paramName)
+        => new($"Unit type '{unit.Type.Id}' is not on the RELATIONS chart.", paramName);
+
+
+
+    private static MatchupTier SeenFromOtherSide(MatchupTier tier) => tier switch
     {
-        UnitCategory.Infantry => InfantryOutlook(defender),
-        UnitCategory.Commando => CommandoOutlook(defender),
-        UnitCategory.Jeep => defender is UnitCategory.Infantry or UnitCategory.SupplyVehicle
-            ? MatchupTier.Equal
-            : MatchupTier.AtDisadvantage,
-        UnitCategory.BattleMissileLauncher => MissileLauncherOutlook(defender),
-        UnitCategory.BattleTank => BattleTankOutlook(defender),
-        UnitCategory.FlakPanzer => FlakPanzerVsGroundOutlook(defender),
-        UnitCategory.Attacker => AttackerOutlook(defender),
-        UnitCategory.Helicopter => HelicopterVsGroundOutlook(defender),
-        // A Fighter strafing ground (M61 Vulcan) — always a poor matchup.
-        UnitCategory.Fighter => MatchupTier.CompleteDefeat,
-        // Supply vehicles and supply planes carry only a defensive machine
-        // gun; if they engage they take heavy losses.
-        UnitCategory.SupplyVehicle or UnitCategory.SupplyPlane => MatchupTier.CompleteDefeat,
+        MatchupTier.TotalVictory => MatchupTier.CompleteDefeat,
+        MatchupTier.AtAdvantage => MatchupTier.AtDisadvantage,
+        MatchupTier.AtDisadvantage => MatchupTier.AtAdvantage,
+        MatchupTier.CompleteDefeat => MatchupTier.TotalVictory,
         _ => MatchupTier.Equal,
-    };
-
-    private static MatchupTier InfantryOutlook(UnitCategory defender) => defender switch
-    {
-        UnitCategory.Infantry => MatchupTier.Equal,
-        UnitCategory.Commando => MatchupTier.AtDisadvantage,
-        UnitCategory.SupplyVehicle => MatchupTier.Equal,
-        _ => MatchupTier.CompleteDefeat,
-    };
-
-    private static MatchupTier CommandoOutlook(UnitCategory defender) => defender switch
-    {
-        UnitCategory.Infantry => MatchupTier.AtAdvantage,
-        UnitCategory.Commando => MatchupTier.Equal,
-        UnitCategory.SupplyVehicle => MatchupTier.AtAdvantage,
-        UnitCategory.BattleMissileLauncher => MatchupTier.AtDisadvantage,
-        // RPG-armed — can hurt armour, but loses the exchange.
-        UnitCategory.BattleTank => MatchupTier.AtDisadvantage,
-        _ => MatchupTier.CompleteDefeat,
-    };
-
-    private static MatchupTier MissileLauncherOutlook(UnitCategory defender) => defender switch
-    {
-        UnitCategory.Infantry => MatchupTier.TotalVictory,
-        UnitCategory.Commando => MatchupTier.AtAdvantage,
-        UnitCategory.SupplyVehicle => MatchupTier.TotalVictory,
-        UnitCategory.BattleMissileLauncher => MatchupTier.Equal,
-        UnitCategory.BattleTank => MatchupTier.AtAdvantage,
-        UnitCategory.FlakPanzer => MatchupTier.AtAdvantage,
-        _ => MatchupTier.Equal,
-    };
-
-    private static MatchupTier BattleTankOutlook(UnitCategory defender) => defender switch
-    {
-        UnitCategory.Infantry => MatchupTier.TotalVictory,
-        UnitCategory.Commando => MatchupTier.TotalVictory,
-        UnitCategory.Jeep => MatchupTier.TotalVictory,
-        UnitCategory.SupplyVehicle => MatchupTier.TotalVictory,
-        UnitCategory.BattleMissileLauncher => MatchupTier.AtAdvantage,
-        UnitCategory.FlakPanzer => MatchupTier.TotalVictory,
-        UnitCategory.BattleTank => MatchupTier.Equal,
-        _ => MatchupTier.Equal,
-    };
-
-    private static MatchupTier FlakPanzerVsGroundOutlook(UnitCategory defender) => defender switch
-    {
-        // Anti-air vehicles are poor against ground armour.
-        UnitCategory.BattleTank => MatchupTier.CompleteDefeat,
-        UnitCategory.BattleMissileLauncher => MatchupTier.AtDisadvantage,
-        UnitCategory.Infantry => MatchupTier.AtDisadvantage,
-        UnitCategory.Commando => MatchupTier.AtDisadvantage,
-        UnitCategory.SupplyVehicle => MatchupTier.AtAdvantage,
-        _ => MatchupTier.AtDisadvantage,
-    };
-
-    private static MatchupTier AttackerOutlook(UnitCategory defender) => defender switch
-    {
-        // Fixed-wing ground-attack — a tank-buster.
-        UnitCategory.BattleTank => MatchupTier.TotalVictory,
-        UnitCategory.FlakPanzer => MatchupTier.AtAdvantage,
-        UnitCategory.BattleMissileLauncher => MatchupTier.TotalVictory,
-        _ => MatchupTier.TotalVictory,
-    };
-
-    private static MatchupTier HelicopterVsGroundOutlook(UnitCategory defender) => defender switch
-    {
-        UnitCategory.BattleTank => MatchupTier.AtAdvantage,
-        UnitCategory.FlakPanzer => MatchupTier.AtDisadvantage,
-        UnitCategory.Infantry => MatchupTier.TotalVictory,
-        UnitCategory.Commando => MatchupTier.AtAdvantage,
-        _ => MatchupTier.AtAdvantage,
     };
 }

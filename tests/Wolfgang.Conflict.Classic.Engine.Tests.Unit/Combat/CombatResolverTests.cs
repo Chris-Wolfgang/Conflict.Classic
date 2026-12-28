@@ -73,7 +73,7 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void Resolve_when_fighter_strafes_tank_inflicts_chip_damage_and_defender_counters()
+    public void Resolve_when_fighter_strafes_tank_both_fight_as_equals()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Fighter, new HexCoord(0, 0));
         var def = Unit.FullStrength(new UnitId(2), Side.Red,  TestCatalog.Tank,    new HexCoord(1, 0));
@@ -81,13 +81,12 @@ public class CombatResolverTests : IClassFixture<CatalogFixture>
 
         var result = CombatResolver.Resolve(state, atk, def, new FixedRng(0));
 
-        // Fighter strafing Tank: CompleteDefeat tier => base 2, plains defense 0.
-        Assert.Equal(2, result.DamageToDefender);
+        // F-4E against a tank is Equal on the chart => base 6, plains defense 0.
+        Assert.Equal(6, result.DamageToDefender);
         Assert.False(result.DefenderDestroyed);
-        // Tank's coaxial MG can plink back at the Fighter (CompleteDefeat
-        // tier for the Tank too) — both take light chip damage.
+        // The tank counters at base 6, scaled by its remaining 9 of 15 HP => 3.
         Assert.True(result.DefenderCountered);
-        Assert.Equal(1, result.DamageToAttacker);
+        Assert.Equal(3, result.DamageToAttacker);
     }
 
     [Fact]

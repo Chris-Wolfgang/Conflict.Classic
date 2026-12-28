@@ -63,8 +63,9 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
 
         Assert.False(next.Units.ContainsKey(def.Id));
         Assert.Equal(GamePhase.PlayerTurn, next.Phase);
-        // Equal matchup pays 300; the T-80 is worth 6000, so Red loses 3000.
-        Assert.Equal(5300, next.Funds[Side.Blue]);
+        // An M60A3 is at disadvantage against a T-80, so the kill pays 600; the
+        // T-80 is worth 6000, so Red loses 3000.
+        Assert.Equal(5600, next.Funds[Side.Blue]);
         Assert.Equal(2000, next.Funds[Side.Red]);
     }
 

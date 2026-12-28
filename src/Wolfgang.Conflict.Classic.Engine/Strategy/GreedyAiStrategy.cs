@@ -84,10 +84,10 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
 
         // Pick the target whose matchup tier from our perspective is best.
         var bestTarget = targets[0];
-        var bestTier = (int)RelationsTable.Outlook(unit.Category, state.Units[bestTarget].Category);
+        var bestTier = (int)RelationsTable.Outlook(unit, state.Units[bestTarget]);
         for (var i = 1; i < targets.Count; i++)
         {
-            var tier = (int)RelationsTable.Outlook(unit.Category, state.Units[targets[i]].Category);
+            var tier = (int)RelationsTable.Outlook(unit, state.Units[targets[i]]);
             if (tier > bestTier)
             {
                 bestTier = tier;

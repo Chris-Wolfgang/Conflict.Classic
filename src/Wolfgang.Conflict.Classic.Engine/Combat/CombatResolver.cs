@@ -53,7 +53,7 @@ public static class CombatResolver
         var defenderDestroyed = defenderHpAfter == 0;
 
         var defenderCanCounter = !defenderDestroyed
-            && RelationsTable.BaseAttack(defender.Category, attacker.Category) > 0;
+            && CanHurt(defender, attacker);
 
         var dmgToAttacker = 0;
         var attackerDestroyed = false;
@@ -73,13 +73,23 @@ public static class CombatResolver
             DefenderDestroyed: defenderDestroyed,
             AttackerDestroyed: attackerDestroyed,
             DefenderCountered: defenderCanCounter,
-            AttackerOutlook: RelationsTable.Outlook(attacker.Category, defender.Category),
-            DefenderOutlook: RelationsTable.Outlook(defender.Category, attacker.Category));
+            AttackerOutlook: OutlookFor(attacker, defender),
+            DefenderOutlook: OutlookFor(defender, attacker));
     }
+
+    private static bool CanHurt(Unit shooter, Unit target)
+        => RelationsTable.BaseAttack(shooter, target) > 0;
+
+
+
+    private static MatchupTier OutlookFor(Unit shooter, Unit target)
+        => RelationsTable.Outlook(shooter, target);
+
+
 
     private static int ComputeDamage(Unit shooter, Unit target, Tile targetTile, IRandomSource rng)
     {
-        var baseAttack = RelationsTable.BaseAttack(shooter.Category, target.Category);
+        var baseAttack = RelationsTable.BaseAttack(shooter, target);
         if (baseAttack <= 0)
         {
             return 0;

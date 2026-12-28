@@ -13,7 +13,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// <summary>
 /// An immutable, data-driven catalog of every <see cref="UnitTypeDefinition"/>
 /// available in the game, loaded from the <c>unit-types.json</c> embedded
-/// resource. New units are added by editing the JSON — no code change.
+/// resource. A new unit is added by editing the JSON, and needs a place on
+/// the matchup chart in <c>Combat.RelationsTable</c>.
 /// </summary>
 public sealed class UnitCatalog
 {
