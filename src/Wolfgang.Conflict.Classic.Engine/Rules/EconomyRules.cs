@@ -23,9 +23,8 @@ public static class EconomyRules
     public const int FactoryDestroyedReward = 500;
 
     /// <summary>
-    /// The usual F.P. loss for a unit destroyed in combat: half its production
-    /// cost, rounded down. <see cref="UnitTypeDefinition.LossPenalty"/> is what
-    /// a type really costs, as a few models have their own value.
+    /// F.P. lost by the side that just lost a unit in combat. Equal to half
+    /// the destroyed unit's production cost (rounded down).
     /// </summary>
     /// <param name="destroyedUnitProductionCost">The destroyed unit's F.P. production cost.</param>
     public static int LoserPenalty(int destroyedUnitProductionCost)

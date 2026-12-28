@@ -11,7 +11,6 @@
       "maxFuel": 10,
       "maxAmmo": 0,
       "productionCost": 0,
-      "lossPenalty": 100,
       "hasManeuver5": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
@@ -177,7 +176,6 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "lossPenalty": 1800,
       "hasManeuver5": false,
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "MK83 Bomb"
@@ -283,7 +281,6 @@
       "maxFuel": 10,
       "maxAmmo": 0,
       "productionCost": 0,
-      "lossPenalty": 100,
       "hasManeuver5": false,
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
@@ -449,7 +446,6 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "lossPenalty": 1800,
       "hasManeuver5": false,
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"
