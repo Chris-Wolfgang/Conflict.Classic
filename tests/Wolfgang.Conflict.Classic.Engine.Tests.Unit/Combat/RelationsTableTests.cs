@@ -54,7 +54,7 @@ public class RelationsTableTests : IClassFixture<CatalogFixture>
     [Fact]
     public void Every_unit_can_hurt_every_enemy_except_infantry_against_tanks_the_A10_and_the_Su25()
     {
-        string[] immuneToInfantry = ["m60a3", "m1a1", "a10", "t62", "t80", "su25"];
+        HashSet<string> immuneToInfantry = new(StringComparer.Ordinal) { "m60a3", "m1a1", "a10", "t62", "t80", "su25" };
 
         foreach (var blueType in TestCatalog.Catalog.ForSide(Side.Blue))
         {
