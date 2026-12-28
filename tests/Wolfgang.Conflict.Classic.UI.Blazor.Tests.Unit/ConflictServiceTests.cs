@@ -329,7 +329,7 @@ public class ConflictServiceTests
         service.ConfirmAttack();
 
         Assert.Null(service.PendingAttack);
-        Assert.Contains($"-> building (4,-1) : HP {hitPoints} ->", service.EventLog[^1]);
+        Assert.Contains($"-> building (4,-1) : HP {hitPoints} ->", service.EventLog[^1], StringComparison.Ordinal);
         Assert.Equal(destroyed, service.EventLog[^1].EndsWith("DESTROYED", StringComparison.Ordinal));
     }
 
