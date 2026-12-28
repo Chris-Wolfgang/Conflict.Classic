@@ -39,6 +39,7 @@
             @LevelPicker
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
             <p>The level sets how many F.P. each side starts with.</p>
+            @BattleModePicker
             @MissionFilePicker
         </div>
     }
@@ -63,7 +64,14 @@
             }
 
             <aside class="side-panel">
-                @if (Service.PendingAttack is { } pa
+                @if (Service.Battle is { } battle)
+                {
+                    <BattlePanel Battle="battle"
+                                 HumanSide="Service.HumanSide"
+                                 OnOrder="Service.GiveOrder"
+                                 OnClose="Service.CloseBattle" />
+                }
+                else if (Service.PendingAttack is { } pa
                      && Service.CurrentState.Units.TryGetValue(pa.AttackerId, out var atkUnit))
                 {
                     var weapons = atkUnit.AvailableWeapons;
@@ -86,7 +94,7 @@
                         damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, bc, w);
                     }
                     <div class="attack-confirm">
-                        <h2>Attack with</h2>
+                        <h2>@(Service.CommandsBattles ? "Attack" : "Attack with")</h2>
                         <p>
                             <strong class="blue">@atkUnit.Type.ShortName</strong>
                             &rarr;
@@ -94,16 +102,23 @@
                         </p>
                         <p class="chart">Manual's chart: @OutlookText(chart)</p>
                         <div class="controls">
-                            @foreach (var weapon in weapons)
+                            @if (Service.CommandsBattles)
                             {
-                                <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
-                                    <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
-                                    <span class="damage">@DamageText(damage(weapon))</span>
-                                    @if (weapon == Weapon.Special)
-                                    {
-                                        <span class="shells">1 SHELL a shot, @atkUnit.Ammo left</span>
-                                    }
-                                </button>
+                                <button class="action-button attack" @onclick="Service.CommandAttack">Start the battle</button>
+                            }
+                            else
+                            {
+                                foreach (var weapon in weapons)
+                                {
+                                    <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
+                                        <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
+                                        <span class="damage">@DamageText(damage(weapon))</span>
+                                        @if (weapon == Weapon.Special)
+                                        {
+                                            <span class="shells">1 SHELL a shot, @atkUnit.Ammo left</span>
+                                        }
+                                    </button>
+                                }
                             }
                             <button class="action-button" @onclick="Service.CancelAttack">Cancel</button>
                         </div>
@@ -141,7 +156,7 @@
                     <p class="hint">@HintText</p>
                 }
 
-                @if (Service.PendingAttack is null)
+                @if (Service.PendingAttack is null && Service.Battle is null)
                 {
                     <div class="controls">
                         @if (Service.SelectedSupplySource() is { } source)
@@ -164,6 +179,7 @@
                             </button>
                         }
                     </div>
+                    @BattleModePicker
                 }
             </aside>
         </div>
@@ -212,6 +228,18 @@
             <option value="@MissionLevel.One">1</option>
             <option value="@MissionLevel.Two">2</option>
             <option value="@MissionLevel.Three">3</option>
+        </select>
+    </label>;
+
+    private const string Automatic = "automatic";
+    private const string OwnOrders = "orders";
+
+    private RenderFragment BattleModePicker => @<label class="battle-mode">
+        Battles
+        <select value="@(Service.CommandsBattles ? OwnOrders : Automatic)"
+                @onchange="e => Service.CommandsBattles = OwnOrders.Equals(e.Value)">
+            <option value="@Automatic">automatic</option>
+            <option value="@OwnOrders">I give the orders</option>
         </select>
     </label>;
 

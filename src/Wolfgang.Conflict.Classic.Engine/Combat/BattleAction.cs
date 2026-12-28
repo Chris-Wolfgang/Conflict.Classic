@@ -1,7 +1,7 @@
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
 /// <summary>What a combatant does in one round of a battle.</summary>
-internal enum BattleAction
+public enum BattleAction
 {
     /// <summary>Fires a weapon.</summary>
     Attack,

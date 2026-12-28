@@ -114,6 +114,20 @@ h1 {
 .attack-confirm .shells { font-size: 0.8rem; }
 .attack-confirm .controls { margin-top: 0.5rem; }
 
+.battle h2 { color: #e86048; margin: 0 0 0.4rem 0; font-size: 1.05rem; }
+.battle h3 { margin: 0.6rem 0 0.3rem 0; font-size: 0.9rem; }
+.battle .blue { color: #6890e8; }
+.battle .red { color: #e86060; }
+.battle .orders { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.battle .orders .action-button { padding: 0.35rem 0.6rem; }
+.battle .orders .action-button > * { display: block; }
+.battle .chances { font-size: 0.7rem; }
+.battle .hint, .battle .rounds { font-size: 0.8rem; }
+.battle .rounds { padding-left: 1.4rem; }
+
+.battle-mode { display: block; margin-top: 0.75rem; }
+.battle-mode select { padding: 0.35rem; font-family: inherit; }
+
 .board-and-panel {
     display: flex;
     gap: 1rem;

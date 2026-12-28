@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Units;
@@ -10,7 +11,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// the other in its sights attacks and the other defends. After an attack the
 /// defender may find its attacker and strike back, or both lose sight of each
 /// other and search. It ends when one is destroyed or escapes, or when either
-/// has attacked five times. All chances are out of 256.
+/// has attacked five times. All chances are out of 256. In the original's NORMAL
+/// mode a player gives one side's orders, and the rest is the same.
 /// </summary>
 internal sealed class Battle
 {
@@ -28,34 +30,57 @@ internal sealed class Battle
     private readonly Combatant _attacker;
     private readonly Combatant _defender;
     private readonly IRandomSource _rng;
+    private readonly Queue<BattleOrder> _orders;
+    private readonly List<BattleRound> _rounds = [];
 
     /// <summary>The one that acts first in the next round.</summary>
     private Combatant _first;
 
 
 
-    public Battle(Combatant attacker, Combatant defender, IRandomSource rng)
+    public Battle(Combatant attacker, Combatant defender, IRandomSource rng, IEnumerable<BattleOrder>? orders = null)
     {
         _attacker = attacker;
         _defender = defender;
         _rng = rng;
         _first = attacker;
+        _orders = new Queue<BattleOrder>(orders ?? []);
     }
 
 
 
+    public IReadOnlyList<BattleRound> Rounds => _rounds;
+
+    /// <summary>What the battle waits for, if the player's orders ran out before it was over.</summary>
+    public BattleChoice? Choice { get; private set; }
+
+
+
+    /// <summary>Fights until the battle is over or waits for an order.</summary>
+    /// <returns>How both sides stand then.</returns>
+    /// <exception cref="InvalidOperationException">An order is not among those the player could choose.</exception>
     public BattleResult Fight()
     {
         FirstSighting();
         for (var round = 0; round < MaxRounds; round++)
         {
             var second = Opponent(_first);
-            Choose(_first, second);
-            Choose(second, _first);
-            if (!FightRound())
+            if (!Choose(_first, second) || !Choose(second, _first))
             {
                 break;
             }
+
+            var goesOn = FightRound();
+            _rounds.Add(new BattleRound(_attacker.CurrentOrder, _defender.CurrentOrder, _attacker.HitPoints, _defender.HitPoints));
+            if (!goesOn)
+            {
+                break;
+            }
+        }
+
+        if (_orders.Count > 0)
+        {
+            throw new InvalidOperationException("There are more orders than the battle has rounds.");
         }
 
         return new BattleResult
@@ -87,23 +112,104 @@ internal sealed class Battle
 
 
 
-    private void Choose(Combatant self, Combatant enemy)
+    /// <summary>Settles what one side does this round. Returns false if it waits for an order.</summary>
+    private bool Choose(Combatant self, Combatant enemy)
     {
+        if (self.IsCommanded)
+        {
+            return Obey(self, enemy);
+        }
+
         if (self.HasSight)
         {
-            self.Action = BattleAction.Attack;
-            self.Attacks++;
-            self.Weapon = ChooseWeapon(self, enemy);
-            if (self.Weapon == Weapon.Special)
-            {
-                self.Ammo--;
-            }
-
-            return;
+            Attack(self, ChooseWeapon(self, enemy));
+            return true;
         }
 
         self.Action = WantsToRetreat(self, enemy) ? BattleAction.Retreat : BattleAction.Defend;
         self.Maneuver = ChooseManeuver(self, enemy);
+        return true;
+    }
+
+
+
+    private static void Attack(Combatant self, Weapon weapon)
+    {
+        self.Action = BattleAction.Attack;
+        self.Attacks++;
+        self.Weapon = weapon;
+        if (weapon == Weapon.Special)
+        {
+            self.Ammo--;
+        }
+    }
+
+
+
+    private bool Obey(Combatant self, Combatant enemy)
+    {
+        var possible = PossibleOrders(self, enemy);
+        if (_orders.Count == 0)
+        {
+            var enemyOrder = ReferenceEquals(self, _first) ? null : enemy.CurrentOrder;
+            Choice = new BattleChoice(possible, self.HasSight, enemy.HasSight, enemyOrder);
+            return false;
+        }
+
+        var order = _orders.Dequeue();
+        if (!possible.Contains(order))
+        {
+            throw new InvalidOperationException($"The order {order} is not possible now.");
+        }
+
+        if (order.Weapon is { } weapon)
+        {
+            Attack(self, weapon);
+            return true;
+        }
+
+        self.Action = order.Action;
+        self.Maneuver = order.Maneuver!;
+        return true;
+    }
+
+
+
+    /// <summary>
+    /// One that has the enemy in its sights can attack. It has to if the enemy
+    /// does not see it; otherwise it can also maneuver.
+    /// </summary>
+    private static List<BattleOrder> PossibleOrders(Combatant self, Combatant enemy)
+    {
+        var orders = new List<BattleOrder>();
+        if (self.HasSight)
+        {
+            if (self.CanUseSpecial(enemy))
+            {
+                orders.Add(BattleOrder.Attack(Weapon.Special));
+            }
+
+            orders.Add(BattleOrder.Attack(Weapon.Gun));
+            if (!enemy.HasSight)
+            {
+                return orders;
+            }
+        }
+
+        foreach (var maneuver in self.Profile.Maneuvers.All)
+        {
+            orders.Add(BattleOrder.Defend(maneuver));
+        }
+
+        if (self.MayRetreat)
+        {
+            foreach (var maneuver in self.Profile.Maneuvers.All)
+            {
+                orders.Add(BattleOrder.Retreat(maneuver));
+            }
+        }
+
+        return orders;
     }
 
 
@@ -170,10 +276,10 @@ internal sealed class Battle
             return AttackDefender(_defender, _attacker);
         }
 
-        // No unit fears one that fears it, so at most one of them runs.
         if (_attacker.Action == BattleAction.Retreat)
         {
-            return Pursue(_attacker);
+            // Nobody pays for a retreat if both run.
+            return _defender.Action != BattleAction.Retreat && Pursue(_attacker);
         }
 
         return _defender.Action == BattleAction.Retreat ? Pursue(_defender) : Search();
@@ -226,6 +332,7 @@ internal sealed class Battle
         }
         if (target.Action == BattleAction.Retreat)
         {
+            target.HasSight = false;
             return true; // the shooter keeps it in its sights
         }
 
@@ -240,6 +347,7 @@ internal sealed class Battle
     {
         var pursuer = Opponent(runner);
         pursuer.HasSight = Chance(SightingChance(pursuer, runner));
+        runner.HasSight = false;
         _first = pursuer;
         runner.Escaped = !pursuer.HasSight;
         return pursuer.HasSight;

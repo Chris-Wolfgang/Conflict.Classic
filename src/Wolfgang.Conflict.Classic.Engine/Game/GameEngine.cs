@@ -249,6 +249,81 @@ public sealed class GameEngine
     /// <exception cref="InvalidOperationException">The attack is illegal under <see cref="AttackRules"/>.</exception>
     public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null, bool attackerMayRetreat = false)
     {
+        var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
+        var rng = new SeededRandomSource(state.RandomSeed);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
+        return AfterBattle(state, attacker, defender, CombatResolver.Resolve(state, attacker, defender, used, rng, attackerMayRetreat));
+    }
+
+
+
+    /// <summary>
+    /// Fights an attack on a unit in the original game's NORMAL mode, in which a
+    /// player gives one side's orders round by round. Call it with no orders
+    /// first, then again with one order more each time, taken from
+    /// <see cref="BattleReport.Choice"/>, until the battle is over.
+    /// </summary>
+    /// <param name="state">The game before the battle. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="defenderId">The unit it attacks.</param>
+    /// <param name="commandedSide">The side whose orders the player gives.</param>
+    /// <param name="orders">All orders the player has given in this battle.</param>
+    /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="state"/> or <paramref name="orders"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, UnitId defenderId, Side commandedSide, IReadOnlyList<BattleOrder> orders)
+    {
+        var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
+        var battle = new Battle
+        (
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: attacker.Side == commandedSide),
+            Combatant.FromUnit(state, defender, mayRetreat: true, isCommanded: defender.Side == commandedSide),
+            new SeededRandomSource(state.RandomSeed),
+            orders ?? throw new ArgumentNullException(nameof(orders))
+        );
+        return Report(battle, result => AfterBattle(state, attacker, defender, result));
+    }
+
+
+
+    /// <summary>
+    /// Fights an attack on a factory with a player's orders, as
+    /// <see cref="CommandAttack(GameState, UnitId, UnitId, Side, IReadOnlyList{BattleOrder})"/>
+    /// does an attack on a unit. A factory cannot retreat.
+    /// </summary>
+    /// <param name="state">The game before the battle. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="buildingCoord">The hex of the factory.</param>
+    /// <param name="commandedSide">The side whose orders the player gives.</param>
+    /// <param name="orders">All orders the player has given in this battle.</param>
+    /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="state"/> or <paramref name="orders"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, HexCoord buildingCoord, Side commandedSide, IReadOnlyList<BattleOrder> orders)
+    {
+        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        var battle = new Battle
+        (
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: attacker.Side == commandedSide),
+            Combatant.FromFactory(state.Map.Tiles[buildingCoord], isCommanded: state.GetBuildingOwner(buildingCoord) == commandedSide),
+            new SeededRandomSource(state.RandomSeed),
+            orders ?? throw new ArgumentNullException(nameof(orders))
+        );
+        return Report(battle, result => AfterFactoryBattle(state, attacker, buildingCoord, result));
+    }
+
+
+
+    private static BattleReport Report(Battle battle, Func<BattleResult, GameState> settle)
+    {
+        var standing = battle.Fight();
+        return new BattleReport(battle.Rounds, standing, battle.Choice, battle.Choice is null ? settle(standing) : null);
+    }
+
+
+
+    private static (Unit Attacker, Unit Defender) CheckAttack(GameState state, UnitId attackerId, UnitId defenderId)
+    {
         if (state is null)
         {
             throw new ArgumentNullException(nameof(state));
@@ -274,19 +349,22 @@ public sealed class GameEngine
             throw new InvalidOperationException($"{attackerId} cannot attack {defenderId}.");
         }
 
-        var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
-        var result = CombatResolver.Resolve(state, attacker, defender, used, rng, attackerMayRetreat);
+        return (attacker, defender);
+    }
 
+
+
+    private static GameState AfterBattle(GameState state, Unit attacker, Unit defender, BattleResult result)
+    {
         var updatedUnits = CopyUnits(state.Units);
         ApplyToAttacker(updatedUnits, attacker, result);
         if (result.DefenderDestroyed)
         {
-            updatedUnits.Remove(defenderId);
+            updatedUnits.Remove(defender.Id);
         }
         else
         {
-            updatedUnits[defenderId] = defender with { HitPoints = result.DefenderHitPoints, Ammo = result.DefenderAmmo };
+            updatedUnits[defender.Id] = defender with { HitPoints = result.DefenderHitPoints, Ammo = result.DefenderAmmo };
         }
 
         var updatedFunds = SettleBattle(state.Funds, attacker, defender.Side, defender.Type.LossPenalty, result);
@@ -314,6 +392,16 @@ public sealed class GameEngine
     /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
     public GameState AttackBuilding(GameState state, UnitId attackerId, HexCoord buildingCoord, Weapon? weapon = null)
     {
+        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        var rng = new SeededRandomSource(state.RandomSeed);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
+        return AfterFactoryBattle(state, attacker, buildingCoord, CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng));
+    }
+
+
+
+    private static Unit CheckFactoryAttack(GameState state, UnitId attackerId, HexCoord buildingCoord)
+    {
         if (state is null)
         {
             throw new ArgumentNullException(nameof(state));
@@ -335,9 +423,13 @@ public sealed class GameEngine
             throw new InvalidOperationException($"{attackerId} cannot attack the building at {buildingCoord}.");
         }
 
-        var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
-        var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng);
+        return attacker;
+    }
+
+
+
+    private static GameState AfterFactoryBattle(GameState state, Unit attacker, HexCoord buildingCoord, BattleResult result)
+    {
         var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.DefenderHitPoints);
 
         var newUnits = CopyUnits(state.Units);
