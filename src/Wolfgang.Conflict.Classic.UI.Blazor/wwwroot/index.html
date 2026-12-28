@@ -31,7 +31,10 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            // Revoke later, not here: a browser that starts the download only
+            // after this function returns would find the URL already gone. The
+            // blob is a small text file, so a generous delay costs nothing.
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
         };
     </script>
 </body>
