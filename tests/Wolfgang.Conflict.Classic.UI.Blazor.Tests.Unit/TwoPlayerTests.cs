@@ -1,8 +1,6 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Players;
-using Wolfgang.Conflict.Classic.Engine.Strategy;
 using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
 using Xunit;
