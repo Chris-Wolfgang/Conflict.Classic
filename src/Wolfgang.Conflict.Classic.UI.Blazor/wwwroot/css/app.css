@@ -322,13 +322,6 @@ h1 {
     box-shadow: 0 0 0 3px rgba(252, 225, 140, 0.45) inset;
 }
 
-.production-slot.ai-preview {
-    /* Superseded by the louder rule further down. Kept as a single
-       fallback color so a missing class state can't fall through to
-       the default disabled grey. */
-    border-color: #4ee04e;
-}
-
 .slot-name {
     font-weight: bold;
     font-size: 0.95rem;
@@ -337,11 +330,6 @@ h1 {
 .slot-cost {
     font-size: 0.8rem;
     color: #a0a0c0;
-}
-
-.slot-cost-locked {
-    font-size: 0.8rem;
-    color: #555;
 }
 
 .slot-empty-marker {

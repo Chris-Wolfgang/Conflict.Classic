@@ -66,6 +66,4 @@ public static class NesPalette
     public const string Selection = "#fce18c";
     /// <summary>Damage indicator colour.</summary>
     public const string Damage = "#e02c2c";
-    /// <summary>Default UI text colour.</summary>
-    public const string Text = "#e8e8e8";
 }

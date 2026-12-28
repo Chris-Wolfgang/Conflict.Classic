@@ -23,7 +23,4 @@ public sealed record PendingAttackInfo(
     /// <summary>Creates a pending unit-vs-building attack.</summary>
     public static PendingAttackInfo Building(UnitId attacker, HexCoord buildingCoord) =>
         new(attacker, TargetUnitId: null, buildingCoord);
-
-    /// <summary>True if this pending attack targets a building.</summary>
-    public bool IsBuildingAttack => TargetBuildingCoord is not null;
 }
