@@ -14,9 +14,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Game;
 public static class MissionLoader
 {
     /// <summary>
-    /// Loads Mission 01: First Strike. Map data and the unit catalog come
-    /// from embedded JSON resources; unit placement is hardcoded here for
-    /// MVP and will move to data in a future milestone.
+    /// Loads Mission 01: First Strike, with the terrain, units and starting
+    /// F.P. of the original game's first map. Map data and the unit catalog
+    /// come from embedded JSON resources; unit placement and F.P. are
+    /// hardcoded here for MVP and will move to data in a future milestone.
     /// </summary>
     /// <param name="cancellationToken">Token used to cancel the underlying I/O.</param>
     /// <returns>The composed <see cref="MissionDefinition"/>.</returns>
@@ -28,34 +29,32 @@ public static class MissionLoader
 
         var catalog = await UnitCatalog.LoadEmbeddedAsync(cancellationToken).ConfigureAwait(false);
 
+        // The forces of the original's first map. Each side starts beside its
+        // two factories, on its own end of the island.
         var placements = new List<UnitPlacement>
         {
-            // Blue: commander M1A1 guards the Factory at (1,6); mixed-arms
-            // force fans out around it. The commander's "H" badge is the HQ
-            // — there is no separate HQ building.
-            new(Side.Blue, "m1a1",        new HexCoord(1, 7), IsCommander: true),
-            new(Side.Blue, "us-infantry",   new HexCoord(2, 6), IsCommander: false),
-            new(Side.Blue, "us-commando", new HexCoord(3, 7), IsCommander: false),
-            new(Side.Blue, "m60a3",       new HexCoord(2, 7), IsCommander: false),
-            new(Side.Blue, "m151",        new HexCoord(0, 6), IsCommander: false),
-            new(Side.Blue, "m48",         new HexCoord(2, 8), IsCommander: false),
-            new(Side.Blue, "ah1s",        new HexCoord(0, 5), IsCommander: false),
-            new(Side.Blue, "a10",         new HexCoord(2, 5), IsCommander: false),
-            new(Side.Blue, "f4e",         new HexCoord(2, 4), IsCommander: false),
+            new(Side.Blue, "m1a1",            new HexCoord(6, 6), IsCommander: true),
+            new(Side.Blue, "us-infantry",     new HexCoord(3, 6), IsCommander: false),
+            new(Side.Blue, "us-commando",     new HexCoord(3, 7), IsCommander: false),
+            new(Side.Blue, "m151",            new HexCoord(4, 6), IsCommander: false),
+            new(Side.Blue, "ah1s",            new HexCoord(4, 7), IsCommander: false),
+            new(Side.Blue, "us-supply-truck", new HexCoord(6, 5), IsCommander: false),
 
-            // Red: commander T-80 guards the Factory at (9,-4); mirrored
-            // mixed-arms force around it.
-            new(Side.Red, "t80",          new HexCoord(11, -5), IsCommander: true),
-            new(Side.Red, "red-infantry", new HexCoord(10, -4), IsCommander: false),
-            new(Side.Red, "red-commando", new HexCoord(10, -3), IsCommander: false),
-            new(Side.Red, "t62",          new HexCoord(10, -5), IsCommander: false),
-            new(Side.Red, "brdm2",        new HexCoord(11, -4), IsCommander: false),
-            new(Side.Red, "zsu23",        new HexCoord(11, -3), IsCommander: false),
-            new(Side.Red, "mi24",         new HexCoord(6,  -1), IsCommander: false),
-            new(Side.Red, "su25",         new HexCoord(8,  -2), IsCommander: false),
-            new(Side.Red, "mig23",        new HexCoord(8,  -3), IsCommander: false),
+            new(Side.Red, "t80",              new HexCoord(20, -8), IsCommander: true),
+            new(Side.Red, "red-infantry",     new HexCoord(21, -8), IsCommander: false),
+            new(Side.Red, "red-commando",     new HexCoord(21, -7), IsCommander: false),
+            new(Side.Red, "brdm2",            new HexCoord(18, -7), IsCommander: false),
+            new(Side.Red, "mi24",             new HexCoord(20, -7), IsCommander: false),
+            new(Side.Red, "red-supply-truck", new HexCoord(18, -6), IsCommander: false),
         };
 
-        return new MissionDefinition(map, catalog, placements);
+        // The easiest of the original's three settings for one player.
+        var startingFunds = new Dictionary<Side, int>
+        {
+            [Side.Blue] = 5000,
+            [Side.Red] = 10000,
+        };
+
+        return new MissionDefinition(map, catalog, placements, startingFunds);
     }
 }

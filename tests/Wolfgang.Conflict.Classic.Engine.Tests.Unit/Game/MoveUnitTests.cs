@@ -24,7 +24,7 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
     public async Task MoveUnit_when_destination_is_reachable_advances_unit_and_deducts_path_cost_from_moves_only()
     {
         var (engine, state, infantry) = await Setup();
-        var dest = new HexCoord(3, 6); // one step east from (2, 6) on plains
+        var dest = new HexCoord(4, 5); // one step from (3, 6), on plains
 
         var next = engine.MoveUnit(state, infantry.Id, dest);
         var moved = next.Units[infantry.Id];
@@ -40,11 +40,11 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
     {
         var (engine, state, infantry) = await Setup();
 
-        var afterFirst = engine.MoveUnit(state, infantry.Id, new HexCoord(3, 6));
+        var afterFirst = engine.MoveUnit(state, infantry.Id, new HexCoord(4, 5));
 
         // The unit still has MovesRemaining, but one move action per turn.
         Assert.Throws<InvalidOperationException>(() =>
-            engine.MoveUnit(afterFirst, infantry.Id, new HexCoord(4, 6)));
+            engine.MoveUnit(afterFirst, infantry.Id, new HexCoord(5, 5)));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
     {
         var (engine, state, infantry) = await Setup();
 
-        var afterMove = engine.MoveUnit(state, infantry.Id, new HexCoord(3, 6));
+        var afterMove = engine.MoveUnit(state, infantry.Id, new HexCoord(4, 5));
 
         Assert.Empty(engine.GetLegalMoves(afterMove, infantry.Id));
     }
@@ -107,7 +107,7 @@ public class MoveUnitTests : IClassFixture<CatalogFixture>
 
         var moves = engine.GetLegalMoves(state, infantry.Id);
 
-        Assert.Contains(new HexCoord(3, 6), moves);
+        Assert.Contains(new HexCoord(4, 5), moves);
         Assert.DoesNotContain(infantry.Coord, moves);
     }
 }

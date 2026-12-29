@@ -78,8 +78,8 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         // it owns both kinds of factory; the cities and airports are neutral.
         var after = engine.EndTurn(state);
 
-        // The starting war-chest is 5000.
-        Assert.Equal(5000, after.Funds[Side.Red]);
+        // Both still have exactly their starting F.P.
+        Assert.Equal(10000, after.Funds[Side.Red]);
         Assert.Equal(5000, after.Funds[Side.Blue]);
     }
 
@@ -90,10 +90,10 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         var mission = await MissionLoader.LoadMission01Async();
         var state = engine.StartGame(mission, randomSeed: 1);
 
-        // Move Blue's infantry one hex to its east.
+        // Move Blue's infantry one hex.
         var infantry = state.Units.Values.Single(u => u.Side == Side.Blue && u.Type == TestCatalog.Infantry);
         var fuelBefore = infantry.Fuel;
-        state = engine.MoveUnit(state, infantry.Id, new HexCoord(3, 6));
+        state = engine.MoveUnit(state, infantry.Id, new HexCoord(4, 5));
         Assert.Equal(fuelBefore, state.Units[infantry.Id].Fuel); // not yet drained
 
         state = engine.EndTurn(state); // Blue ends -> drain happens for Blue movers
@@ -108,7 +108,7 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         var mission = await MissionLoader.LoadMission01Async();
         var state = engine.StartGame(mission, randomSeed: 1);
 
-        var blueIdle = state.Units.Values.Single(u => u.Side == Side.Blue && u.Type == TestCatalog.Fighter);
+        var blueIdle = state.Units.Values.Single(u => u.Side == Side.Blue && u.Type == TestCatalog.Get("ah1s"));
         var fuelBefore = blueIdle.Fuel;
 
         state = engine.EndTurn(state);

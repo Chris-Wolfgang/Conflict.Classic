@@ -35,14 +35,6 @@ public sealed class GameEngine
         ValidateBuildLists(mission);
         var units = BuildStartingUnits(mission);
 
-        // Starting F.P. — both sides begin with a small war-chest so
-        // they can build something on turn one without grinding.
-        var funds = new Dictionary<Side, int>
-        {
-            [Side.Blue] = 5000,
-            [Side.Red]  = 5000,
-        };
-
         return new GameState(
             map: mission.Map,
             catalog: mission.Catalog,
@@ -51,10 +43,27 @@ public sealed class GameEngine
             nextToAct: Side.Blue,
             turnNumber: 1,
             phase: GamePhase.PlayerTurn,
-            funds: funds,
+            funds: CopyStartingFunds(mission),
             winner: null,
             randomSeed: randomSeed);
     }
+
+    private static Dictionary<Side, int> CopyStartingFunds(MissionDefinition mission)
+    {
+        var funds = new Dictionary<Side, int>();
+        foreach (var side in new[] { Side.Blue, Side.Red })
+        {
+            if (!mission.StartingFunds.TryGetValue(side, out var amount) || amount < 0)
+            {
+                throw new ArgumentException($"The mission must give {side} starting F.P. of 0 or more.", nameof(mission));
+            }
+            funds.Add(side, amount);
+        }
+
+        return funds;
+    }
+
+
 
     private static void ValidateBuildLists(MissionDefinition mission)
     {

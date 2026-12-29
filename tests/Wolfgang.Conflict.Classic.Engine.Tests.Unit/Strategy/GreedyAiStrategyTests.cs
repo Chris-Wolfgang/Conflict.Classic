@@ -146,7 +146,7 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var action = await new GreedyAiStrategy().ChooseNextActionAsync(richRed, Side.Red);
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
-        Assert.Equal(new HexCoord(7, -2), action.Hex); // Red Airbase
+        Assert.Equal(new HexCoord(19, -7), action.Hex); // Red Airbase
         // Most expensive Red air roster: MiG-29 Fulcrum at 6200 F.P.
         // (MiG-33 / Su-27 are catalog units but not on this map's list.)
         Assert.Equal("mig29", action.ProduceTypeId);
@@ -159,13 +159,13 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var engine = new GameEngine();
         var start = engine.StartGame(mission, randomSeed: 1);
         var afterBlueEnd = engine.EndTurn(start);
-        // Nothing stands on the Red factory hex (9,-4), so it can produce.
+        // Nothing stands on the Red factory hex (19,-8), so it can produce.
         var turn2 = WithFundsAndTurn(afterBlueEnd, redFunds: 10_000, turnNumber: 2);
 
         var action = await new GreedyAiStrategy().ChooseNextActionAsync(turn2, Side.Red);
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
-        Assert.Equal(new HexCoord(9, -4), action.Hex); // Red Factory
+        Assert.Equal(new HexCoord(19, -8), action.Hex); // Red Factory
         // Most expensive Red land roster: T-80 at 6000 F.P.
         Assert.Equal("t80", action.ProduceTypeId);
     }

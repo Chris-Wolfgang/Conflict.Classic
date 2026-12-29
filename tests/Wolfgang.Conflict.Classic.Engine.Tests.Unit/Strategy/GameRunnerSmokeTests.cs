@@ -64,8 +64,8 @@ public class GameRunnerSmokeTests
         // changed behaviour; update the expected values only if that was
         // intended.
         Assert.Equal(GamePhase.GameOver, final.Phase);
-        Assert.Equal(Side.Blue, final.Winner);
-        Assert.Equal(3, final.TurnNumber);
+        Assert.Equal(Side.Red, final.Winner);
+        Assert.Equal(11, final.TurnNumber);
     }
 
     [Fact]

@@ -64,9 +64,9 @@ public class MapLoaderTests
     {
         var map = await MapLoader.LoadEmbeddedAsync("Wolfgang.Conflict.Classic.Engine.Maps.mission01.json");
 
-        Assert.Equal(12, map.Width);
-        Assert.Equal(10, map.Height);
-        Assert.Equal(120, map.Tiles.Count);
+        Assert.Equal(24, map.Width);
+        Assert.Equal(12, map.Height);
+        Assert.Equal(288, map.Tiles.Count);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class MapLoaderTests
 
         Assert.Equal(2, airports.Count);
         Assert.All(airports, a => Assert.Null(a.Owner));
-        Assert.All(airFactories, f => Assert.Equal(4, airports.Min(a => a.Coord.DistanceTo(f.Coord))));
+        Assert.All(airFactories, f => Assert.Equal(7, airports.Min(a => a.Coord.DistanceTo(f.Coord))));
     }
 
 
