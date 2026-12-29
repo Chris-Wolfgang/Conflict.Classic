@@ -38,7 +38,7 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
         var tiles = MapDefinition.EnumerateCoords(10, 5)
             .Select(c => new Tile(c, Terrain.Plains, BuildingAt(c), OwnerAt(c)));
         return new GameState(
-            new MapDefinition("engine-guards", 10, 5, tiles),
+            new MapDefinition("engine-guards", 10, 5, tiles, new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> { [(BuildingKind.LandFactory, Side.Blue)] = ["us-infantry"] }),
             TestCatalog.Catalog,
             TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4)),
             new Dictionary<HexCoord, Side>(),

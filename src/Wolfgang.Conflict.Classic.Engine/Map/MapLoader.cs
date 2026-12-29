@@ -21,6 +21,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Map;
 ///   "name": "Mission 01: First Strike",
 ///   "width": 12,
 ///   "height": 10,
+///   "buildLists": [
+///     { "building": "LandFactory", "side": "Blue", "units": ["us-infantry", "m1a1"] },
+///     ...
+///   ],
 ///   "tiles": [
 ///     { "q": 0, "r": 0, "terrain": "Plains", "building": null, "owner": null },
 ///     ...
@@ -127,9 +131,10 @@ public static class MapLoader
             tiles.Add(BuildTile(t, tiles.Count, paramName));
         }
 
+        var buildLists = ReadBuildLists(doc.BuildLists, paramName);
         try
         {
-            return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles);
+            return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles, buildLists);
         }
         catch (ArgumentException ex)
         {
@@ -137,6 +142,31 @@ public static class MapLoader
             // only knows the JSON it passed in.
             throw new ArgumentException("Map JSON does not describe a valid map: " + ex.Message, paramName, ex);
         }
+    }
+
+
+
+    private static Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> ReadBuildLists(
+        List<BuildListDocument?>? documents,
+        string paramName)
+    {
+        var lists = new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>();
+        foreach (var document in documents ?? [])
+        {
+            if (document is not { Building: { } building, Side: { } side, Units: { } units } || units.Contains(null)
+                || !Enum.IsDefined(typeof(BuildingKind), building) || !Enum.IsDefined(typeof(Side), side))
+            {
+                throw new ArgumentException("A build list of the map JSON has a missing or unknown 'building', 'side' or 'units'.", paramName);
+            }
+            if (lists.ContainsKey((building, side)))
+            {
+                throw new ArgumentException($"The map JSON has two build lists for {side}'s {building}.", paramName);
+            }
+
+            lists.Add((building, side), units!);
+        }
+
+        return lists;
     }
 
 
@@ -178,6 +208,9 @@ public static class MapLoader
         [JsonPropertyName("height")]
         public int Height { get; set; }
 
+        [JsonPropertyName("buildLists")]
+        public List<BuildListDocument?>? BuildLists { get; set; }
+
         [JsonPropertyName("tiles")]
         public List<TileDocument?>? Tiles { get; set; }
     }
@@ -185,6 +218,18 @@ public static class MapLoader
     // The JSON serializer sets these properties; InspectCode does not see that
     // for a class that is only used as the item of a list.
     // ReSharper disable UnusedAutoPropertyAccessor.Local
+    private sealed class BuildListDocument
+    {
+        [JsonPropertyName("building")]
+        public BuildingKind? Building { get; set; }
+
+        [JsonPropertyName("side")]
+        public Side? Side { get; set; }
+
+        [JsonPropertyName("units")]
+        public List<string?>? Units { get; set; }
+    }
+
     private sealed class TileDocument
     {
         [JsonPropertyName("q")]

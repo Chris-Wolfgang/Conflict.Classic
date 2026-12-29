@@ -121,7 +121,7 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         Assert.Equal(StrategyActionKind.Build, action.Kind);
         Assert.Equal(new HexCoord(7, -2), action.Hex); // Red Airbase
         // Most expensive Red air roster: MiG-29 Fulcrum at 6200 F.P.
-        // (MiG-33 / Su-27 are catalog units but not in the curated 6.)
+        // (MiG-33 / Su-27 are catalog units but not on this map's list.)
         Assert.Equal("mig29", action.ProduceTypeId);
     }
 
@@ -139,8 +139,8 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
         Assert.Equal(new HexCoord(9, -4), action.Hex); // Red Factory
-        // Most expensive Red land roster: SA-8 SAM at 4600 F.P. (the T-80 is not in the roster).
-        Assert.Equal("sa8", action.ProduceTypeId);
+        // Most expensive Red land roster: T-80 at 6000 F.P.
+        Assert.Equal("t80", action.ProduceTypeId);
     }
 
     private static GameState WithFundsAndTurn(GameState s, int redFunds, int turnNumber) =>

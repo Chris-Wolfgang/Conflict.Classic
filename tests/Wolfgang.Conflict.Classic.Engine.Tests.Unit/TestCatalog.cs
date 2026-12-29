@@ -46,7 +46,7 @@ internal static class TestCatalog
     /// <summary>US Infantry — Blue foot soldier.</summary>
     public static UnitTypeDefinition Infantry => Catalog.Get("us-infantry");
 
-    /// <summary>M60A3 — Blue battle tank (the MBT in the land-factory roster; the M1A1 is not in it).</summary>
+    /// <summary>M60A3 — Blue battle tank.</summary>
     public static UnitTypeDefinition Tank => Catalog.Get("m60a3");
 
     /// <summary>F-4E Phantom II — Blue fighter.</summary>

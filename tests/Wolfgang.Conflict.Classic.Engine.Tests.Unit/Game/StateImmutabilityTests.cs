@@ -113,7 +113,7 @@ public class StateImmutabilityTests : IClassFixture<CatalogFixture>
 
         return new GameState
         (
-            new MapDefinition("immutability", 10, 5, tiles),
+            new MapDefinition("immutability", 10, 5, tiles, new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> { [(BuildingKind.LandFactory, Side.Blue)] = ["us-infantry"] }),
             TestCatalog.Catalog,
             TestCommanders.AddMissing(units, blueHex: new HexCoord(0, 4), redHex: new HexCoord(9, -4)),
             new Dictionary<HexCoord, Side>(),

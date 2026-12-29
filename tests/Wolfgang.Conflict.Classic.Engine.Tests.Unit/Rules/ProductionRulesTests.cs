@@ -14,10 +14,12 @@ namespace Wolfgang.Conflict.Classic.Engine.Tests.Rules;
 
 public class ProductionRulesTests : IClassFixture<CatalogFixture>
 {
-    private static GameState SingleUnitState(Unit unit)
+    private static GameState SingleUnitState(
+        Unit unit,
+        IReadOnlyDictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>? buildLists = null)
     {
         var tile = new Tile(HexCoord.Zero, Terrain.Plains, Building: null, Owner: null);
-        var map = new MapDefinition("one", 1, 1, [tile]);
+        var map = new MapDefinition("one", 1, 1, [tile], buildLists);
         return new GameState(map, TestCatalog.Catalog,
             new Dictionary<UnitId, Unit> { [unit.Id] = unit },
             new Dictionary<HexCoord, Side>(),
@@ -26,106 +28,52 @@ public class ProductionRulesTests : IClassFixture<CatalogFixture>
             winner: null, randomSeed: 1);
     }
 
+    // The lists of the original game's first map.
     [Theory]
-    [InlineData(BuildingKind.LandFactory, UnitCategory.BattleTank, true)]
-    [InlineData(BuildingKind.LandFactory, UnitCategory.Infantry, true)]
-    [InlineData(BuildingKind.LandFactory, UnitCategory.Fighter, false)]
-    [InlineData(BuildingKind.AirFactory, UnitCategory.Fighter, true)]
-    [InlineData(BuildingKind.AirFactory, UnitCategory.Helicopter, true)]
-    [InlineData(BuildingKind.AirFactory, UnitCategory.BattleTank, false)]
-    [InlineData(BuildingKind.City, UnitCategory.Infantry, false)]
-    public void CanBuildCategoryAt_when_category_and_building_are_given_matches_design(BuildingKind building, UnitCategory category, bool expected)
+    [InlineData(BuildingKind.LandFactory, Side.Blue, "us-infantry us-commando m151 us-supply-truck m48 m1a1")]
+    [InlineData(BuildingKind.AirFactory, Side.Blue, "us-infantry us-commando us-supply-truck ah1s a7 f16c")]
+    [InlineData(BuildingKind.LandFactory, Side.Red, "red-infantry red-commando brdm2 red-supply-truck sa8 t80")]
+    [InlineData(BuildingKind.AirFactory, Side.Red, "red-infantry red-commando red-supply-truck mi24 su17 mig29")]
+    public async Task Mission_01_offers_the_units_of_the_original_games_first_map(BuildingKind building, Side side, string expected)
     {
-        Assert.Equal(expected, ProductionRules.CanBuildCategoryAt(building, category));
+        var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
+
+        Assert.Equal(expected, string.Join(" ", ProductionRules.ProducibleAt(state, building, side).Select(t => t.Id)));
     }
 
-    [Fact]
-    public void ProducibleAt_when_blue_uses_land_factory_returns_curated_six()
-    {
-        var producible = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Blue);
 
-        // Curated roster: Liberator (infantry), Commando, M151 jeep, M60A3,
-        // M48 SAM, M247 AA-gun. The HQ M1A1 must NOT be buildable.
-        Assert.Equal(6, producible.Count);
-        var ids = new HashSet<string>(producible.Select(d => d.Id), StringComparer.Ordinal);
-        Assert.Contains("us-infantry", ids);
-        Assert.Contains("us-commando", ids);
-        Assert.Contains("m151", ids);
-        Assert.Contains("m60a3", ids);
-        Assert.Contains("m48", ids);
-        Assert.Contains("m247", ids);
-        Assert.DoesNotContain("m1a1", ids);
-        Assert.DoesNotContain("t80", ids);
-    }
 
     [Fact]
-    public void ProducibleAt_when_red_uses_airbase_returns_infantry_plus_five_air()
+    public async Task Both_sides_can_build_units_of_the_same_kinds_and_prices()
     {
-        var producible = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.AirFactory, Side.Red);
+        var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
 
-        Assert.Equal(6, producible.Count);
-        // Infantry leads the airbase roster (airlift / paratroopers).
-        Assert.Equal("red-infantry", producible[0].Id);
-        var ids = new HashSet<string>(producible.Select(d => d.Id), StringComparer.Ordinal);
-        Assert.Contains("mi24", ids);
-        Assert.Contains("mi28", ids);
-        Assert.Contains("su25", ids);
-        Assert.Contains("mig23", ids);
-        Assert.Contains("mig29", ids);
-    }
-
-    [Fact]
-    public void ProducibleAt_when_any_factory_is_given_lists_infantry_first()
-    {
-        var blueLand = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Blue);
-        var redLand  = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Red);
-        var blueAir  = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.AirFactory, Side.Blue);
-        var redAir   = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.AirFactory, Side.Red);
-
-        Assert.Equal(UnitCategory.Infantry, blueLand[0].Category);
-        Assert.Equal(UnitCategory.Infantry, redLand[0].Category);
-        Assert.Equal(UnitCategory.Infantry, blueAir[0].Category);
-        Assert.Equal(UnitCategory.Infantry, redAir[0].Category);
-    }
-
-    [Fact]
-    public void ProducibleAt_when_sides_are_compared_rosters_are_complementary()
-    {
-        // Every map-present unit must be in its side's factory roster, and
-        // every roster slot on one side must have a counterpart slot on the
-        // other (NATO/Soviet pairings).
-        var blueLand = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Blue);
-        var redLand  = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Red);
-        var blueAir  = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.AirFactory, Side.Blue);
-        var redAir   = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.AirFactory, Side.Red);
-
-        Assert.Equal(blueLand.Count, redLand.Count);
-        Assert.Equal(blueAir.Count, redAir.Count);
-
-        // Each land roster's first entry is the side's infantry.
-        Assert.Equal(UnitCategory.Infantry, blueLand[0].Category);
-        Assert.Equal(UnitCategory.Infantry, redLand[0].Category);
-
-        // Same category mix between matched factories.
-        Assert.Equal(
-            blueLand.Select(d => d.Category).OrderBy(c => c),
-            redLand.Select(d => d.Category).OrderBy(c => c));
-        Assert.Equal(
-            blueAir.Select(d => d.Category).OrderBy(c => c),
-            redAir.Select(d => d.Category).OrderBy(c => c));
-    }
-
-    [Fact]
-    public void ProducibleAt_when_called_returns_roster_sorted_by_price_ascending()
-    {
-        var blueLand = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Blue);
-
-        for (var i = 1; i < blueLand.Count; i++)
+        foreach (var building in new[] { BuildingKind.LandFactory, BuildingKind.AirFactory })
         {
-            Assert.True(blueLand[i - 1].ProductionCost <= blueLand[i].ProductionCost,
-                $"Roster not sorted at index {i}: {blueLand[i - 1].Id}={blueLand[i - 1].ProductionCost} > {blueLand[i].Id}={blueLand[i].ProductionCost}");
+            Assert.Equal(Slots(building, Side.Blue), Slots(building, Side.Red));
         }
+
+        IEnumerable<(UnitCategory Category, int Cost)> Slots(BuildingKind building, Side side)
+            => ProductionRules.ProducibleAt(state, building, side).Select(t => (t.Category, t.ProductionCost));
     }
+
+
+
+    [Fact]
+    public void What_a_factory_offers_comes_from_the_map_cheapest_first()
+    {
+        var lists = new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>
+        {
+            [(BuildingKind.LandFactory, Side.Blue)] = ["f23", "us-infantry", "kc135"],
+        };
+        var state = SingleUnitState(Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, HexCoord.Zero), lists);
+
+        Assert.Equal(["us-infantry", "kc135", "f23"], ProductionRules.ProducibleAt(state, BuildingKind.LandFactory, Side.Blue).Select(t => t.Id));
+        Assert.Empty(ProductionRules.ProducibleAt(state, BuildingKind.LandFactory, Side.Red));
+        Assert.Empty(ProductionRules.ProducibleAt(state, BuildingKind.City, Side.Blue));
+    }
+
+
 
     [Fact]
     public async Task AffordableAt_when_funds_are_limited_filters_unlocked_slots_by_FP()
@@ -137,7 +85,7 @@ public class ProductionRulesTests : IClassFixture<CatalogFixture>
         var engine = new GameEngine();
         var start = engine.StartGame(mission, randomSeed: 1);
 
-        var cheapest = ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.LandFactory, Side.Blue)[0];
+        var cheapest = ProductionRules.ProducibleAt(start, BuildingKind.LandFactory, Side.Blue)[0];
         var funds = cheapest.ProductionCost; // exact threshold for the cheapest slot
         var state = new GameState(start.Map, start.Catalog, start.Units, start.BuildingOwners,
             start.NextToAct, start.TurnNumber, start.Phase,
@@ -231,39 +179,15 @@ public class ProductionRulesTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public void ProducibleAt_when_catalog_is_null_throws_ArgumentNullException()
+    public void ProducibleAt_when_state_is_null_throws_ArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>("catalog", () => ProductionRules.ProducibleAt(null!, BuildingKind.LandFactory, Side.Blue));
-    }
-
-    [Fact]
-    public void ProducibleAt_when_building_has_no_roster_returns_empty()
-    {
-        Assert.Empty(ProductionRules.ProducibleAt(TestCatalog.Catalog, BuildingKind.City, Side.Blue));
+        Assert.Throws<ArgumentNullException>("state", () => ProductionRules.ProducibleAt(null!, BuildingKind.LandFactory, Side.Blue));
     }
 
     [Fact]
     public void AffordableAt_when_state_is_null_throws_ArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>("state", () => ProductionRules.AffordableAt(null!, BuildingKind.LandFactory, Side.Blue));
-    }
-
-    [Fact]
-    public void IsInRoster_when_typeId_is_null_throws_ArgumentNullException()
-    {
-        Assert.Throws<ArgumentNullException>("typeId", () => ProductionRules.IsInRoster(BuildingKind.LandFactory, Side.Blue, null!));
-    }
-
-    [Fact]
-    public void IsInRoster_when_building_has_no_roster_returns_false()
-    {
-        Assert.False(ProductionRules.IsInRoster(BuildingKind.City, Side.Blue, "m1a1"));
-    }
-
-    [Fact]
-    public void IsInRoster_when_type_is_not_in_the_roster_returns_false()
-    {
-        Assert.False(ProductionRules.IsInRoster(BuildingKind.LandFactory, Side.Blue, "does-not-exist"));
     }
 
     [Fact]

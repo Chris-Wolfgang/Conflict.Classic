@@ -28,6 +28,15 @@ internal static class TestGame
 
 
 
+    private static readonly Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> BuildLists = new()
+    {
+        [(BuildingKind.LandFactory, Side.Blue)] = ["us-infantry", "us-commando", "m151", "m247", "m60a3", "m48"],
+        [(BuildingKind.AirFactory, Side.Blue)] = ["us-infantry", "ah1s", "ah64", "f4e", "a10", "f16c"],
+        [(BuildingKind.LandFactory, Side.Red)] = ["red-infantry", "t62"],
+    };
+
+
+
     public static async Task<GameState> CreateAsync()
     {
         var catalog = await UnitCatalog.LoadEmbeddedAsync();
@@ -46,7 +55,7 @@ internal static class TestGame
 
         return new GameState
         (
-            new MapDefinition("test", 8, 3, tiles),
+            new MapDefinition("test", 8, 3, tiles, BuildLists),
             catalog,
             new[]
             {
