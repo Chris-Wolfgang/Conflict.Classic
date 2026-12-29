@@ -700,7 +700,7 @@ public sealed class GameEngine
             {
                 refreshed[kv.Key] = u with
                 {
-                    MovesRemaining = u.Type.MovementPoints,
+                    MovesRemaining = u.MovementPoints,
                     HasMoved = false,
                     HasAttacked = false,
                     HasSupplied = false,

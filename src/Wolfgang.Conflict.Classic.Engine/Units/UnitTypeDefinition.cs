@@ -4,7 +4,8 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 
 /// <summary>
 /// An immutable, data-driven definition of one unit model (e.g. the M1A1
-/// Abrams). Loaded from the <c>unit-types.json</c> catalog. All units share
+/// Abrams). Loaded from the <c>unit-types.json</c> catalog, which follows the
+/// manual, or the original game where the two differ. All units share
 /// <see cref="UnitStats.MaxHitPoints"/> for LIFE; everything else is per-model.
 /// </summary>
 /// <param name="Id">Stable lower-case identifier, e.g. <c>"m1a1"</c>.</param>

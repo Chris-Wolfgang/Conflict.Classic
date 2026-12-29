@@ -146,7 +146,8 @@ public class UnitCatalogTests
 
 
     [Theory]
-    [InlineData("us-commando", "Carbine Gun", "RPG-7")]
+    [InlineData("us-commando", "Carbine Gun", "Stinger ATM")]
+    [InlineData("red-commando", "Carbine Gun", "RPG-7")]
     [InlineData("m60a3", "12.7mm Machine Gun", "105mm Tank Gun")]
     [InlineData("m1a1", "12.7mm Machine Gun", "120mm Tank Gun")]
     [InlineData("m247", "40mm Machine Gun", null)]
@@ -162,12 +163,29 @@ public class UnitCatalogTests
     [InlineData("mi24", "23mm Machine Gun", "Swatter ATM")]
     [InlineData("mi28", "30mm Machine Gun", "Spiral ATM")]
     [InlineData("red-supply-truck", "12.7mm Machine Gun", null)]
-    public async Task Weapon_names_match_the_manual(string id, string standardWeapon, string? specialWeapon)
+    public async Task Weapon_names_match_the_original_game(string id, string standardWeapon, string? specialWeapon)
     {
         var type = (await Catalog()).Get(id);
 
         Assert.Equal(standardWeapon, type.StandardWeapon);
         Assert.Equal(specialWeapon, type.SpecialWeapon);
+    }
+
+
+
+    [Theory]
+    [InlineData("f15e", 11, 8)]
+    [InlineData("su27", 11, 8)]
+    [InlineData("av8b", 8, 6)]
+    [InlineData("yak38", 8, 6)]
+    [InlineData("us-supply-truck", 6, 6)]
+    [InlineData("red-supply-truck", 6, 6)]
+    public async Task Moving_and_fuel_follow_the_original_game_where_the_manual_differs(string id, int moving, int fuel)
+    {
+        var type = (await Catalog()).Get(id);
+
+        Assert.Equal(moving, type.MovementPoints);
+        Assert.Equal(fuel, type.MaxFuel);
     }
 
 

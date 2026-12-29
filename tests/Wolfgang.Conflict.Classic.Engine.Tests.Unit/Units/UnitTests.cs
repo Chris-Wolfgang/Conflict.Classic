@@ -29,6 +29,21 @@ public class UnitTests : IClassFixture<CatalogFixture>
         Assert.False(unit.HasSupplied);
     }
 
+    [Theory]
+    [InlineData("m1a1", true, 6)]
+    [InlineData("t80", true, 6)]
+    [InlineData("m1a1", false, 5)]
+    [InlineData("ah64", true, 7)]
+    public void A_commander_tank_moves_one_hex_more_than_its_model(string typeId, bool isCommander, int expected)
+    {
+        var unit = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get(typeId), HexCoord.Zero, isCommander);
+
+        Assert.Equal(expected, unit.MovementPoints);
+        Assert.Equal(expected, unit.MovesRemaining);
+    }
+
+
+
     [Fact]
     public void FullStrength_when_type_is_null_throws()
     {
