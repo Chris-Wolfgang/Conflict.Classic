@@ -25,7 +25,7 @@ STALL_SECONDS = 60  # without a new frame, the browser is started again
 TRIES = 3
 
 VEHICLES = {"m1a1": "M1A1", "t80": "T-80", "m60a3": "M60A3", "t62": "T-62", "m247": "M247", "zsu23": "ZSU-23",
-            "ustruck": "US supply truck", "redtruck": "Red supply truck"}
+            "m151": "M151", "brdm2": "BRDM-2", "ustruck": "US supply truck", "redtruck": "Red supply truck"}
 WEAPONS = {"mg": "Machine gun", "tow": "TOW", "hellfire": "Hellfire", "rpg": "RPG", "bomb": "Bomb"}
 MANEUVERS = {"moves": "Move", "adjusts": "Adjust", "hides": "Hide", "turns": "Turn", "smoke": "Smoke", "looks": "Look"}
 RESULTS = {"missed": "missed", "hit": "hit, survives", "survives": "hit, survives", "destroyed": "destroyed"}

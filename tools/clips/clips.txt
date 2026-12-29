@@ -300,3 +300,5 @@ m247-gunner-looks-0|u=m247&m=look|252|500
 zsu23-gunner-looks-0|u=zsu&m=look|252|500
 ustruck-gunner-looks-0|u=trkb&m=look|252|500
 redtruck-gunner-looks-0|u=trkr&m=look|252|500
+m151-gunner-looks-0|u=jeep&m=look|252|500
+brdm2-driver-looks-0|u=brdm&m=look|252|500
