@@ -1,3 +1,4 @@
+using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Units;
 
@@ -19,8 +20,13 @@ public static class EconomyRules
         _ => 0,
     };
 
-    /// <summary>F.P. awarded to the side that destroyed a factory.</summary>
-    public const int FactoryDestroyedReward = 500;
+    /// <summary>F.P. lost by the side whose factory is destroyed.</summary>
+    public const int FactoryLossPenalty = 1000;
+
+
+
+    /// <summary>F.P. lost by the side whose unit runs from a battle.</summary>
+    public const int RetreatPenalty = 1000;
 
     /// <summary>
     /// The usual F.P. loss for a unit destroyed in combat: half its production
@@ -32,18 +38,17 @@ public static class EconomyRules
         => destroyedUnitProductionCost / 2;
 
     /// <summary>
-    /// F.P. awarded to the side that destroyed an enemy unit, based on the
-    /// matchup outlook from the winner's perspective <i>before</i> combat.
+    /// F.P. for destroying an enemy: 300, plus 300 if it dodges the winner
+    /// easily, plus 300 for each step by which it is more skilled.
     /// </summary>
-    /// <param name="winnerOutlook">
-    /// The pre-combat tier from the winner's perspective. The bigger the
-    /// upset (winner was expected to lose), the larger the bounty.
-    /// </param>
-    public static int WinnerReward(MatchupTier winnerOutlook) => winnerOutlook switch
+    internal static int WinnerReward(BattleProfile winner, BattleProfile loser)
     {
-        MatchupTier.CompleteDefeat => 900,
-        MatchupTier.AtDisadvantage => 600,
-        MatchupTier.Equal or MatchupTier.AtAdvantage or MatchupTier.TotalVictory => 300,
-        _ => 300,
-    };
+        var reward = 300;
+        if (loser.OutmaneuversEasily(winner))
+        {
+            reward += 300;
+        }
+
+        return reward + BattleProfile.SkillStepsAbove(loser, winner) * 300;
+    }
 }

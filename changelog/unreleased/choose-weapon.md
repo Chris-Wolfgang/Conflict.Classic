@@ -1,3 +1,3 @@
 type: feature
 
-Each attack is made with the gun or the special weapon. The special weapon costs one SHELL and fights as the manual chart says; the gun never runs out but is one step worse. Once the shells are gone only the gun is offered.
+Each attack is made with the gun or the special weapon. A special weapon costs one SHELL a shot and is offered only against targets it can hit, while it has shells left. The gun never runs out but is far weaker.

@@ -81,9 +81,9 @@ public class UnitStatsTests
     [InlineData(BuildingKind.City,    2)]
     [InlineData(BuildingKind.Hq,      3)]
     [InlineData(BuildingKind.LandFactory, 2)]
-    [InlineData(BuildingKind.AirFactory, 0)]
+    [InlineData(BuildingKind.AirFactory, 2)]
     [InlineData(BuildingKind.Port,    0)]
-    public void DefenseBonus_when_building_is_given_matches_manual(BuildingKind building, int expected)
+    public void DefenseBonus_when_building_is_given_matches_the_original_game(BuildingKind building, int expected)
     {
         Assert.Equal(expected, UnitStats.DefenseBonus(Terrain.Plains, building));
     }

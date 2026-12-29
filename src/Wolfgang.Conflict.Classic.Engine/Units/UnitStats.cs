@@ -6,7 +6,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// Shared, non-per-model unit constants and terrain interaction tables.
 /// Per-model stats (MOVING, FUEL, SHELL, F.P.) live in the data-driven
 /// <see cref="UnitCatalog"/>; matchup combat lives in
-/// <c>Combat.RelationsTable</c>.
+/// <c>Combat.BattleProfile</c>.
 /// </summary>
 public static class UnitStats
 {
@@ -68,7 +68,7 @@ public static class UnitStats
     {
         BuildingKind.City => 2,
         BuildingKind.Hq => 3,
-        BuildingKind.AirFactory => 0,
+        BuildingKind.AirFactory => 2,
         BuildingKind.Port => 0,
         BuildingKind.LandFactory => 2,
         null => terrain switch
