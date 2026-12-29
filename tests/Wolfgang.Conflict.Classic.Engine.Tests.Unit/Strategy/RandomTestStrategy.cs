@@ -7,7 +7,6 @@ using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
-using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Tests.Strategy;
 
@@ -25,7 +24,7 @@ internal sealed class RandomTestStrategy : IPlayerStrategy
         _random = new Random(seed); // DevSkim: ignore DS148264 - seeded on purpose so a failing game can be replayed; not used for security
     }
 
-    public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken ct = default)
+    public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken cancellationToken = default)
     {
         var candidates = EnumerateActions(state, side).ToList();
         // Always include EndTurn so games can't run forever.

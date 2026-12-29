@@ -89,7 +89,7 @@ public class MapLoaderTests
         Assert.Equal(2, factories.Count);
         Assert.Contains(factories, t => t.Owner == Side.Blue);
         Assert.Contains(factories, t => t.Owner == Side.Red);
-        Assert.Empty(map.Tiles.Values.Where(t => t.Building == BuildingKind.Hq));
+        Assert.DoesNotContain(map.Tiles.Values, t => t.Building == BuildingKind.Hq);
     }
 
     [Fact]

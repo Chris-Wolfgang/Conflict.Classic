@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Wolfgang.Conflict.Classic.Engine.Game;
+using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
 using Wolfgang.Conflict.Classic.Engine.Players;
-using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Rules;
 
@@ -32,14 +32,14 @@ public static class CaptureRules
     /// new owner. The returned set does not mutate state; callers fold it in.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
-    public static IReadOnlyDictionary<global::Wolfgang.Conflict.Classic.Engine.Hex.HexCoord, Side> ComputeFlips(GameState state, Side side)
+    public static IReadOnlyDictionary<HexCoord, Side> ComputeFlips(GameState state, Side side)
     {
         if (state is null)
         {
             throw new ArgumentNullException(nameof(state));
         }
 
-        var flips = new Dictionary<global::Wolfgang.Conflict.Classic.Engine.Hex.HexCoord, Side>();
+        var flips = new Dictionary<HexCoord, Side>();
         foreach (var unit in state.Units.Values)
         {
             if (unit.Side != side)

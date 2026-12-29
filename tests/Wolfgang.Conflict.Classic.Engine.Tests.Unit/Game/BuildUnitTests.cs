@@ -45,7 +45,7 @@ public class BuildUnitTests : IClassFixture<CatalogFixture>
         // The unit is NOT yet on the map — it lives in PendingProduction.
         Assert.DoesNotContain(next.Units.Values, u => u.Coord == BlueFactory);
         Assert.True(next.PendingProduction.TryGetValue(Side.Blue, out var pending));
-        Assert.Equal(BlueFactory, pending!.FactoryCoord);
+        Assert.Equal(BlueFactory, pending.FactoryCoord);
         Assert.Equal(Sam.Id, pending.TypeId);
     }
 

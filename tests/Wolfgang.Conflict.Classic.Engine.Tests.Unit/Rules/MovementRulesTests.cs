@@ -89,7 +89,7 @@ public class MovementRulesTests : IClassFixture<CatalogFixture>
         var path = MovementRules.FindPath(state, tank, new HexCoord(3, 1));
 
         Assert.NotNull(path);
-        Assert.Equal(1, path!.TotalCost);
+        Assert.Equal(1, path.TotalCost);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class MovementRulesTests : IClassFixture<CatalogFixture>
         var path = MovementRules.FindPath(state, tank, new HexCoord(3, 1));
 
         Assert.NotNull(path);
-        Assert.Equal(2, path!.TotalCost);
+        Assert.Equal(2, path.TotalCost);
     }
 
     [Fact]

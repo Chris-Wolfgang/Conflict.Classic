@@ -68,8 +68,8 @@ public class StartGameTests : IClassFixture<CatalogFixture>
 
         var state = sut.StartGame(await Mission01(), 1);
 
-        Assert.Single(state.Units.Values.Where(u => u.Side == Side.Blue && u.IsCommander));
-        Assert.Single(state.Units.Values.Where(u => u.Side == Side.Red && u.IsCommander));
+        Assert.Single(state.Units.Values, u => u.Side == Side.Blue && u.IsCommander);
+        Assert.Single(state.Units.Values, u => u.Side == Side.Red && u.IsCommander);
     }
 
     [Fact]

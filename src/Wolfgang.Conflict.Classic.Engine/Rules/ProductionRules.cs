@@ -58,16 +58,9 @@ public static class ProductionRules
         {
             throw new ArgumentNullException(nameof(state));
         }
-        var all = ProducibleAt(state, building, side);
-        var result = new List<UnitTypeDefinition>(all.Count);
-        foreach (var def in all)
-        {
-            if (IsUnlocked(state, side, def))
-            {
-                result.Add(def);
-            }
-        }
-        return result;
+        return ProducibleAt(state, building, side)
+            .Where(def => IsUnlocked(state, side, def))
+            .ToList();
     }
 
     /// <summary>
