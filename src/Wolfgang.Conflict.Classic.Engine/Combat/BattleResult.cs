@@ -6,6 +6,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// <param name="DefenderHitPoints">LIFE the defender has left; 0 if it was destroyed.</param>
 /// <param name="DefenderAmmo">SHELL the defender has left.</param>
 /// <param name="WinnerReward">F.P. for the side that destroyed the other; 0 if neither or both were destroyed.</param>
+/// <param name="AttackerEscaped">True if the attacker retreated, which costs its owner F.P.</param>
 /// <param name="DefenderEscaped">True if the defender retreated, which costs its owner F.P.</param>
 public sealed record BattleResult(
     int AttackerHitPoints,
@@ -13,6 +14,7 @@ public sealed record BattleResult(
     int DefenderHitPoints,
     int DefenderAmmo,
     int WinnerReward,
+    bool AttackerEscaped,
     bool DefenderEscaped)
 {
     /// <summary>True if the attacker lost all its LIFE.</summary>

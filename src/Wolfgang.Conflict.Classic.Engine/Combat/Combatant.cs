@@ -37,6 +37,9 @@ internal sealed class Combatant
     /// <summary>True if it may only fire its gun, because its commander chose so.</summary>
     public bool GunOnly { get; init; }
 
+    /// <summary>True if it may run from a battle it is losing.</summary>
+    public bool MayRetreat { get; init; }
+
     /// <summary>True if it has the enemy in its sights and so attacks next.</summary>
     public bool HasSight { get; set; }
 
@@ -51,14 +54,18 @@ internal sealed class Combatant
     /// <summary>How many times it has attacked in this battle.</summary>
     public int Attacks { get; set; }
 
+    /// <summary>True if it ran from the battle.</summary>
+    public bool Escaped { get; set; }
+
     public bool IsDestroyed => HitPoints == 0;
 
 
 
-    public static Combatant FromUnit(GameState state, Unit unit, bool gunOnly = false)
+    public static Combatant FromUnit(GameState state, Unit unit, bool gunOnly = false, bool mayRetreat = false)
         => new(BattleProfile.Of(unit), state.Map.Tiles[unit.Coord], unit.HitPoints, unit.Ammo, unit.Type.LossPenalty)
         {
             GunOnly = gunOnly,
+            MayRetreat = mayRetreat,
         };
 
 

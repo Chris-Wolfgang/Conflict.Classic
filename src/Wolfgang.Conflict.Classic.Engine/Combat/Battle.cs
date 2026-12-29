@@ -32,8 +32,6 @@ internal sealed class Battle
     /// <summary>The one that acts first in the next round.</summary>
     private Combatant _first;
 
-    private bool _defenderEscaped;
-
 
 
     public Battle(Combatant attacker, Combatant defender, IRandomSource rng)
@@ -67,7 +65,8 @@ internal sealed class Battle
             _defender.HitPoints,
             _defender.Ammo,
             WinnerReward(),
-            _defenderEscaped
+            _attacker.Escaped,
+            _defender.Escaped
         );
     }
 
@@ -127,9 +126,8 @@ internal sealed class Battle
 
 
 
-    // The side whose turn it is came to fight, so only the defender retreats.
     private bool WantsToRetreat(Combatant self, Combatant enemy)
-        => ReferenceEquals(self, _defender)
+        => self.MayRetreat
             && self.HitPoints <= 11
             && self.LossPenalty > 1000
             && self.Profile.Fears(enemy.Profile)
@@ -172,7 +170,13 @@ internal sealed class Battle
             return AttackDefender(_defender, _attacker);
         }
 
-        return _defender.Action == BattleAction.Retreat ? Pursue() : Search();
+        // No unit fears one that fears it, so at most one of them runs.
+        if (_attacker.Action == BattleAction.Retreat)
+        {
+            return Pursue(_attacker);
+        }
+
+        return _defender.Action == BattleAction.Retreat ? Pursue(_defender) : Search();
     }
 
 
@@ -213,10 +217,10 @@ internal sealed class Battle
         }
         else if (target.Action == BattleAction.Retreat)
         {
-            _defenderEscaped = true;
+            target.Escaped = true;
         }
 
-        if (_defenderEscaped || IsOver())
+        if (target.Escaped || IsOver())
         {
             return false;
         }
@@ -232,12 +236,13 @@ internal sealed class Battle
 
 
 
-    private bool Pursue()
+    private bool Pursue(Combatant runner)
     {
-        _attacker.HasSight = Chance(SightingChance(_attacker, _defender));
-        _first = _attacker;
-        _defenderEscaped = !_attacker.HasSight;
-        return _attacker.HasSight;
+        var pursuer = Opponent(runner);
+        pursuer.HasSight = Chance(SightingChance(pursuer, runner));
+        _first = pursuer;
+        runner.Escaped = !pursuer.HasSight;
+        return pursuer.HasSight;
     }
 
 
