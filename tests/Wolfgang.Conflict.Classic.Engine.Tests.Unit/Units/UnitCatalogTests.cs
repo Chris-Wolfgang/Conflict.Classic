@@ -61,13 +61,13 @@ public class UnitCatalogTests
     }
 
     [Fact]
-    public async Task All_when_enumerated_battle_tanks_and_fighters_have_maneuver5()
+    public async Task Only_the_newest_tanks_and_the_fighters_have_maneuver5()
     {
         var catalog = await Catalog();
 
         foreach (var def in catalog.All)
         {
-            var expectM5 = def.Category is UnitCategory.BattleTank or UnitCategory.Fighter;
+            var expectM5 = def.Id is "m1a1" or "t80" || def.Category == UnitCategory.Fighter;
             Assert.Equal(expectM5, def.HasManeuver5);
         }
     }
