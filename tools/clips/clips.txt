@@ -292,3 +292,11 @@ zsu23-front-survives-0|u=zsu&v=front&m=hit&w=cannon|105|18
 zsu23-front-tow-destroyed-0|u=zsu&m=kill&v=front&w=tow|129|18
 zsu23-front-tow-missed-0|u=zsu&v=front&m=miss&w=tow|95|18
 zsu23-front-tow-survives-0|u=zsu&v=front&m=hit&w=tow|105|18
+m1a1-gunner-looks-0|u=m1&m=look|195|500
+t80-gunner-looks-0|u=t80&m=look|195|500
+m60a3-gunner-looks-0|u=m60&m=look|195|500
+t62-gunner-looks-0|u=t62&m=look|195|500
+m247-gunner-looks-0|u=m247&m=look|195|500
+zsu23-gunner-looks-0|u=zsu&m=look|195|500
+ustruck-gunner-looks-0|u=trkb&m=look|195|500
+redtruck-gunner-looks-0|u=trkr&m=look|195|500

@@ -40,7 +40,7 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 | Setting | Values |
 |---|---|
 | `u` | vehicle: `m1`, `t80`, `m60`, `t62`, `m247`, `zsu`. Still pictures only so far: `infb`, `infr` (infantry), `comb`, `comr` (commandos), `jeep` (M151), `brdm` (BRDM-2), `trkb`, `trkr` (supply trucks); `b` is blue, `r` is red |
-| `m` | what happens: `fire`, `miss`, `hit`, `kill`, `move`, `adjust`, `hide`, `turn`, `smoke` |
+| `m` | what happens: `fire`, `miss`, `hit`, `kill`, `move`, `adjust`, `hide`, `turn`, `smoke`, `look` |
 | `v` | `front` for the front view; without it, the side view |
 | `w` | weapon: `mg`, `tow`, `hf` (Hellfire), `rpg`, `bomb`; without it, the cannon |
 | `d` | damage before the clip starts: `1` or `2` |
@@ -56,4 +56,5 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 - Damage stays until the unit is repaired, so there are clips of damaged vehicles. A crater stays only within its own clip.
 - Bombs come in at about 50 degrees.
 - Only the M1A1 and the T-80 have smoke. The charges go up from the turret, burst, and the smoke comes down around the tank.
+- Look is seen from above the gun: over the cannon on tanks and flak, over the machine gun on trucks. It turns 60 degrees one way, 60 degrees past the centre the other way, and back.
 - All clips so far play on plains.
