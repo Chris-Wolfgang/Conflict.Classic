@@ -224,12 +224,19 @@ class Studio:
         """Ends the browser this studio started, with everything it started."""
         if self.browser is None:
             return
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/PID", str(self.browser.pid), "/T", "/F"], capture_output=True, check=False)
-        else:
-            self.browser.terminate()
-        self.browser.wait(timeout=30)
-        self.browser = None
+        browser, self.browser = self.browser, None
+        for _ in range(TRIES):
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(browser.pid), "/T", "/F"], capture_output=True, check=False)
+            else:
+                browser.terminate()
+            try:
+                browser.wait(timeout=30)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+        # The next clip gets a browser of its own, so one that hangs must not end the whole run.
+        print(f"  browser {browser.pid} does not close; going on without it", flush=True)
 
     def close(self):
         """Ends everything and removes the temporary files."""
