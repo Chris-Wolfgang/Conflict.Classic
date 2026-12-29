@@ -131,7 +131,7 @@ public static class MapLoader
             tiles.Add(BuildTile(t, tiles.Count, paramName));
         }
 
-        var buildLists = BuildLists(doc.BuildLists, paramName);
+        var buildLists = ReadBuildLists(doc.BuildLists, paramName);
         try
         {
             return new MapDefinition(doc.Name ?? string.Empty, doc.Width, doc.Height, tiles, buildLists);
@@ -146,7 +146,7 @@ public static class MapLoader
 
 
 
-    private static Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> BuildLists(
+    private static Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> ReadBuildLists(
         List<BuildListDocument?>? documents,
         string paramName)
     {
