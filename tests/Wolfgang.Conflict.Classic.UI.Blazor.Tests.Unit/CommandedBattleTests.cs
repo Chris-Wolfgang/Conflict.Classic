@@ -187,9 +187,9 @@ public class CommandedBattleTests : BunitContext
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(new HexCoord(4, 0));
         page.FindAll("button").Single(b => string.Equals(b.TextContent.Trim(), "Start the battle", StringComparison.Ordinal)).Click();
-        while (page.FindAll(".battle .orders button") is { Count: > 0 } orders)
+        while (page.WaitForElement(".battle .orders button, .battle .outcome") is { TagName: "BUTTON" } order)
         {
-            orders[0].Click();
+            await order.ClickAsync(new());
         }
 
         Assert.NotEmpty(page.FindAll(".battle .rounds li"));
@@ -233,7 +233,7 @@ public class CommandedBattleTests : BunitContext
         while (true)
         {
             var report = new GameEngine().CommandAttack(state, attacker, defender, [Side.Blue], orders);
-            var battle = new CommandedBattle(state, PendingAttackInfo.Unit(attacker, defender), orders, report);
+            var battle = new ShownBattle(state, PendingAttackInfo.Unit(attacker, defender), orders, report);
             var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle));
             texts.UnionWith(panel.FindAll(".sights, .outcome").Select(e => e.TextContent));
             Assert.Equal(report.Choice is null, panel.FindAll(".outcome").Count == 1);
@@ -256,7 +256,7 @@ public class CommandedBattleTests : BunitContext
     {
         var state = await TestGame.CreateAsync();
         var standing = new BattleResult(attackerLife, 0, defenderLife, 0, 0, AttackerEscaped: false, defenderEscaped);
-        var battle = new CommandedBattle(state, PendingAttackInfo.Building(TestGame.BlueTank, TestGame.City), [], new BattleReport([], standing, Choice: null, state));
+        var battle = new ShownBattle(state, PendingAttackInfo.Building(TestGame.BlueTank, TestGame.City), [], new BattleReport([], standing, Choice: null, state));
 
         var panel = Render<BattlePanel>(p => p.Add(x => x.Battle, battle));
 

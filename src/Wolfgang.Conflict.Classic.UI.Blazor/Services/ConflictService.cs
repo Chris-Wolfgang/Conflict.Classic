@@ -163,8 +163,17 @@ public sealed class ConflictService
     /// </summary>
     public bool CommandsBattles { get; set; }
 
-    /// <summary>The battle the player is fighting now, until <see cref="CloseBattle"/>.</summary>
-    public CommandedBattle? Battle { get; private set; }
+    /// <summary>
+    /// True to show automatic battles on the battle screen, round by round.
+    /// Battles in which the player gives the orders are always shown.
+    /// </summary>
+    public bool ShowsBattles { get; set; } = true;
+
+    /// <summary>The clock that paces the computer's turn and the battle screen.</summary>
+    public TimeProvider Clock => _timeProvider;
+
+    /// <summary>The battle on the battle screen, until <see cref="CloseBattle"/>.</summary>
+    public ShownBattle? Battle { get; private set; }
 
     /// <summary>Completed when the player closes a battle the AI started.</summary>
     private TaskCompletionSource? _battleClosed;
@@ -370,7 +379,10 @@ public sealed class ConflictService
         Notify();
     }
 
-    /// <summary>Resolves the pending attack — applies it through the engine.</summary>
+    /// <summary>
+    /// Fights the pending attack automatically. The game goes on at once, or
+    /// after <see cref="CloseBattle"/> if <see cref="ShowsBattles"/>.
+    /// </summary>
     public void ConfirmAttack(Weapon weapon)
     {
         if (CurrentState is null || PendingAttack is not { } pending)
@@ -378,10 +390,19 @@ public sealed class ConflictService
             return;
         }
 
-        var after = pending.TargetUnitId is { } target
-            ? _engine.AttackUnit(CurrentState, pending.AttackerId, target, weapon)
-            : _engine.AttackBuilding(CurrentState, pending.AttackerId, pending.TargetBuildingCoord!.Value, weapon);
-        FinishAttack(pending, after, CurrentState.Units[pending.AttackerId].Type.WeaponName(weapon));
+        var battle = FightAutomatically(CurrentState, pending, weapon, attackerMayRetreat: false) with
+        {
+            How = CurrentState.Units[pending.AttackerId].Type.WeaponName(weapon),
+        };
+        if (ShowsBattles)
+        {
+            PendingAttack = null;
+            Battle = battle;
+            Notify();
+            return;
+        }
+
+        FinishAttack(pending, battle.Report.After!, battle.How);
     }
 
 
@@ -432,7 +453,7 @@ public sealed class ConflictService
         }
 
         Battle = null;
-        FinishAttack(battle.Attack, after, "own orders");
+        FinishAttack(battle.Attack, after, battle.How);
     }
 
 
@@ -441,12 +462,22 @@ public sealed class ConflictService
 
 
 
-    private CommandedBattle Fight(GameState before, PendingAttackInfo attack, IReadOnlyList<BattleOrder> orders)
+    private ShownBattle Fight(GameState before, PendingAttackInfo attack, IReadOnlyList<BattleOrder> orders)
     {
         var report = attack.TargetUnitId is { } target
             ? _engine.CommandAttack(before, attack.AttackerId, target, CommandedSides, orders)
             : _engine.CommandAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, CommandedSides, orders);
-        return new CommandedBattle(before, attack, orders, report);
+        return new ShownBattle(before, attack, orders, report);
+    }
+
+
+
+    private ShownBattle FightAutomatically(GameState before, PendingAttackInfo attack, Weapon? weapon, bool attackerMayRetreat)
+    {
+        var report = attack.TargetUnitId is { } target
+            ? _engine.ReportAttack(before, attack.AttackerId, target, weapon, attackerMayRetreat)
+            : _engine.ReportAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, weapon);
+        return new ShownBattle(before, attack, [], report);
     }
 
 
@@ -732,8 +763,8 @@ public sealed class ConflictService
             LogAiAction(action, s);
             var blueBefore = s.Funds[Side.Blue];
             var redBefore = s.Funds[Side.Red];
-            CurrentState = PlayerCommandsDefense(action, s)
-                ? await LetPlayerDefendAsync(action, s, cancellationToken).ConfigureAwait(false)
+            CurrentState = action.Kind is StrategyActionKind.Attack or StrategyActionKind.AttackBuilding && (ShowsBattles || PlayerCommandsDefense(action, s))
+                ? await ShowAiBattleAsync(action, s, cancellationToken).ConfigureAwait(false)
                 : ApplyAction(action, s);
             if (action.Kind is StrategyActionKind.Attack or StrategyActionKind.AttackBuilding)
             {
@@ -763,8 +794,8 @@ public sealed class ConflictService
 
 
 
-    /// <summary>Shows a battle the AI started and waits until the player has fought and closed it.</summary>
-    private async Task<GameState> LetPlayerDefendAsync(StrategyAction action, GameState state, CancellationToken cancellationToken)
+    /// <summary>Shows a battle the AI started and waits until the player has seen or fought it and closed it.</summary>
+    private async Task<GameState> ShowAiBattleAsync(StrategyAction action, GameState state, CancellationToken cancellationToken)
     {
         var attack = action.Kind == StrategyActionKind.Attack
             ? PendingAttackInfo.Unit(action.UnitId, action.TargetId)
@@ -772,7 +803,9 @@ public sealed class ConflictService
         try
         {
             _battleClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            Battle = Fight(state, attack, []);
+            Battle = PlayerCommandsDefense(action, state)
+                ? Fight(state, attack, [])
+                : FightAutomatically(state, attack, weapon: null, attackerMayRetreat: true);
             Notify();
             await _battleClosed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             return Battle.Report.After!;

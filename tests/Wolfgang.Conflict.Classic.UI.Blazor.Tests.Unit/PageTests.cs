@@ -369,6 +369,8 @@ public class PageTests : BunitContext
         service.OnHexClicked(new HexCoord(4, 0));
         Button(page, "105mm Tank Gun").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));
+        page.WaitForElement(".battle .outcome");
+        await Button(page, "Continue").ClickAsync(new());
         Assert.True(service.CurrentState!.Units[TestGame.BlueTank].HasAttacked);
     }
 
@@ -387,6 +389,8 @@ public class PageTests : BunitContext
         Assert.Equal("1 SHELL a shot, 14 left", Assert.Single(page.FindAll(".shells")).TextContent);
 
         Button(page, "12.7mm Machine Gun").Click();
+        page.WaitForElement(".battle .outcome");
+        await Button(page, "Continue").ClickAsync(new());
         Assert.Equal(14, service.CurrentState!.Units[TestGame.BlueTank].Ammo);
         Assert.Contains("12.7mm Machine Gun", service.EventLog[^1], StringComparison.Ordinal);
     }

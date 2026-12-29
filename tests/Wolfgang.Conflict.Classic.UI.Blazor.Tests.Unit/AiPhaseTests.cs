@@ -16,6 +16,7 @@ public class AiPhaseTests
         return new ConflictService(new FakeJsRuntime(), ai, clock ?? new FakeClock())
         {
             CurrentState = change is null ? state : change(state),
+            ShowsBattles = false,
         };
     }
 

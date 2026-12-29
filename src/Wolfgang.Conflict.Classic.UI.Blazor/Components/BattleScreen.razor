@@ -1,0 +1,270 @@
+@implements IDisposable
+@using Wolfgang.Conflict.Classic.Engine.Combat
+@using Wolfgang.Conflict.Classic.Engine.Players
+@using Wolfgang.Conflict.Classic.Engine.Units
+@using Wolfgang.Conflict.Classic.UI.Blazor.Rendering
+@using Wolfgang.Conflict.Classic.UI.Blazor.Services
+
+@*
+    The battle screen. It plays each round it has not shown yet: first the shots
+    and maneuvers, then what they did. The panel beside it asks for the next
+    order, or tells the result, once all rounds are shown. The movement itself
+    is in css/battle.css.
+*@
+
+<div class="battle-screen">
+    <div class="battle-view">
+        <div class="battle-status">
+            @Status(Battle.Left)
+            @Status(Battle.Right)
+        </div>
+        <svg class="battle-scene" viewBox="0 0 @BattleStage.Width @BattleStage.Height" role="img" aria-label="@($"{Battle.Left.Name} against {Battle.Right.Name}")">
+            <BattleBackdrop Left="Battle.Left.Tile" Right="Battle.Right.Tile" />
+            <g @key="(_shown, _phase)">
+                @Fighter(Battle.Left)
+                @Fighter(Battle.Right)
+                @if (_phase != Phase.Still)
+                {
+                    @Shot(Battle.Left)
+                    @Shot(Battle.Right)
+                }
+            </g>
+        </svg>
+    </div>
+
+    <aside class="side-panel">
+        @if (_phase == Phase.Still)
+        {
+            <BattlePanel Battle="Battle" OnOrder="OnOrder" OnClose="OnClose" />
+        }
+        else
+        {
+            <h2>Battle</h2>
+            <p class="round" aria-live="polite">Round @(_shown + 1)</p>
+            <p>@Doing(Battle.Left)</p>
+            <p>@Doing(Battle.Right)</p>
+            <button class="action-button skip" @onclick="Skip">Skip</button>
+        }
+    </aside>
+</div>
+
+@code {
+    private const int FireMs = 1000;
+    private const int EffectMs = 900;
+    private const int QuietMs = 700;
+
+    private enum Phase { Still, Fire, Effect }
+
+    private Phase _phase;
+
+    /// <summary>How many rounds have been played to the end.</summary>
+    private int _shown;
+
+    private CancellationTokenSource _playback = new();
+
+    /// <summary>The battle to show. Give each battle its own component with <c>@@key</c>.</summary>
+    [Parameter, EditorRequired] public ShownBattle Battle { get; set; } = null!;
+
+    /// <summary>Raised with the order the player chose.</summary>
+    [Parameter] public EventCallback<BattleOrder> OnOrder { get; set; }
+
+    /// <summary>Raised when the player leaves a battle that is over.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Paces the rounds.</summary>
+    [Parameter] public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    private BattleRound Round => Battle.Report.Rounds[_shown];
+
+    /// <summary>How many rounds count for the LIFE on the screen.</summary>
+    private int Settled => _phase == Phase.Effect ? _shown + 1 : _shown;
+
+    /// <summary>True once the last round has been played.</summary>
+    private bool IsFinished => _phase == Phase.Still && Battle.Report.Choice is null;
+
+    protected override Task OnParametersSetAsync()
+        => _phase == Phase.Still && _shown < Battle.Report.Rounds.Count ? PlayAsync() : Task.CompletedTask;
+
+    private async Task PlayAsync()
+    {
+        _playback.Dispose();
+        _playback = new CancellationTokenSource();
+        var token = _playback.Token;
+        try
+        {
+            for (; _shown < Battle.Report.Rounds.Count; _shown++)
+            {
+                _phase = Phase.Fire;
+                StateHasChanged();
+                var isQuiet = Round.AttackerOrder.Action == BattleAction.Defend && Round.DefenderOrder.Action == BattleAction.Defend;
+                await Task.Delay(TimeSpan.FromMilliseconds(isQuiet ? QuietMs : FireMs), Clock, token);
+                if (!isQuiet)
+                {
+                    _phase = Phase.Effect;
+                    StateHasChanged();
+                    await Task.Delay(TimeSpan.FromMilliseconds(EffectMs), Clock, token);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _shown = Battle.Report.Rounds.Count;
+        }
+
+        _phase = Phase.Still;
+    }
+
+    private void Skip() => _playback.Cancel();
+
+    public void Dispose()
+    {
+        _playback.Cancel();
+        _playback.Dispose();
+    }
+
+    private int LostNow(BattleFighter fighter) => Battle.LifeOf(fighter, _shown) - Battle.LifeOf(fighter, _shown + 1);
+
+    private string Doing(BattleFighter fighter) => $"{fighter.Name}: {ShownBattle.Describe(ShownBattle.OrderOf(fighter, Round), fighter.Unit)}";
+
+    private RenderFragment Status(BattleFighter fighter) => @<div class="battle-fighter @SideClass(fighter)">
+        <strong>@(fighter.Unit?.Type.Name ?? "Factory")</strong>
+        <span class="life">LIFE @Battle.LifeOf(fighter, Settled)</span>
+        <progress max="@UnitStats.MaxHitPoints" value="@Battle.LifeOf(fighter, Settled)" aria-label="LIFE"></progress>
+        @if (Battle.ShellsOf(fighter, Settled) is { } shells)
+        {
+            <span class="shell">SHELL @shells</span>
+        }
+    </div>;
+
+    private RenderFragment Fighter(BattleFighter fighter)
+    {
+        var isLeft = fighter == Battle.Left;
+        var sprite = BattleStage.SpriteFor(fighter);
+        var (x, y) = BattleStage.PlaceOf(sprite, isLeft);
+        var life = Battle.LifeOf(fighter, Settled);
+        return @<g transform="translate(@x,@y) scale(@(isLeft ? "1,1" : "-1,1"))">
+            <g class="fighter @(BattleStage.Flies(sprite) ? "airborne" : "grounded") @Movement(fighter, life)">
+                <BattleSpriteArt Sprite="sprite" Side="fighter.Side" Life="life" />
+                @if (life <= 5)
+                {
+                    <g class="smoke"><circle cx="-14" cy="-40" r="14" /><circle cx="-24" cy="-62" r="19" /><circle cx="-40" cy="-90" r="25" /></g>
+                }
+                @if (life == 0)
+                {
+                    <path class="fire" d="M-54 30 Q-60 -12 -36 -36 Q-34 -10 -18 -22 Q-10 -62 8 -76 Q10 -34 26 -30 Q34 -44 40 -48 Q58 -6 46 30 Z" />
+                }
+            </g>
+            @if (_phase == Phase.Fire && ShownBattle.OrderOf(fighter, Round).Maneuver is { } maneuver)
+            {
+                @Screen(maneuver.Name)
+            }
+        </g>;
+    }
+
+    /// <summary>The CSS class that says what a fighter does now.</summary>
+    private string Movement(BattleFighter fighter, int life)
+    {
+        if (life == 0)
+        {
+            return "wreck";
+        }
+
+        if (Battle.HasEscaped(fighter) && (IsFinished || (_phase == Phase.Effect && _shown == Battle.Report.Rounds.Count - 1)))
+        {
+            return IsFinished ? "gone" : "escaping";
+        }
+
+        return _phase switch
+        {
+            Phase.Fire => ShownBattle.OrderOf(fighter, Round) switch
+            {
+                { Action: BattleAction.Attack } => "firing",
+                { Action: BattleAction.Retreat } => "retreating",
+                { Maneuver.Name: "Loop" } => "looping",
+                { Maneuver.Name: "Look" } => string.Empty,
+                _ => "dodging",
+            },
+            Phase.Effect when LostNow(fighter) > 0 => "shaken",
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>What a maneuver puts in the air: smoke to hide in, or chaff to draw a missile away.</summary>
+    private static RenderFragment Screen(string maneuver) => maneuver switch
+    {
+        "Smoke" => @<g class="smoke-screen"><circle cx="70" cy="10" r="44" /><circle cx="20" cy="20" r="50" /><circle cx="-40" cy="14" r="46" /><circle cx="40" cy="-30" r="36" /></g>,
+        "Chaff" or "Jam" => @<g class="chaff"><circle cx="-90" cy="30" r="5" /><circle cx="-110" cy="50" r="5" /><circle cx="-70" cy="58" r="5" /><circle cx="-130" cy="24" r="5" /><circle cx="-100" cy="74" r="5" /></g>,
+        _ => @<g></g>,
+    };
+
+    private RenderFragment Shot(BattleFighter shooter)
+    {
+        if (ShownBattle.OrderOf(shooter, Round).Weapon is not { } weapon)
+        {
+            return @<g></g>;
+        }
+
+        var isLeft = shooter == Battle.Left;
+        var target = isLeft ? Battle.Right : Battle.Left;
+        var hits = LostNow(target) > 0;
+        var shot = BattleStage.Aim(BattleStage.SpriteFor(shooter), weapon, BattleStage.SpriteFor(target), isLeft, hits);
+        return _phase == Phase.Fire ? InFlight(shot) : Impact(shot, hits, LostNow(target), BattleStage.Flies(BattleStage.SpriteFor(target)));
+    }
+
+    private static RenderFragment InFlight(BattleShot shot) => @<g transform="translate(@shot.X,@shot.Y)" style="--dx:@(shot.Dx)px;--dy:@(shot.Dy)px">
+        @if (shot.Kind != ShotKind.Bomb)
+        {
+            <circle class="muzzle-flash" r="18" />
+        }
+        @switch (shot.Kind)
+        {
+            case ShotKind.Tracer:
+                @for (var i = 0; i < 5; i++)
+                {
+                    <g class="shot tracer" style="animation-delay:@(i * 90)ms"><rect transform="rotate(@shot.Angle)" x="-13" y="-2" width="26" height="4" rx="2" /></g>
+                }
+                break;
+            case ShotKind.Shell:
+                <g class="shot shell"><path transform="rotate(@shot.Angle)" d="M-60 -2 L-10 -5 H8 L18 0 L8 5 H-10 L-60 2 Z" /></g>
+                break;
+            case ShotKind.Missile:
+                <g class="shot missile-shot">
+                    <g transform="rotate(@shot.Angle)">
+                        <path class="trail" d="M-24 -5 L-130 -12 V12 L-24 5 Z" />
+                        <path class="flame" d="M-22 -5 L-46 0 L-22 5 Z" />
+                        <path class="missile" d="M-24 -5 H16 L28 0 L16 5 H-24 L-32 12 V-12 Z" />
+                    </g>
+                </g>
+                break;
+            default:
+                <g class="shot bomb"><g class="fall"><path class="missile" d="M-16 -7 Q4 -13 20 0 Q4 13 -16 7 L-26 11 V-11 Z" /></g></g>
+                break;
+        }
+    </g>;
+
+    private static RenderFragment Impact(BattleShot shot, bool hits, int lost, bool isTargetInTheAir) => @<g transform="translate(@shot.EndX,@shot.EndY)">
+        @if (hits)
+        {
+            <g class="explosion">
+                <circle r="62" fill="#ff7a1c" />
+                <path d="M0 -84 L16 -34 L62 -58 L38 -14 L88 2 L38 18 L60 60 L14 38 L-4 86 L-18 36 L-64 56 L-38 14 L-88 -2 L-36 -18 L-58 -60 L-14 -36 Z" fill="#ffd24a" />
+                <circle r="26" fill="#fff6d8" />
+            </g>
+            <g class="loss">@LossText(lost)</g>
+        }
+        else if (!isTargetInTheAir)
+        {
+            <g class="dust"><circle cx="-16" r="17" /><circle cx="14" cy="-8" r="21" /><circle cx="2" cy="-26" r="15" /></g>
+        }
+    </g>;
+
+    // Razor takes <text> for its own block syntax, so the SVG element is written as markup.
+    private static MarkupString LossText(int lost) => new($"<text y=\"-70\" text-anchor=\"middle\">-{lost}</text>");
+
+    private static string SideClass(BattleFighter fighter) => fighter.Side switch
+    {
+        Side.Blue => "blue",
+        Side.Red => "red",
+        _ => "neutral",
+    };
+}

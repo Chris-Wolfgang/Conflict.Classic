@@ -58,144 +58,149 @@
     }
     else
     {
-        <div class="board-and-panel">
-            <HexBoardSvg State="Service.CurrentState"
-                         SelectedUnitId="Service.SelectedUnitId"
-                         OnHexClick="HandleHexClick" />
+        @if (Service.Battle is { } battle)
+        {
+            <BattleScreen @key="battle.Before"
+                          Battle="battle"
+                          Clock="Service.Clock"
+                          OnOrder="Service.GiveOrder"
+                          OnClose="Service.CloseBattle" />
+        }
+        else
+        {
+            <div class="board-and-panel">
+                <HexBoardSvg State="Service.CurrentState"
+                             SelectedUnitId="Service.SelectedUnitId"
+                             OnHexClick="HandleHexClick" />
 
-            @if (Service.OpenedFactory is { } fac)
-            {
-                <div class="production-overlay">
-                    <ProductionMenu State="Service.CurrentState"
-                                    Factory="fac"
-                                    HumanSide="Service.HumanSide"
-                                    AiPreviewTypeId="Service.AiBuildPreviewTypeId"
-                                    OnBuild="BuildSelected"
-                                    OnClose="Service.CloseFactoryMenu"
-                                    OnSwitch="Service.SwitchFactoryView" />
-                </div>
-            }
-
-            <aside class="side-panel">
-                @if (Service.Battle is { } battle)
+                @if (Service.OpenedFactory is { } fac)
                 {
-                    <BattlePanel Battle="battle"
-                                 OnOrder="Service.GiveOrder"
-                                 OnClose="Service.CloseBattle" />
+                    <div class="production-overlay">
+                        <ProductionMenu State="Service.CurrentState"
+                                        Factory="fac"
+                                        HumanSide="Service.HumanSide"
+                                        AiPreviewTypeId="Service.AiBuildPreviewTypeId"
+                                        OnBuild="BuildSelected"
+                                        OnClose="Service.CloseFactoryMenu"
+                                        OnSwitch="Service.SwitchFactoryView" />
+                    </div>
                 }
-                else if (Service.PendingAttack is { } pa
-                     && Service.CurrentState.Units.TryGetValue(pa.AttackerId, out var atkUnit))
-                {
-                    var weapons = atkUnit.AvailableWeapons;
-                    Func<Weapon, DamageRange> damage = _ => new DamageRange(0, 0);
-                    var chart = MatchupTier.Equal;
-                    var target = string.Empty;
-                    if (pa.TargetUnitId is { } tid)
+
+                <aside class="side-panel">
+                    @if (Service.PendingAttack is { } pa
+                         && Service.CurrentState.Units.TryGetValue(pa.AttackerId, out var atkUnit))
                     {
-                        var tgtUnit = Service.CurrentState.Units[tid];
-                        chart = RelationsTable.Outlook(atkUnit, tgtUnit);
-                        target = tgtUnit.Type.ShortName;
-                        weapons = CombatResolver.WeaponsAgainst(atkUnit, tgtUnit);
-                        damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, tgtUnit, w);
-                    }
-                    else if (pa.TargetBuildingCoord is { } bc)
-                    {
-                        chart = RelationsTable.OutlookAgainstFactory(atkUnit);
-                        target = Service.CurrentState.Map.Tiles[bc].Building.ToString();
-                        weapons = CombatResolver.WeaponsAgainstFactory(atkUnit);
-                        damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, bc, w);
-                    }
-                    <div class="attack-confirm">
-                        <h2>@(Service.CommandsBattles ? "Attack" : "Attack with")</h2>
-                        <p>
-                            <strong class="@(atkUnit.Side == Side.Blue ? "blue" : "red")">@atkUnit.Type.ShortName</strong>
-                            &rarr;
-                            <strong class="@(atkUnit.Side == Side.Blue ? "red" : "blue")">@target</strong>
-                        </p>
-                        <p class="chart">Manual's chart: @OutlookText(chart)</p>
-                        <div class="controls">
-                            @if (Service.CommandsBattles)
-                            {
-                                <button class="action-button attack" @onclick="Service.CommandAttack">Start the battle</button>
-                            }
-                            else
-                            {
-                                foreach (var weapon in weapons)
+                        var weapons = atkUnit.AvailableWeapons;
+                        Func<Weapon, DamageRange> damage = _ => new DamageRange(0, 0);
+                        var chart = MatchupTier.Equal;
+                        var target = string.Empty;
+                        if (pa.TargetUnitId is { } tid)
+                        {
+                            var tgtUnit = Service.CurrentState.Units[tid];
+                            chart = RelationsTable.Outlook(atkUnit, tgtUnit);
+                            target = tgtUnit.Type.ShortName;
+                            weapons = CombatResolver.WeaponsAgainst(atkUnit, tgtUnit);
+                            damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, tgtUnit, w);
+                        }
+                        else if (pa.TargetBuildingCoord is { } bc)
+                        {
+                            chart = RelationsTable.OutlookAgainstFactory(atkUnit);
+                            target = Service.CurrentState.Map.Tiles[bc].Building.ToString();
+                            weapons = CombatResolver.WeaponsAgainstFactory(atkUnit);
+                            damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, bc, w);
+                        }
+                        <div class="attack-confirm">
+                            <h2>@(Service.CommandsBattles ? "Attack" : "Attack with")</h2>
+                            <p>
+                                <strong class="@(atkUnit.Side == Side.Blue ? "blue" : "red")">@atkUnit.Type.ShortName</strong>
+                                &rarr;
+                                <strong class="@(atkUnit.Side == Side.Blue ? "red" : "blue")">@target</strong>
+                            </p>
+                            <p class="chart">Manual's chart: @OutlookText(chart)</p>
+                            <div class="controls">
+                                @if (Service.CommandsBattles)
                                 {
-                                    <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
-                                        <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
-                                        <span class="damage">@DamageText(damage(weapon))</span>
-                                        @if (weapon == Weapon.Special)
-                                        {
-                                            <span class="shells">1 SHELL a shot, @atkUnit.Ammo left</span>
-                                        }
-                                    </button>
+                                    <button class="action-button attack" @onclick="Service.CommandAttack">Start the battle</button>
                                 }
-                            }
-                            <button class="action-button" @onclick="Service.CancelAttack">Cancel</button>
+                                else
+                                {
+                                    foreach (var weapon in weapons)
+                                    {
+                                        <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
+                                            <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
+                                            <span class="damage">@DamageText(damage(weapon))</span>
+                                            @if (weapon == Weapon.Special)
+                                            {
+                                                <span class="shells">1 SHELL a shot, @atkUnit.Ammo left</span>
+                                            }
+                                        </button>
+                                    }
+                                }
+                                <button class="action-button" @onclick="Service.CancelAttack">Cancel</button>
+                            </div>
                         </div>
-                    </div>
-                }
-                else if (Service.SelectedUnitId is { } sid
-                     && Service.CurrentState.Units.TryGetValue(sid, out var u))
-                {
-                    var stuck = u.Fuel <= 0;
-                    var lowFuel = u.Fuel <= 1;
+                    }
+                    else if (Service.SelectedUnitId is { } sid
+                         && Service.CurrentState.Units.TryGetValue(sid, out var u))
+                    {
+                        var stuck = u.Fuel <= 0;
+                        var lowFuel = u.Fuel <= 1;
 
-                    <h2>@u.Type.Name @(u.IsCommander ? "(H)" : string.Empty)</h2>
-                    <ul class="unit-stats">
-                        <li>Side: <strong class="@(u.Side == Side.Blue ? "blue" : "red")">@u.Side</strong></li>
-                        <li>Class: @u.Category</li>
-                        <li>HEX: (@u.Coord.Q, @u.Coord.R)</li>
-                        <li>LIFE: @u.HitPoints / @UnitStats.MaxHitPoints</li>
-                        <li class="@(lowFuel ? "low" : null)">
-                            FUEL: @u.Fuel / @u.Type.MaxFuel turns
-                            @if (stuck)
+                        <h2>@u.Type.Name @(u.IsCommander ? "(H)" : string.Empty)</h2>
+                        <ul class="unit-stats">
+                            <li>Side: <strong class="@(u.Side == Side.Blue ? "blue" : "red")">@u.Side</strong></li>
+                            <li>Class: @u.Category</li>
+                            <li>HEX: (@u.Coord.Q, @u.Coord.R)</li>
+                            <li>LIFE: @u.HitPoints / @UnitStats.MaxHitPoints</li>
+                            <li class="@(lowFuel ? "low" : null)">
+                                FUEL: @u.Fuel / @u.Type.MaxFuel turns
+                                @if (stuck)
+                                {
+                                    <span class="warn"> (out of fuel)</span>
+                                }
+                            </li>
+                            @if (u.Type.SpecialWeapon is not null)
                             {
-                                <span class="warn"> (out of fuel)</span>
+                                <li>SHELL: @u.Ammo / @u.Type.MaxAmmo</li>
                             }
-                        </li>
-                        @if (u.Type.SpecialWeapon is not null)
-                        {
-                            <li>SHELL: @u.Ammo / @u.Type.MaxAmmo</li>
-                        }
-                        <li>MOVING this turn: @u.MovesRemaining hexes</li>
-                        <li>Acted: @(u.HasMoved ? "moved" : "not moved"), @(u.HasAttacked ? "attacked" : "not attacked")</li>
-                    </ul>
-                }
-                else
-                {
-                    <p class="hint">@HintText</p>
-                }
+                            <li>MOVING this turn: @u.MovesRemaining hexes</li>
+                            <li>Acted: @(u.HasMoved ? "moved" : "not moved"), @(u.HasAttacked ? "attacked" : "not attacked")</li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="hint">@HintText</p>
+                    }
 
-                @if (Service.PendingAttack is null && Service.Battle is null)
-                {
-                    <div class="controls">
-                        @if (Service.SelectedSupplySource() is { } source)
-                        {
-                            <button class="action-button supply"
-                                    @onclick="Service.SupplySelected">
-                                Supply (refuel + @(source == SupplyRules.SupplySource.Building ? "repair" : "rearm"))
-                            </button>
-                        }
-                        <button class="action-button"
-                                disabled="@(!Service.IsHumanTurn || Service.CurrentState.Phase == GamePhase.GameOver)"
-                                @onclick="EndTurnAsync">
-                            End Turn
-                        </button>
-                        @if (Service.SelectedUnitId is not null)
-                        {
+                    @if (Service.PendingAttack is null)
+                    {
+                        <div class="controls">
+                            @if (Service.SelectedSupplySource() is { } source)
+                            {
+                                <button class="action-button supply"
+                                        @onclick="Service.SupplySelected">
+                                    Supply (refuel + @(source == SupplyRules.SupplySource.Building ? "repair" : "rearm"))
+                                </button>
+                            }
                             <button class="action-button"
-                                    @onclick="Service.ClearSelection">
-                                Deselect
+                                    disabled="@(!Service.IsHumanTurn || Service.CurrentState.Phase == GamePhase.GameOver)"
+                                    @onclick="EndTurnAsync">
+                                End Turn
                             </button>
-                        }
-                    </div>
-                    @BattleModePicker
-                    @EnemyBuildsPicker
-                }
-            </aside>
-        </div>
+                            @if (Service.SelectedUnitId is not null)
+                            {
+                                <button class="action-button"
+                                        @onclick="Service.ClearSelection">
+                                    Deselect
+                                </button>
+                            }
+                        </div>
+                        @BattleModePicker
+                        @EnemyBuildsPicker
+                    }
+                </aside>
+            </div>
+        }
 
         <section class="event-log">
             <header class="event-log-header">
@@ -245,13 +250,27 @@
     </label>;
 
     private const string Automatic = "automatic";
+    private const string ResultOnly = "result";
     private const string OwnOrders = "orders";
+
+    private string BattleMode => (Service.CommandsBattles, Service.ShowsBattles) switch
+    {
+        (true, _) => OwnOrders,
+        (_, true) => Automatic,
+        _ => ResultOnly,
+    };
+
+    private void ChooseBattleMode(object? mode)
+    {
+        Service.CommandsBattles = OwnOrders.Equals(mode);
+        Service.ShowsBattles = !ResultOnly.Equals(mode);
+    }
 
     private RenderFragment BattleModePicker => @<label class="battle-mode">
         Battles
-        <select value="@(Service.CommandsBattles ? OwnOrders : Automatic)"
-                @onchange="e => Service.CommandsBattles = OwnOrders.Equals(e.Value)">
+        <select value="@BattleMode" @onchange="e => ChooseBattleMode(e.Value)">
             <option value="@Automatic">automatic</option>
+            <option value="@ResultOnly">result only</option>
             <option value="@OwnOrders">I give the orders</option>
         </select>
     </label>;

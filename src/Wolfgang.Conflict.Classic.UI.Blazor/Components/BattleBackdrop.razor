@@ -1,0 +1,94 @@
+@using Wolfgang.Conflict.Classic.Engine.Map
+@using Wolfgang.Conflict.Classic.UI.Blazor.Rendering
+
+@* The landscape of the battle screen: each half shows the hex that side stands on. *@
+
+<defs>
+    <linearGradient id="battle-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#23406e" />
+        <stop offset="0.6" stop-color="#7a9cc0" />
+        <stop offset="1" stop-color="#e6cfa8" />
+    </linearGradient>
+    <linearGradient id="battle-shade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity="0" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.45" />
+    </linearGradient>
+    <clipPath id="battle-left"><path d="M0 0 H400 V320 L360 480 H0 Z" /></clipPath>
+    <clipPath id="battle-right"><path d="M400 0 H800 V480 H360 L400 320 Z" /></clipPath>
+</defs>
+<rect width="800" height="330" fill="url(#battle-sky)" />
+<g fill="#fff" opacity="0.35">
+    <ellipse cx="150" cy="60" rx="80" ry="12" />
+    <ellipse cx="205" cy="50" rx="50" ry="14" />
+    <ellipse cx="560" cy="95" rx="95" ry="11" />
+    <ellipse cx="610" cy="85" rx="50" ry="14" />
+</g>
+<path d="M0 290 L90 262 L190 288 L300 256 L420 284 L540 252 L660 286 L800 260 V330 H0 Z" fill="#5d7390" />
+<g clip-path="url(#battle-left)">@Land(Left)</g>
+<g clip-path="url(#battle-right)"><g transform="translate(800,0) scale(-1,1)">@Land(Right)</g></g>
+<rect y="320" width="800" height="160" fill="url(#battle-shade)" />
+
+@code {
+    /// <summary>Where the left side stands.</summary>
+    [Parameter, EditorRequired] public Tile Left { get; set; } = null!;
+
+    /// <summary>Where the right side stands.</summary>
+    [Parameter, EditorRequired] public Tile Right { get; set; } = null!;
+
+    private static string Tufts { get; } = string.Concat
+    (
+        new[] { (40, 352), (120, 440), (240, 354), (310, 448), (22, 462), (345, 380) }
+            .Select(at => $"M{at.Item1} {at.Item2} l-7 -10 M{at.Item1} {at.Item2} v-14 M{at.Item1} {at.Item2} l7 -10 ")
+    );
+
+    /// <summary>The left half of the picture; the right one is its mirror image.</summary>
+    private static RenderFragment Land(Tile tile) => @<g class="land @tile.Terrain.ToString().ToLowerInvariant()">
+        @if (tile.Terrain == Terrain.Mountain)
+        {
+            <path d="M-20 325 L60 190 L110 250 L190 150 L270 255 L320 215 L420 325 Z" fill="@NesPalette.MountainDark" />
+            <path d="M60 190 L110 250 L90 325 L-20 325 Z M190 150 L270 255 L250 325 L130 325 Z" fill="@NesPalette.Mountain" />
+            <path d="M60 190 L78 212 L62 222 L44 217 Z M190 150 L212 179 L190 194 L168 183 Z" fill="#efe6da" />
+        }
+        <rect y="318" width="450" height="162" fill="@TerrainColors.FillFor(tile.Terrain)" />
+        <rect y="318" width="450" height="7" fill="@TerrainColors.StrokeFor(tile.Terrain)" />
+        @switch (tile.Terrain)
+        {
+            case Terrain.Forest:
+                @foreach (var x in new[] { 10, 52, 88, 132, 175, 214, 258, 300, 342, 384 })
+                {
+                    <path d="@($"M{x} 322 V300 M{x - 24} 308 L{x} 232 L{x + 24} 308 Z")" fill="@NesPalette.ForestDark" stroke="#3a2614" stroke-width="5" stroke-linejoin="round" />
+                    <path d="@($"M{x - 14} 280 L{x} 236 L{x + 5} 290 Z")" fill="@NesPalette.ForestLight" />
+                }
+                break;
+            case Terrain.River or Terrain.Sea or Terrain.Shoal or Terrain.Reef or Terrain.Bridge:
+                @foreach (var y in new[] { 345, 372, 400, 430, 460 })
+                {
+                    <path class="waves" d="@($"M-40 {y} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0")" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="3" />
+                }
+                @if (tile.Terrain == Terrain.Bridge)
+                {
+                    <path d="M0 418 H450 V446 H0 Z" fill="@NesPalette.Bridge" />
+                    <path d="M0 418 H450 M0 446 H450 M0 446 L35 418 L70 446 L105 418 L140 446 L175 418 L210 446 L245 418 L280 446 L315 418 L350 446 L385 418 L420 446 L450 422" fill="none" stroke="@NesPalette.BridgeDark" stroke-width="5" />
+                }
+                break;
+            case Terrain.Barren:
+                <path d="M30 330 l14 -20 l26 4 l12 16 Z M250 330 l10 -14 l20 2 l8 12 Z M300 450 l12 -16 l24 4 l8 12 Z" fill="@NesPalette.BarrenDark" />
+                break;
+            default:
+                <path d="@Tufts" fill="none" stroke="@TerrainColors.StrokeFor(tile.Terrain)" stroke-width="3" />
+                break;
+        }
+        @if (tile.Building is BuildingKind.City or BuildingKind.Hq or BuildingKind.Port)
+        {
+            <path d="M12 322 V250 H52 V322 Z M60 322 V214 H108 V322 Z M262 322 V236 H304 V322 Z M312 322 V266 H372 V322 Z" fill="#6f6a72" />
+            <path d="M20 262 H44 M20 280 H44 M20 298 H44 M70 228 H98 M70 248 H98 M70 268 H98 M70 288 H98 M271 250 H295 M271 270 H295 M271 290 H295 M322 280 H362 M322 298 H362" stroke="#ffe08a" stroke-width="7" stroke-dasharray="7 5" />
+        }
+        else if (tile.Building == BuildingKind.Airport)
+        {
+            <path d="M40 322 V262 H60 V322 Z M28 262 L22 236 H78 L72 262 Z" fill="#8a919c" />
+            <path d="M28 256 H72" stroke="#bfe3ff" stroke-width="9" />
+            <path d="M200 322 V290 Q250 254 300 290 V322 Z" fill="#75808f" />
+            <path d="M0 440 H420" stroke="#fff" stroke-width="5" stroke-dasharray="34 24" opacity="0.7" />
+        }
+    </g>;
+}

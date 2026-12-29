@@ -2,23 +2,22 @@
 @using Wolfgang.Conflict.Classic.Engine.Game
 @using Wolfgang.Conflict.Classic.Engine.Players
 @using Wolfgang.Conflict.Classic.Engine.Rules
-@using Wolfgang.Conflict.Classic.Engine.Units
 
 <div class="battle" role="group" aria-label="Battle">
     <h2>Battle</h2>
     <p class="fighters">
-        <span class="@SideClass(Attacker.Side)">@AttackerName @Report.Standing.AttackerHitPoints LIFE</span>
+        <span class="@SideClass(Attacker.Side)">@Attacker.Name @Battle.Report.Standing.AttackerHitPoints LIFE</span>
         attacks
-        <span class="@SideClass(DefenderSide)">@DefenderName @Report.Standing.DefenderHitPoints LIFE</span>
+        <span class="@SideClass(Defender.Side)">@Defender.Name @Battle.Report.Standing.DefenderHitPoints LIFE</span>
     </p>
 
-    @if (Report.Choice is { } choice)
+    @if (Battle.Report.Choice is { } choice)
     {
         <p class="commander"><strong class="@SideClass(CommandingSide(choice))">@CommandingSide(choice)</strong>, give your order.</p>
         <p class="sights">@Sights(choice)</p>
         @if (choice.EnemyOrder is { } enemyOrder)
         {
-            <p class="enemy-order">@(choice.ByAttacker ? DefenderName : AttackerName): @Describe(enemyOrder, choice.ByAttacker ? Defender : Attacker).</p>
+            <p class="enemy-order">@(choice.ByAttacker ? Defender.Name : Attacker.Name): @ShownBattle.Describe(enemyOrder, (choice.ByAttacker ? Defender : Attacker).Unit).</p>
         }
         @foreach (var group in choice.Orders.GroupBy(o => o.Action))
         {
@@ -27,7 +26,7 @@
                 @foreach (var order in group)
                 {
                     <button class="action-button" @onclick="() => OnOrder.InvokeAsync(order)">
-                        <strong>@OrderName(order, choice.ByAttacker ? Attacker : Defender)</strong>
+                        <strong>@ShownBattle.OrderName(order, (choice.ByAttacker ? Attacker : Defender).Unit)</strong>
                         @if (order.Maneuver is { } maneuver)
                         {
                             <span class="chances">gun @Percent(maneuver.GunDodge), special @Percent(maneuver.SpecialDodge)</span>
@@ -47,13 +46,13 @@
         <button class="action-button" @onclick="OnClose">Continue</button>
     }
 
-    @if (Report.Rounds.Count > 0)
+    @if (Battle.Report.Rounds.Count > 0)
     {
         <h3>So far</h3>
         <ol class="rounds">
-            @for (var i = 0; i < Report.Rounds.Count; i++)
+            @for (var i = 0; i < Battle.Report.Rounds.Count; i++)
             {
-                <li>@RoundText(i)</li>
+                <li>@Battle.RoundText(i)</li>
             }
         </ol>
     }
@@ -61,7 +60,7 @@
 
 @code {
     /// <summary>The battle to show.</summary>
-    [Parameter, EditorRequired] public CommandedBattle Battle { get; set; } = null!;
+    [Parameter, EditorRequired] public ShownBattle Battle { get; set; } = null!;
 
     /// <summary>Raised with the order the player chose.</summary>
     [Parameter] public EventCallback<BattleOrder> OnOrder { get; set; }
@@ -69,28 +68,19 @@
     /// <summary>Raised when the player leaves a battle that is over.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private BattleReport Report => Battle.Report;
+    private BattleFighter Attacker => Battle.Attacker;
 
-    private Unit Attacker => Battle.Before.Units[Battle.Attack.AttackerId];
+    private BattleFighter Defender => Battle.Defender;
 
-    /// <summary>The unit under attack; null if it is a factory.</summary>
-    private Unit? Defender => Battle.Attack.TargetUnitId is { } id ? Battle.Before.Units[id] : null;
+    private Side? CommandingSide(BattleChoice choice) => (choice.ByAttacker ? Attacker : Defender).Side;
 
-    private Side? DefenderSide => Defender?.Side ?? Battle.Before.GetBuildingOwner(Battle.Attack.TargetBuildingCoord!.Value);
-
-    private Side? CommandingSide(BattleChoice choice) => choice.ByAttacker ? Attacker.Side : DefenderSide;
-
-    private string AttackerName => Attacker.Type.ShortName;
-
-    private string DefenderName => Defender?.Type.ShortName ?? "Factory";
-
-    private string Outcome => Report.Standing switch
+    private string Outcome => Battle.Report.Standing switch
     {
         { AttackerDestroyed: true, DefenderDestroyed: true } => "Both are destroyed.",
-        { AttackerDestroyed: true } => $"{AttackerName} is destroyed.",
-        { DefenderDestroyed: true } => $"{DefenderName} is destroyed.",
-        { AttackerEscaped: true } => $"{AttackerName} got away. That costs {EconomyRules.RetreatPenalty} F.P.",
-        { DefenderEscaped: true } => $"{DefenderName} got away. That costs {EconomyRules.RetreatPenalty} F.P.",
+        { AttackerDestroyed: true } => $"{Attacker.Name} is destroyed.",
+        { DefenderDestroyed: true } => $"{Defender.Name} is destroyed.",
+        { AttackerEscaped: true } => $"{Attacker.Name} got away. That costs {EconomyRules.RetreatPenalty} F.P.",
+        { DefenderEscaped: true } => $"{Defender.Name} got away. That costs {EconomyRules.RetreatPenalty} F.P.",
         _ => "Both break off the battle.",
     };
 
@@ -117,29 +107,4 @@
     };
 
     private static string Percent(int outOf256) => $"{outOf256 * 100 / 256}%";
-
-    private static string OrderName(BattleOrder order, Unit? unit)
-        => order.Weapon is { } weapon ? WeaponName(weapon, unit) : order.Maneuver!.Name;
-
-    // The team that defends a factory has no unit type to name its weapons.
-    private static string WeaponName(Weapon weapon, Unit? unit)
-        => unit?.Type.WeaponName(weapon) ?? (weapon == Weapon.Gun ? "gun" : "missile");
-
-    private static string Describe(BattleOrder order, Unit? unit) => order.Action switch
-    {
-        BattleAction.Attack => $"fires {OrderName(order, unit)}",
-        BattleAction.Retreat => $"retreats ({order.Maneuver!.Name})",
-        _ => order.Maneuver!.Name,
-    };
-
-    private string RoundText(int index)
-    {
-        var round = Report.Rounds[index];
-        var attackerBefore = index == 0 ? Attacker.HitPoints : Report.Rounds[index - 1].AttackerHitPoints;
-        var defenderBefore = index == 0 ? Defender?.HitPoints ?? GameState.MaxBuildingHitPoints : Report.Rounds[index - 1].DefenderHitPoints;
-        return $"{AttackerName}: {Describe(round.AttackerOrder, Attacker)}{Loss(attackerBefore - round.AttackerHitPoints)}. "
-            + $"{DefenderName}: {Describe(round.DefenderOrder, Defender)}{Loss(defenderBefore - round.DefenderHitPoints)}.";
-    }
-
-    private static string Loss(int life) => life == 0 ? string.Empty : $", loses {life} LIFE";
 }

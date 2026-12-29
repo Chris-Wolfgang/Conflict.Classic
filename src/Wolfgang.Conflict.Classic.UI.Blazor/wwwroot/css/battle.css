@@ -1,0 +1,171 @@
+/* The battle screen: what BattleScreen.razor draws, in color and in motion. */
+
+.battle-screen {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.battle-view {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.battle-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0.6rem;
+    background: #14182a;
+    border: 2px solid #1c2030;
+    border-bottom: 0;
+}
+
+.battle-fighter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.7rem;
+}
+
+.battle-fighter:last-child {
+    justify-content: flex-end;
+}
+
+.battle-fighter progress {
+    appearance: none;
+    width: 7rem;
+    height: 0.7rem;
+    border: 1px solid #000;
+    background: #3a1414;
+}
+
+.battle-fighter progress::-webkit-progress-bar {
+    background: #3a1414;
+}
+
+.battle-fighter progress::-webkit-progress-value {
+    background: #3cd44c;
+    transition: width 0.4s;
+}
+
+.battle-fighter progress::-moz-progress-bar {
+    background: #3cd44c;
+}
+
+.battle-fighter.blue strong {
+    color: #7ba4f0;
+}
+
+.battle-fighter.red strong {
+    color: #f07a6a;
+}
+
+.battle-scene {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    border: 2px solid #1c2030;
+    background: #0a0a18;
+}
+
+/* Colors of the drawings */
+
+.sprite.blue {
+    --body: #5a7396;
+    --lit: #86a3c8;
+    --dark: #33465f;
+    --canvas: #7286a0;
+}
+
+.sprite.red {
+    --body: #94533f;
+    --lit: #c27c60;
+    --dark: #5c2f24;
+    --canvas: #a3705a;
+}
+
+.sprite.neutral {
+    --body: #8c8168;
+    --lit: #b5a988;
+    --dark: #574f3e;
+    --canvas: #a39878;
+}
+
+.sprite .body { fill: var(--body); }
+.sprite .lit { fill: var(--lit); }
+.sprite .dark { fill: var(--dark); }
+.sprite .canvas { fill: var(--canvas); }
+.sprite .metal { fill: #2c3036; }
+.sprite .glass { fill: #bfe3ff; }
+.sprite .skin { fill: #d9a77c; }
+
+.battle-scene .missile { fill: #e8e8e0; stroke: #55585c; stroke-width: 1.5; }
+.battle-scene .flame { fill: #ffb52e; animation: flicker 0.12s infinite alternate; }
+.sprite .rotor { fill: #20242a; opacity: 0.45; transform-box: fill-box; transform-origin: center; animation: spin-rotor 0.12s infinite alternate; }
+
+/* What a unit does */
+
+.fighter { transform-box: fill-box; transform-origin: center; }
+.fighter.airborne { animation: hover 1.8s ease-in-out infinite alternate; }
+.fighter.firing { animation: recoil 1s ease-out; }
+.fighter.dodging { animation: dodge 1s ease-in-out; }
+.fighter.looping { animation: loop 1s ease-in-out; }
+.fighter.retreating { animation: back-off 1s ease-in forwards; }
+.fighter.escaping { animation: escape 0.9s ease-in forwards; }
+.fighter.shaken { animation: shake 0.5s linear; }
+.fighter.gone { visibility: hidden; }
+.fighter.wreck .sprite { filter: brightness(0.35) grayscale(0.7); }
+.fighter.wreck.airborne { animation: none; transform: translateY(225px) rotate(14deg); }
+
+.smoke circle { fill: #26262a; opacity: 0.5; animation: rise 1.6s ease-out infinite; }
+.smoke circle:nth-child(2) { animation-delay: 0.4s; }
+.smoke circle:nth-child(3) { animation-delay: 0.8s; }
+.fire { fill: #ff8a22; transform-box: fill-box; transform-origin: bottom; animation: flicker 0.18s infinite alternate; }
+.smoke-screen circle { fill: #d6d9dd; opacity: 0.85; animation: billow 1s ease-out both; transform-box: fill-box; transform-origin: center; }
+.chaff circle { fill: #fff3b0; animation: drift 1s ease-out both; }
+
+/* Shots */
+
+.muzzle-flash { fill: #fff0a0; transform-box: fill-box; transform-origin: center; animation: flash 0.25s ease-out both; }
+.shot { animation: fly 0.75s linear both; }
+.shot.tracer { fill: #ffe45c; animation-duration: 0.5s; }
+.shot.shell { fill: #ffd27a; animation-duration: 0.45s; animation-delay: 0.1s; }
+.shot.missile-shot { animation-duration: 0.9s; animation-timing-function: ease-in; }
+.shot.bomb { animation-name: fly-across; animation-duration: 0.95s; }
+.shot .fall { animation: fall 0.95s ease-in both; }
+.trail { fill: #fff; opacity: 0.45; }
+
+.explosion { transform-box: fill-box; transform-origin: center; animation: burst 0.8s ease-out both; }
+.dust circle { fill: #c9b48a; transform-box: fill-box; transform-origin: center; animation: billow 0.8s ease-out both; }
+.loss text { fill: #fff; stroke: #7a0c0c; stroke-width: 6px; paint-order: stroke; font: 700 44px Consolas, monospace; }
+.loss { animation: lift 0.9s ease-out both; }
+
+@keyframes flicker { from { opacity: 1; } to { opacity: 0.65; } }
+@keyframes spin-rotor { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
+@keyframes hover { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+@keyframes recoil { 12% { transform: translateX(-12px); } 45%, 100% { transform: none; } }
+@keyframes dodge { 45% { transform: translate(-34px, -14px) rotate(-5deg); } 100% { transform: none; } }
+@keyframes loop { 50% { transform: translateY(-90px) rotate(-180deg); } 100% { transform: rotate(-360deg); } }
+@keyframes back-off { to { transform: translateX(-60px); } }
+@keyframes escape { from { transform: translateX(-60px); } to { transform: translateX(-460px); } }
+@keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+@keyframes rise { from { transform: translateY(10px); opacity: 0.6; } to { transform: translateY(-46px); opacity: 0; } }
+@keyframes billow { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(1.3); opacity: 0.4; } }
+@keyframes drift { from { transform: translateY(-20px); opacity: 1; } to { transform: translate(-30px, 60px); opacity: 0; } }
+@keyframes flash { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes fly { 0% { transform: none; opacity: 1; } 99% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes fly-across { from { transform: none; } to { transform: translateX(var(--dx)); } }
+@keyframes fall { from { transform: none; } to { transform: translateY(var(--dy)); } }
+@keyframes burst { from { transform: scale(0.2); opacity: 1; } 60% { opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes lift { from { transform: translateY(20px); } to { transform: translateY(-24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .battle-scene * { animation: none !important; }
+}
+
+@media (max-width: 720px) {
+    .battle-screen { flex-direction: column; }
+    .battle-screen .side-panel { flex: none; width: 100%; box-sizing: border-box; }
+}
