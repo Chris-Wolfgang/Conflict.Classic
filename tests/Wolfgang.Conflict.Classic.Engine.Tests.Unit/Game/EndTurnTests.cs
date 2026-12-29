@@ -68,18 +68,18 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
     }
 
     [Fact]
-    public async Task EndTurn_when_incoming_side_owns_an_air_factory_grants_100_income()
+    public async Task Factories_pay_no_income()
     {
         var engine = new GameEngine();
         var mission = await MissionLoader.LoadMission01Async();
         var state = engine.StartGame(mission, randomSeed: 1);
 
-        // Blue ends its turn, so Red is paid. At the start of mission 01 Red
-        // owns one air factory (100 F.P. per turn); every city is neutral.
+        // Blue ends its turn, so Red would be paid. At the start of mission 01
+        // it owns both kinds of factory; the cities and airports are neutral.
         var after = engine.EndTurn(state);
 
         // The starting war-chest is 5000.
-        Assert.Equal(5100, after.Funds[Side.Red]);
+        Assert.Equal(5000, after.Funds[Side.Red]);
         Assert.Equal(5000, after.Funds[Side.Blue]);
     }
 
@@ -177,10 +177,11 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
 
     private static readonly HexCoord CityHex = new(2, 0);
     private static readonly HexCoord RedAirFactoryHex = new(5, 0);
+    private static readonly HexCoord RedAirportHex = new(7, 0);
 
 
 
-    /// <summary>A plains map with a neutral city and a Red air factory; Blue to act, 0 F.P. each.</summary>
+    /// <summary>A plains map with a neutral city, a Red air factory and a Red airport; Blue to act, 0 F.P. each.</summary>
     private static GameState BoardWithBuildings(
         IReadOnlyDictionary<HexCoord, Side>? owners = null,
         IReadOnlyDictionary<HexCoord, int>? hitPoints = null,
@@ -191,6 +192,7 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         {
             [CityHex] = (BuildingKind.City, null),
             [RedAirFactoryHex] = (BuildingKind.AirFactory, Side.Red),
+            [RedAirportHex] = (BuildingKind.Airport, Side.Red),
         };
         var tiles = MapDefinition
             .EnumerateCoords(10, 5)
@@ -245,7 +247,7 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
 
         var redTurn = new GameEngine().EndTurn(BoardWithBuildings(owners, units: infantry));
 
-        // Red is paid for its air factory only.
+        // Red is paid for its airport only.
         Assert.Equal(Side.Blue, redTurn.GetBuildingOwner(CityHex));
         Assert.Equal(100, redTurn.Funds[Side.Red]);
     }
@@ -257,7 +259,7 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
     [InlineData(0, 0)]
     public void A_destroyed_building_pays_no_income(int hitPoints, int expectedIncome)
     {
-        var state = BoardWithBuildings(hitPoints: new Dictionary<HexCoord, int> { [RedAirFactoryHex] = hitPoints });
+        var state = BoardWithBuildings(hitPoints: new Dictionary<HexCoord, int> { [RedAirportHex] = hitPoints });
 
         var redTurn = new GameEngine().EndTurn(state);
 

@@ -93,6 +93,21 @@ public class MapLoaderTests
     }
 
     [Fact]
+    public async Task Mission_01_has_a_neutral_airport_equally_near_to_each_air_factory()
+    {
+        var map = await MapLoader.LoadEmbeddedAsync("Wolfgang.Conflict.Classic.Engine.Maps.mission01.json");
+
+        var airports = map.Tiles.Values.Where(t => t.Building == BuildingKind.Airport).ToList();
+        var airFactories = map.Tiles.Values.Where(t => t.Building == BuildingKind.AirFactory).ToList();
+
+        Assert.Equal(2, airports.Count);
+        Assert.All(airports, a => Assert.Null(a.Owner));
+        Assert.All(airFactories, f => Assert.Equal(4, airports.Min(a => a.Coord.DistanceTo(f.Coord))));
+    }
+
+
+
+    [Fact]
     public void LoadFromJson_when_json_is_the_null_literal_throws_ArgumentException()
     {
         var ex = Assert.Throws<ArgumentException>(() => MapLoader.LoadFromJson("null"));

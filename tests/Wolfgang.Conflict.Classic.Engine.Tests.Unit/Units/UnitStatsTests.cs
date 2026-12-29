@@ -61,6 +61,8 @@ public class UnitStatsTests
     [InlineData(MovementDomain.Foot,    BuildingKind.City)]
     [InlineData(MovementDomain.Tread,   BuildingKind.Hq)]
     [InlineData(MovementDomain.Fighter, BuildingKind.City)]
+    [InlineData(MovementDomain.Fighter, BuildingKind.Airport)]
+    [InlineData(MovementDomain.Tread, BuildingKind.Airport)]
     public void TerrainCost_when_hex_has_passable_building_returns_one(MovementDomain domain, BuildingKind building)
     {
         Assert.Equal(1, UnitStats.TerrainCost(domain, Terrain.Plains, building));
@@ -83,6 +85,7 @@ public class UnitStatsTests
     [InlineData(BuildingKind.LandFactory, 2)]
     [InlineData(BuildingKind.AirFactory, 2)]
     [InlineData(BuildingKind.Port,    0)]
+    [InlineData(BuildingKind.Airport, 0)]
     public void DefenseBonus_when_building_is_given_matches_the_original_game(BuildingKind building, int expected)
     {
         Assert.Equal(expected, UnitStats.DefenseBonus(Terrain.Plains, building));

@@ -60,6 +60,23 @@ public class SupplyRulesTests : IClassFixture<CatalogFixture>
         Assert.Equal(SupplyRules.SupplySource.Building, SupplyRules.AvailableSource(state, fighter));
     }
 
+    [Theory]
+    [InlineData("f4e", null, true)]
+    [InlineData("ah1s", Side.Red, true)]
+    [InlineData("m60a3", Side.Blue, false)]
+    public void An_airport_supplies_aircraft_whoever_owns_it_but_no_ground_units(string typeId, Side? owner, bool supplied)
+    {
+        var tiles = MapDefinition.EnumerateCoords(3, 1)
+            .Select(c => c == new HexCoord(1, 0)
+                ? new Tile(c, Terrain.Plains, BuildingKind.Airport, owner)
+                : new Tile(c, Terrain.Plains, Building: null, Owner: null));
+        var unit = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get(typeId), new HexCoord(1, 0));
+
+        Assert.Equal(supplied, SupplyRules.AvailableSource(BuildState(tiles, 3, 1, unit), unit) == SupplyRules.SupplySource.Building);
+    }
+
+
+
     [Fact]
     public void AvailableSource_when_ground_unit_is_on_airbase_returns_null()
     {
