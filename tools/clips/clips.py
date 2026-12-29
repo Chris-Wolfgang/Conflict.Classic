@@ -361,6 +361,8 @@ def check(clips, out):
 
 def caption(name):
     """What a clip shows, in words: m1a1-side-tow-missed-0 is 'M1A1 side: TOW, missed'."""
+    if name.startswith("forest-"):
+        return "Forest, " + caption(name.removeprefix("forest-"))
     vehicle, view, *rest = name.split("-")
     vehicle, rest = VEHICLES[vehicle], rest[:-1]
     if rest[0] == "fires":
