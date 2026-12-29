@@ -39,12 +39,13 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 
 | Setting | Values |
 |---|---|
-| `u` | vehicle: `m1`, `t80`, `m60`, `t62`, `m247`, `zsu` |
+| `u` | vehicle: `m1`, `t80`, `m60`, `t62`, `m247`, `zsu`. Still pictures only so far: `infb`, `infr` (infantry), `comb`, `comr` (commandos), `jeep` (M151), `brdm` (BRDM-2), `trkb`, `trkr` (supply trucks); `b` is blue, `r` is red |
 | `m` | what happens: `fire`, `miss`, `hit`, `kill`, `move`, `adjust`, `hide`, `turn`, `smoke` |
 | `v` | `front` for the front view; without it, the side view |
 | `w` | weapon: `mg`, `tow`, `hf` (Hellfire), `rpg`, `bomb`; without it, the cannon |
 | `d` | damage before the clip starts: `1` or `2` |
 | `mv` | `1` if the vehicle is driving when it is shot at |
+| `star` | `0` to leave out the star; without it, every unit shows a blue or red star |
 | `ter` | `hill` to hide behind a hill; without it, behind brush |
 
 ## Rules the clips follow
