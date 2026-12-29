@@ -35,9 +35,9 @@ public enum UnitCategory
     /// <summary>Fixed-wing air-superiority aircraft; air-to-air.</summary>
     Fighter = 8,
 
-    /// <summary>Ground supply vehicle. Supplying adjacent friendlies is not implemented yet.</summary>
+    /// <summary>Ground supply vehicle; refuels and rearms adjacent friendly ground units.</summary>
     SupplyVehicle = 9,
 
-    /// <summary>Aerial tanker. Supplying adjacent friendly aircraft is not implemented yet.</summary>
+    /// <summary>Aerial tanker; refuels and rearms adjacent friendly aircraft.</summary>
     SupplyPlane = 10,
 }

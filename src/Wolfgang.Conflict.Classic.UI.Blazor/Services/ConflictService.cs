@@ -226,14 +226,22 @@ public sealed class ConflictService
     /// Returns true if the selected unit is currently eligible to invoke
     /// the once-per-turn Supply command.
     /// </summary>
-    public bool CanSupplySelected()
+    public bool CanSupplySelected() => SelectedSupplySource() is not null;
+
+
+
+    /// <summary>
+    /// Returns where the selected unit can take supplies from right now, or
+    /// <see langword="null"/> if it cannot.
+    /// </summary>
+    public SupplyRules.SupplySource? SelectedSupplySource()
     {
         if (CurrentState is null || !IsHumanTurn || SelectedUnitId is null)
         {
-            return false;
+            return null;
         }
         var unit = CurrentState.Units[SelectedUnitId.Value];
-        return SupplyRules.AvailableSource(CurrentState, unit) is not null;
+        return SupplyRules.AvailableSource(CurrentState, unit);
     }
 
     /// <summary>

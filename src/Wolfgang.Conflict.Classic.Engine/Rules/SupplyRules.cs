@@ -6,12 +6,15 @@ using Wolfgang.Conflict.Classic.Engine.Units;
 namespace Wolfgang.Conflict.Classic.Engine.Rules;
 
 /// <summary>
-/// Pure functions for the manual's supply rules. A unit may supply once per
-/// turn while it stands on a matching intact building, whoever owns it: a city
-/// for ground units, an airport for aircraft. Buildings refuel, rearm and
+/// Pure functions for the original game's supply rules. A unit may supply once
+/// per turn, before or after it moves and attacks, from one of two sources.
+/// The first is the matching intact building it stands on, whoever owns it: a
+/// city for ground units, an airport for aircraft. Buildings refuel, rearm and
 /// repair. An air factory supplies aircraft too, but no unit can move onto one,
-/// so only an aircraft that has not left it since it was built. Supply from an adjacent
-/// vehicle is not implemented yet.
+/// so only an aircraft that has not left it since it was built. The second is a
+/// friendly supply vehicle on an adjacent hex: a truck for ground units, a
+/// supply plane for aircraft. It refuels and rearms but does not repair, never
+/// runs out, and can serve any number of units in a turn.
 /// </summary>
 public static class SupplyRules
 {
@@ -24,7 +27,7 @@ public static class SupplyRules
         /// <summary>City (ground units), airport or air factory (air units): refuel, rearm and repair.</summary>
         Building,
 
-        /// <summary>Supply truck (ground) / supply plane (air): refuel and rearm, no repair. Never returned yet.</summary>
+        /// <summary>Supply truck (ground) / supply plane (air): refuel and rearm, no repair.</summary>
         Vehicle,
     }
 
@@ -58,9 +61,7 @@ public static class SupplyRules
             return SupplySource.Building;
         }
 
-        // Supply trucks and planes are not implemented: nothing checks for an
-        // adjacent one, so SupplySource.Vehicle is never returned.
-        return null;
+        return HasSupplyVehicleBeside(state, unit) ? SupplySource.Vehicle : null;
     }
 
     /// <summary>
@@ -92,6 +93,27 @@ public static class SupplyRules
         };
     }
 
+    private static bool HasSupplyVehicleBeside(GameState state, Unit unit)
+    {
+        var supplier = IsAircraft(unit) ? UnitCategory.SupplyPlane : UnitCategory.SupplyVehicle;
+        foreach (var other in state.Units.Values)
+        {
+            if (other.Side == unit.Side && other.Type.Category == supplier && other.Coord.DistanceTo(unit.Coord) == 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+
+    private static bool IsAircraft(Unit unit)
+        => unit.Type.MovementDomain is MovementDomain.Helicopter or MovementDomain.Fighter;
+
+
+
     private static bool StandingOnSuppliableBuilding(GameState state, Unit unit)
     {
         if (!state.Map.Tiles.TryGetValue(unit.Coord, out var tile))
@@ -110,11 +132,8 @@ public static class SupplyRules
         // Per the original game, a unit refuels and repairs at any city
         // regardless of ownership — if it is an enemy city the unit also
         // captures it by holding it through end of turn.
-        return unit.Type.MovementDomain switch
-        {
-            MovementDomain.Foot or MovementDomain.Tread => building == BuildingKind.City,
-            MovementDomain.Helicopter or MovementDomain.Fighter => building is BuildingKind.Airport or BuildingKind.AirFactory,
-            _ => false,
-        };
+        return IsAircraft(unit)
+            ? building is BuildingKind.Airport or BuildingKind.AirFactory
+            : building == BuildingKind.City;
     }
 }
