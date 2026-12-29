@@ -17,4 +17,7 @@ public enum StrategyActionKind
 
     /// <summary>Build a new unit.</summary>
     Build = 4,
+
+    /// <summary>Attack a building, in practice a factory, with a unit.</summary>
+    AttackBuilding = 5,
 }

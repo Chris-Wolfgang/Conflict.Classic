@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Wolfgang.Conflict.Classic.Engine.Game;
+using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
 using Xunit;
@@ -102,7 +104,7 @@ public class GameRunnerSmokeTests
     public async Task A_run_started_with_a_cancelled_token_throws_instead_of_playing_the_game()
     {
         var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
-        var strategy = new CancellingStrategy(onChoose: () => { });
+        var strategy = new FixedStrategy(onChoose: () => { });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>
         (
@@ -119,7 +121,7 @@ public class GameRunnerSmokeTests
     {
         var state = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
         using var cts = new CancellationTokenSource();
-        var strategy = new CancellingStrategy(onChoose: cts.Cancel);
+        var strategy = new FixedStrategy(onChoose: cts.Cancel);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>
         (
@@ -131,17 +133,39 @@ public class GameRunnerSmokeTests
 
 
 
+    [Fact]
+    public async Task A_strategy_can_attack_a_factory()
+    {
+        var start = new GameEngine().StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1);
+        var factory = new HexCoord(19, -8);
+        var tank = start.Units.Values.First(u => u is { Side: Side.Blue, IsCommander: true });
+        var units = start.Units.ToDictionary(p => p.Key, p => p.Value);
+        units[tank.Id] = tank with { Coord = new HexCoord(18, -8) };
+        var state = new GameState(start.Map, start.Catalog, units, start.BuildingOwners, start.NextToAct, start.TurnNumber,
+            start.Phase, start.Funds, start.Winner, start.RandomSeed);
+        var attack = new FixedStrategy(onChoose: () => { }, StrategyAction.AttackBuilding(tank.Id, factory));
+
+        var final = await GameRunner.RunAsync(state, attack, new FixedStrategy(onChoose: () => { }), maxFullTurns: 1);
+
+        Assert.Equal(new GameEngine().AttackBuilding(state, tank.Id, factory).HasIntactBuilding(factory), final.HasIntactBuilding(factory));
+        Assert.NotEqual(state.RandomSeed, final.RandomSeed);
+    }
+
+
+
     /// <summary>
-    /// Ends every turn at once and never looks at its token, so only the
+    /// Plays the given actions, then ends every turn at once and never looks at its token, so only the
     /// runner's own check can stop the game.
     /// </summary>
-    private sealed class CancellingStrategy : IPlayerStrategy
+    private sealed class FixedStrategy : IPlayerStrategy
     {
         private readonly Action _onChoose;
+        private readonly StrategyAction[] _actions;
 
-        public CancellingStrategy(Action onChoose)
+        public FixedStrategy(Action onChoose, params StrategyAction[] actions)
         {
             _onChoose = onChoose;
+            _actions = actions;
         }
 
 
@@ -152,9 +176,10 @@ public class GameRunnerSmokeTests
 
         public Task<StrategyAction> ChooseNextActionAsync(GameState state, Side side, CancellationToken cancellationToken = default)
         {
+            var action = Calls < _actions.Length ? _actions[Calls] : StrategyAction.EndTurn;
             Calls++;
             _onChoose();
-            return Task.FromResult(StrategyAction.EndTurn);
+            return Task.FromResult(action);
         }
     }
 }

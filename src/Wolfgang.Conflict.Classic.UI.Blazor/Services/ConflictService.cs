@@ -545,7 +545,7 @@ public sealed class ConflictService
             var blueBefore = s.Funds[Side.Blue];
             var redBefore = s.Funds[Side.Red];
             CurrentState = ApplyAction(action, s);
-            if (action.Kind == StrategyActionKind.Attack)
+            if (action.Kind is StrategyActionKind.Attack or StrategyActionKind.AttackBuilding)
             {
                 var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
                 var redDelta = CurrentState.Funds[Side.Red] - redBefore;
@@ -571,6 +571,7 @@ public sealed class ConflictService
         StrategyActionKind.EndTurn => _engine.EndTurn(state),
         StrategyActionKind.Move    => _engine.MoveUnit(state, action.UnitId, action.Hex),
         StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId, attackerMayRetreat: true),
+        StrategyActionKind.AttackBuilding => _engine.AttackBuilding(state, action.UnitId, action.Hex),
         StrategyActionKind.Supply  => _engine.SupplyUnit(state, action.UnitId),
         StrategyActionKind.Build   => _engine.BuildUnit(state, action.Hex, action.ProduceTypeId),
         _ => throw new InvalidOperationException($"Unknown action kind {action.Kind}."),
@@ -593,6 +594,12 @@ public sealed class ConflictService
                     && before.Units.TryGetValue(action.TargetId, out var def))
                 {
                     Log($"AI {atk.Type.ShortName} #{atk.Id.Value} attacks {def.Type.ShortName} #{def.Id.Value}");
+                }
+                break;
+            case StrategyActionKind.AttackBuilding:
+                if (before.Units.TryGetValue(action.UnitId, out var raider))
+                {
+                    Log($"AI {raider.Type.ShortName} #{raider.Id.Value} attacks the {before.Map.Tiles[action.Hex].Building} at ({action.Hex.Q},{action.Hex.R})");
                 }
                 break;
             case StrategyActionKind.Supply:

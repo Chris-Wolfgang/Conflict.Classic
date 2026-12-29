@@ -108,6 +108,7 @@ public static class GameRunner
         StrategyActionKind.EndTurn => engine.EndTurn(state),
         StrategyActionKind.Move    => engine.MoveUnit(state, action.UnitId, action.Hex),
         StrategyActionKind.Attack  => engine.AttackUnit(state, action.UnitId, action.TargetId, attackerMayRetreat: true),
+        StrategyActionKind.AttackBuilding => engine.AttackBuilding(state, action.UnitId, action.Hex),
         StrategyActionKind.Supply  => engine.SupplyUnit(state, action.UnitId),
         StrategyActionKind.Build   => engine.BuildUnit(state, action.Hex, action.ProduceTypeId),
         _ => throw new InvalidOperationException($"Unknown action kind {action.Kind}."),
