@@ -12,8 +12,12 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// <param name="DefenderDestroyed">True if the defender's LIFE reached zero.</param>
 /// <param name="AttackerDestroyed">True if the attacker's LIFE reached zero (from the counter).</param>
 /// <param name="DefenderCountered">True if the defender was alive and able to return fire.</param>
-/// <param name="AttackerOutlook">The pre-combat matchup tier from the attacker's perspective.</param>
-/// <param name="DefenderOutlook">The pre-combat matchup tier from the defender's perspective.</param>
+/// <param name="DefenderWeapon">The weapon the defender returns fire with.</param>
+/// <param name="AttackerOutlook">
+/// The chart's matchup tier from the attacker's perspective, whatever weapon it
+/// used. The F.P. for a kill follow it, so a gun kill pays no more.
+/// </param>
+/// <param name="DefenderOutlook">The chart's matchup tier from the defender's perspective, whatever weapon it used.</param>
 public sealed record CombatResult(
     UnitId AttackerId,
     UnitId DefenderId,
@@ -22,5 +26,6 @@ public sealed record CombatResult(
     bool DefenderDestroyed,
     bool AttackerDestroyed,
     bool DefenderCountered,
+    Weapon DefenderWeapon,
     MatchupTier AttackerOutlook,
     MatchupTier DefenderOutlook);

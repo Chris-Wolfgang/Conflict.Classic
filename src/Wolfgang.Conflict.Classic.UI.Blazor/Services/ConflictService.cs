@@ -254,7 +254,7 @@ public sealed class ConflictService
     }
 
     /// <summary>Resolves the pending attack — applies it through the engine.</summary>
-    public void ConfirmAttack()
+    public void ConfirmAttack(Weapon weapon)
     {
         if (CurrentState is null || PendingAttack is not { } pending)
         {
@@ -262,14 +262,15 @@ public sealed class ConflictService
         }
 
         var attacker = CurrentState.Units[pending.AttackerId];
+        var weaponName = attacker.Type.WeaponName(weapon);
         if (pending.TargetUnitId is { } targetUnit)
         {
             var defender = CurrentState.Units[targetUnit];
             var blueBefore = CurrentState.Funds[Side.Blue];
             var redBefore = CurrentState.Funds[Side.Red];
-            CurrentState = _engine.AttackUnit(CurrentState, pending.AttackerId, targetUnit);
+            CurrentState = _engine.AttackUnit(CurrentState, pending.AttackerId, targetUnit, weapon);
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {defender.Type.ShortName} #{defender.Id.Value} : "
-                + $"atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
+                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
                 + FundsSwing(blueBefore, redBefore));
         }
         else if (pending.TargetBuildingCoord is { } buildingCoord)
@@ -277,9 +278,9 @@ public sealed class ConflictService
             var blueBefore = CurrentState.Funds[Side.Blue];
             var redBefore = CurrentState.Funds[Side.Red];
             var building = CurrentState.Map.Tiles[buildingCoord].Building;
-            CurrentState = _engine.AttackBuilding(CurrentState, pending.AttackerId, buildingCoord);
+            CurrentState = _engine.AttackBuilding(CurrentState, pending.AttackerId, buildingCoord, weapon);
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {building} ({buildingCoord.Q},{buildingCoord.R}) : "
-                + $"atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
+                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
                 + FundsSwing(blueBefore, redBefore));
         }
 

@@ -25,7 +25,10 @@
             <div class="cue-stats">
                 <span>LIFE @hu.HitPoints/@UnitStats.MaxHitPoints</span>
                 <span>FUEL @hu.Fuel/@hu.Type.MaxFuel</span>
-                <span>SHELL @hu.Ammo/@hu.Type.MaxAmmo</span>
+                @if (hu.Type.SpecialWeapon is not null)
+                {
+                    <span>SHELL @hu.Ammo/@hu.Type.MaxAmmo</span>
+                }
                 <span>MOVE @hu.MovesRemaining</span>
             </div>
             <div class="cue-status">@StatusLine(hu)</div>

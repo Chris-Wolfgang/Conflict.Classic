@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
@@ -199,9 +200,17 @@ public sealed class GameEngine
     /// destroyed units, awards F.P. per the manual's economy rules, and
     /// advances the combat RNG seed so subsequent attacks differ.
     /// </summary>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="defenderId">The unit it attacks, which returns fire if it survives.</param>
+    /// <param name="weapon">
+    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
+    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// </param>
+    /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal under <see cref="AttackRules"/>.</exception>
-    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId)
+    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null)
     {
         if (state is null)
         {
@@ -229,9 +238,10 @@ public sealed class GameEngine
         }
 
         var rng = new SeededRandomSource(state.RandomSeed);
-        var result = CombatResolver.Resolve(state, attacker, defender, rng);
+        var used = PickWeapon(attacker, weapon);
+        var result = CombatResolver.Resolve(state, attacker, defender, used, rng);
 
-        var updatedUnits = ApplyDamage(state.Units, attacker, defender, result);
+        var updatedUnits = ApplyDamage(state.Units, attacker.AfterUsing(used), defender, result);
         var updatedFunds = ApplyEconomyAwards(
             state.Funds, attacker.Side, defender.Side,
             attacker.Type.ProductionCost, defender.Type.ProductionCost, result);
@@ -248,9 +258,17 @@ public sealed class GameEngine
     /// the same as losing it to a unit. A factory that survives is at full
     /// strength again before the next attack.
     /// </summary>
+    /// <param name="state">The current game state. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="buildingCoord">The hex of the factory.</param>
+    /// <param name="weapon">
+    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
+    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// </param>
+    /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
-    public GameState AttackBuilding(GameState state, UnitId attackerId, HexCoord buildingCoord)
+    public GameState AttackBuilding(GameState state, UnitId attackerId, HexCoord buildingCoord, Weapon? weapon = null)
     {
         if (state is null)
         {
@@ -274,7 +292,8 @@ public sealed class GameEngine
         }
 
         var rng = new SeededRandomSource(state.RandomSeed);
-        var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, rng);
+        var used = PickWeapon(attacker, weapon);
+        var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng);
         var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.FactoryHitPoints);
 
         var newUnits = CopyUnits(state.Units);
@@ -284,10 +303,9 @@ public sealed class GameEngine
         }
         else
         {
-            newUnits[attackerId] = attacker with
+            newUnits[attackerId] = attacker.AfterUsing(used) with
             {
                 HitPoints = result.AttackerHitPoints,
-                Ammo = Math.Max(0, attacker.Ammo - 1),
                 HasAttacked = true,
             };
         }
@@ -706,6 +724,19 @@ public sealed class GameEngine
         return copy;
     }
 
+    private static Weapon PickWeapon(Unit attacker, Weapon? weapon)
+    {
+        var available = attacker.AvailableWeapons;
+        if (weapon is not { } wanted)
+        {
+            return available[0];
+        }
+
+        return available.Contains(wanted)
+            ? wanted
+            : throw new InvalidOperationException($"{attacker.Id} has no {wanted} weapon ready.");
+    }
+
     private static Dictionary<UnitId, Unit> ApplyDamage(
         IReadOnlyDictionary<UnitId, Unit> source,
         Unit attacker,
@@ -720,7 +751,8 @@ public sealed class GameEngine
         }
         else
         {
-            newUnits[defender.Id] = defender with { HitPoints = defender.HitPoints - result.DamageToDefender };
+            var survivor = result.DefenderCountered ? defender.AfterUsing(result.DefenderWeapon) : defender;
+            newUnits[defender.Id] = survivor with { HitPoints = defender.HitPoints - result.DamageToDefender };
         }
 
         var attackerHpAfter = attacker.HitPoints - result.DamageToAttacker;
@@ -733,7 +765,6 @@ public sealed class GameEngine
             newUnits[attacker.Id] = attacker with
             {
                 HitPoints = attackerHpAfter,
-                Ammo = Math.Max(0, attacker.Ammo - 1),
                 HasAttacked = true,
             };
         }

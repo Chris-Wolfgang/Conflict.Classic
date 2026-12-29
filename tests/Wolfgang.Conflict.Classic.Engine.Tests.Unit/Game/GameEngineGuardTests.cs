@@ -225,6 +225,19 @@ public class GameEngineGuardTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public void Attacking_a_factory_with_the_gun_costs_no_shell()
+    {
+        // The A-10's gun is still at advantage against a factory.
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("a10"), AttackerHex);
+
+        var next = new GameEngine().AttackBuilding(State(GamePhase.PlayerTurn, buildingHitPoints: null, atk), atk.Id, FactoryHex, Weapon.Gun);
+
+        Assert.Equal(atk.Ammo, next.Units[atk.Id].Ammo);
+    }
+
+
+
+    [Fact]
     public void A_factory_that_destroys_its_attacker_pays_its_owner_and_is_at_full_strength_again()
     {
         var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Infantry, AttackerHex);

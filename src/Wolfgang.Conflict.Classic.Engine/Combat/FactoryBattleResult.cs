@@ -8,7 +8,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// LIFE the factory had left at the end of the battle; 0 if it was destroyed.
 /// A factory that survives is back at full strength before the next battle.
 /// </param>
-/// <param name="FactoryOutlook">The pre-combat matchup tier from the factory's perspective.</param>
+/// <param name="FactoryOutlook">The chart's matchup tier from the factory's perspective.</param>
 public sealed record FactoryBattleResult(
     int AttackerHitPoints,
     int FactoryHitPoints,
