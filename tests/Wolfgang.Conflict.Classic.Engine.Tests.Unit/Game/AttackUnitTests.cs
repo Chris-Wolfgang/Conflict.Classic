@@ -91,6 +91,21 @@ public class AttackUnitTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public void Losing_infantry_costs_its_owner_100_FP()
+    {
+        var engine = new GameEngine();
+        var atk = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(0, 0));
+        var def = Unit.FullStrength(new UnitId(2), Side.Red, TestCatalog.Get("red-infantry"), new HexCoord(1, 0)) with { HitPoints = 1 };
+        var state = BuildPlainsState(blueFunds: 0, redFunds: 1000, atk, def);
+
+        var next = engine.AttackUnit(state, atk.Id, def.Id);
+
+        Assert.Equal(900, next.Funds[Side.Red]);
+    }
+
+
+
+    [Fact]
     public void AttackUnit_when_loser_cannot_pay_penalty_funds_stop_at_zero()
     {
         var engine = new GameEngine();
