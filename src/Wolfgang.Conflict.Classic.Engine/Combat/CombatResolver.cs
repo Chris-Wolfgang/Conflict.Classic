@@ -9,7 +9,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Combat;
 /// <summary>
 /// Resolves battles by the rules of the original game's AUTO mode, in which both
 /// units choose their own actions round by round. For NORMAL mode, where a player
-/// chooses them, see <see cref="GameEngine.CommandAttack(GameState, UnitId, UnitId, Players.Side, IReadOnlyList{BattleOrder})"/>.
+/// chooses them, see <see cref="GameEngine.CommandAttack(GameState, UnitId, UnitId, IReadOnlyCollection{Players.Side}, IReadOnlyList{BattleOrder})"/>.
 /// </summary>
 public static class CombatResolver
 {

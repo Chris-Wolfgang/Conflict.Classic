@@ -14,10 +14,11 @@
 
     @if (Report.Choice is { } choice)
     {
+        <p class="commander"><strong class="@SideClass(CommandingSide(choice))">@CommandingSide(choice)</strong>, give your order.</p>
         <p class="sights">@Sights(choice)</p>
         @if (choice.EnemyOrder is { } enemyOrder)
         {
-            <p class="enemy-order">@EnemyName: @Describe(enemyOrder, PlayerAttacks ? null : Attacker).</p>
+            <p class="enemy-order">@(choice.ByAttacker ? DefenderName : AttackerName): @Describe(enemyOrder, choice.ByAttacker ? Defender : Attacker).</p>
         }
         @foreach (var group in choice.Orders.GroupBy(o => o.Action))
         {
@@ -26,7 +27,7 @@
                 @foreach (var order in group)
                 {
                     <button class="action-button" @onclick="() => OnOrder.InvokeAsync(order)">
-                        <strong>@OrderName(order, PlayerAttacks ? Attacker : Defender)</strong>
+                        <strong>@OrderName(order, choice.ByAttacker ? Attacker : Defender)</strong>
                         @if (order.Maneuver is { } maneuver)
                         {
                             <span class="chances">gun @Percent(maneuver.GunDodge), special @Percent(maneuver.SpecialDodge)</span>
@@ -62,9 +63,6 @@
     /// <summary>The battle to show.</summary>
     [Parameter, EditorRequired] public CommandedBattle Battle { get; set; } = null!;
 
-    /// <summary>The side the player commands.</summary>
-    [Parameter, EditorRequired] public Side HumanSide { get; set; }
-
     /// <summary>Raised with the order the player chose.</summary>
     [Parameter] public EventCallback<BattleOrder> OnOrder { get; set; }
 
@@ -80,13 +78,11 @@
 
     private Side? DefenderSide => Defender?.Side ?? Battle.Before.GetBuildingOwner(Battle.Attack.TargetBuildingCoord!.Value);
 
-    private bool PlayerAttacks => Attacker.Side == HumanSide;
+    private Side? CommandingSide(BattleChoice choice) => choice.ByAttacker ? Attacker.Side : DefenderSide;
 
     private string AttackerName => Attacker.Type.ShortName;
 
     private string DefenderName => Defender?.Type.ShortName ?? "Factory";
-
-    private string EnemyName => PlayerAttacks ? DefenderName : AttackerName;
 
     private string Outcome => Report.Standing switch
     {

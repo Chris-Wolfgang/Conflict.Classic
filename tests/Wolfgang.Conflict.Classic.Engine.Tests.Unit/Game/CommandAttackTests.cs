@@ -57,8 +57,8 @@ public class CommandAttackTests : IClassFixture<CatalogFixture>
 
     private static BattleReport Command(GameState state, Side side, IReadOnlyList<BattleOrder> orders)
         => state.Units.ContainsKey(Defender)
-            ? Engine.CommandAttack(state, Attacker, Defender, side, orders)
-            : Engine.CommandAttack(state, Attacker, DefenderHex, side, orders);
+            ? Engine.CommandAttack(state, Attacker, Defender, [side], orders)
+            : Engine.CommandAttack(state, Attacker, DefenderHex, [side], orders);
 
 
 
@@ -301,6 +301,24 @@ public class CommandAttackTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public void Two_players_are_asked_in_turn_and_the_second_sees_the_firsts_order()
+    {
+        var state = Battlefield(1, "m60a3", "t62");
+        var orders = new List<BattleOrder>();
+        var first = Engine.CommandAttack(state, Attacker, Defender, [Side.Blue, Side.Red], orders).Choice!;
+        orders.Add(first.Orders[0]);
+
+        var second = Engine.CommandAttack(state, Attacker, Defender, [Side.Blue, Side.Red], orders).Choice!;
+
+        Assert.True(first.ByAttacker);
+        Assert.Null(first.EnemyOrder);
+        Assert.False(second.ByAttacker);
+        Assert.Equal(first.Orders[0], second.EnemyOrder);
+    }
+
+
+
+    [Fact]
     public void An_order_that_was_not_offered_is_refused()
     {
         var state = WithOpening("m60a3", "t62", Side.Blue, c => !c.SeesEnemy);
@@ -332,9 +350,11 @@ public class CommandAttackTests : IClassFixture<CatalogFixture>
     {
         var state = Battlefield(1, "m60a3", "t62");
 
-        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(null!, Attacker, Defender, Side.Blue, NoOrders));
-        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(null!, Attacker, DefenderHex, Side.Blue, NoOrders));
-        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(state, Attacker, Defender, Side.Blue, null!));
-        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(Battlefield(1, "m60a3", defender: null), Attacker, DefenderHex, Side.Blue, null!));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(null!, Attacker, Defender, [Side.Blue], NoOrders));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(null!, Attacker, DefenderHex, [Side.Blue], NoOrders));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(state, Attacker, Defender, [Side.Blue], null!));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(state, Attacker, Defender, null!, NoOrders));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(Battlefield(1, "m60a3", defender: null), Attacker, DefenderHex, null!, NoOrders));
+        Assert.Throws<ArgumentNullException>(() => Engine.CommandAttack(Battlefield(1, "m60a3", defender: null), Attacker, DefenderHex, [Side.Blue], null!));
     }
 }
