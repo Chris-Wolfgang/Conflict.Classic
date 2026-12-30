@@ -4,7 +4,7 @@ m1a1-side-adjusts-0|u=m1&m=adjust|125|500
 m1a1-side-fires-0|u=m1&m=fire|76|18
 m1a1-side-fires-1|u=m1&m=fire&d=1|76|18
 m1a1-side-fires-2|u=m1&m=fire&d=2|76|18
-m1a1-side-fires-mg-0|u=m1&m=fire&w=mg|76|18
+m1a1-side-fires-mg-0|u=m1&m=fire&w=mg|90|18
 m1a1-side-hides-0|u=m1&m=hide|135|500
 m1a1-side-moves-0|u=m1&m=move|100|500
 m1a1-side-moves-destroyed-0|u=m1&m=kill&mv=1|129|18
@@ -39,7 +39,7 @@ m1a1-side-tow-survives-0|u=m1&m=hit&w=tow|105|18
 m1a1-front-fires-0|u=m1&m=fire&v=front|76|18
 m1a1-front-fires-1|u=m1&m=fire&v=front&d=1|76|18
 m1a1-front-fires-2|u=m1&m=fire&v=front&d=2|76|18
-m1a1-front-fires-mg-0|u=m1&v=front&m=fire&w=mg|76|18
+m1a1-front-fires-mg-0|u=m1&v=front&m=fire&w=mg|90|18
 m1a1-front-bomb-destroyed-0|u=m1&m=kill&v=front&w=bomb|129|18
 m1a1-front-bomb-missed-0|u=m1&v=front&m=miss&w=bomb|95|18
 m1a1-front-bomb-survives-0|u=m1&v=front&m=hit&w=bomb|105|18
@@ -68,7 +68,7 @@ t80-side-adjusts-0|u=t80&m=adjust|125|500
 t80-side-fires-0|u=t80&m=fire|76|18
 t80-side-fires-1|u=t80&m=fire&d=1|76|18
 t80-side-fires-2|u=t80&m=fire&d=2|76|18
-t80-side-fires-mg-0|u=t80&m=fire&w=mg|76|18
+t80-side-fires-mg-0|u=t80&m=fire&w=mg|90|18
 t80-side-hides-0|u=t80&m=hide|135|500
 t80-side-moves-0|u=t80&m=move|100|500
 t80-side-moves-destroyed-0|u=t80&m=kill&mv=1|129|18
@@ -103,7 +103,7 @@ t80-side-tow-survives-0|u=t80&m=hit&w=tow|105|18
 t80-front-fires-0|u=t80&m=fire&v=front|76|18
 t80-front-fires-1|u=t80&m=fire&v=front&d=1|76|18
 t80-front-fires-2|u=t80&m=fire&v=front&d=2|76|18
-t80-front-fires-mg-0|u=t80&v=front&m=fire&w=mg|76|18
+t80-front-fires-mg-0|u=t80&v=front&m=fire&w=mg|90|18
 t80-front-bomb-destroyed-0|u=t80&m=kill&v=front&w=bomb|129|18
 t80-front-bomb-missed-0|u=t80&v=front&m=miss&w=bomb|95|18
 t80-front-bomb-survives-0|u=t80&v=front&m=hit&w=bomb|105|18
@@ -130,7 +130,7 @@ t80-front-tow-missed-0|u=t80&v=front&m=miss&w=tow|95|18
 t80-front-tow-survives-0|u=t80&v=front&m=hit&w=tow|105|18
 m60a3-side-adjusts-0|u=m60&m=adjust|125|500
 m60a3-side-fires-0|u=m60&m=fire|76|18
-m60a3-side-fires-mg-0|u=m60&m=fire&w=mg|76|18
+m60a3-side-fires-mg-0|u=m60&m=fire&w=mg|90|18
 m60a3-side-hides-0|u=m60&m=hide|135|500
 m60a3-side-moves-0|u=m60&m=move|100|500
 m60a3-side-turns-0|u=m60&m=turn|100|500
@@ -153,7 +153,7 @@ m60a3-side-tow-destroyed-0|u=m60&m=kill&w=tow|129|18
 m60a3-side-tow-missed-0|u=m60&m=miss&w=tow|95|18
 m60a3-side-tow-survives-0|u=m60&m=hit&w=tow|105|18
 m60a3-front-fires-0|u=m60&v=front&m=fire|76|18
-m60a3-front-fires-mg-0|u=m60&v=front&m=fire&w=mg|76|18
+m60a3-front-fires-mg-0|u=m60&v=front&m=fire&w=mg|90|18
 m60a3-front-bomb-destroyed-0|u=m60&m=kill&v=front&w=bomb|129|18
 m60a3-front-bomb-missed-0|u=m60&v=front&m=miss&w=bomb|95|18
 m60a3-front-bomb-survives-0|u=m60&v=front&m=hit&w=bomb|105|18
@@ -174,7 +174,7 @@ m60a3-front-tow-missed-0|u=m60&v=front&m=miss&w=tow|95|18
 m60a3-front-tow-survives-0|u=m60&v=front&m=hit&w=tow|105|18
 t62-side-adjusts-0|u=t62&m=adjust|125|500
 t62-side-fires-0|u=t62&m=fire|76|18
-t62-side-fires-mg-0|u=t62&m=fire&w=mg|76|18
+t62-side-fires-mg-0|u=t62&m=fire&w=mg|90|18
 t62-side-hides-0|u=t62&m=hide|135|500
 t62-side-moves-0|u=t62&m=move|100|500
 t62-side-turns-0|u=t62&m=turn|100|500
@@ -197,7 +197,7 @@ t62-side-tow-destroyed-0|u=t62&m=kill&w=tow|129|18
 t62-side-tow-missed-0|u=t62&m=miss&w=tow|95|18
 t62-side-tow-survives-0|u=t62&m=hit&w=tow|105|18
 t62-front-fires-0|u=t62&v=front&m=fire|76|18
-t62-front-fires-mg-0|u=t62&v=front&m=fire&w=mg|76|18
+t62-front-fires-mg-0|u=t62&v=front&m=fire&w=mg|90|18
 t62-front-bomb-destroyed-0|u=t62&m=kill&v=front&w=bomb|129|18
 t62-front-bomb-missed-0|u=t62&v=front&m=miss&w=bomb|95|18
 t62-front-bomb-survives-0|u=t62&v=front&m=hit&w=bomb|105|18
@@ -306,7 +306,7 @@ forest-m1a1-side-adjusts-0|u=m1&m=adjust&ter=forest|125|500
 forest-m1a1-side-fires-0|u=m1&m=fire&ter=forest|76|18
 forest-m1a1-side-fires-1|u=m1&m=fire&d=1&ter=forest|76|18
 forest-m1a1-side-fires-2|u=m1&m=fire&d=2&ter=forest|76|18
-forest-m1a1-side-fires-mg-0|u=m1&m=fire&w=mg&ter=forest|76|18
+forest-m1a1-side-fires-mg-0|u=m1&m=fire&w=mg&ter=forest|90|18
 forest-m1a1-side-hides-0|u=m1&m=hide&ter=forest|135|500
 forest-m1a1-side-moves-0|u=m1&m=move&ter=forest|100|500
 forest-m1a1-side-moves-destroyed-0|u=m1&m=kill&mv=1&ter=forest|129|18
@@ -341,7 +341,7 @@ forest-m1a1-side-tow-survives-0|u=m1&m=hit&w=tow&ter=forest|105|18
 forest-m1a1-front-fires-0|u=m1&m=fire&v=front&ter=forest|76|18
 forest-m1a1-front-fires-1|u=m1&m=fire&v=front&d=1&ter=forest|76|18
 forest-m1a1-front-fires-2|u=m1&m=fire&v=front&d=2&ter=forest|76|18
-forest-m1a1-front-fires-mg-0|u=m1&v=front&m=fire&w=mg&ter=forest|76|18
+forest-m1a1-front-fires-mg-0|u=m1&v=front&m=fire&w=mg&ter=forest|90|18
 forest-m1a1-front-bomb-destroyed-0|u=m1&m=kill&v=front&w=bomb&ter=forest|129|18
 forest-m1a1-front-bomb-missed-0|u=m1&v=front&m=miss&w=bomb&ter=forest|95|18
 forest-m1a1-front-bomb-survives-0|u=m1&v=front&m=hit&w=bomb&ter=forest|105|18
@@ -370,7 +370,7 @@ forest-t80-side-adjusts-0|u=t80&m=adjust&ter=forest|125|500
 forest-t80-side-fires-0|u=t80&m=fire&ter=forest|76|18
 forest-t80-side-fires-1|u=t80&m=fire&d=1&ter=forest|76|18
 forest-t80-side-fires-2|u=t80&m=fire&d=2&ter=forest|76|18
-forest-t80-side-fires-mg-0|u=t80&m=fire&w=mg&ter=forest|76|18
+forest-t80-side-fires-mg-0|u=t80&m=fire&w=mg&ter=forest|90|18
 forest-t80-side-hides-0|u=t80&m=hide&ter=forest|135|500
 forest-t80-side-moves-0|u=t80&m=move&ter=forest|100|500
 forest-t80-side-moves-destroyed-0|u=t80&m=kill&mv=1&ter=forest|129|18
@@ -405,7 +405,7 @@ forest-t80-side-tow-survives-0|u=t80&m=hit&w=tow&ter=forest|105|18
 forest-t80-front-fires-0|u=t80&m=fire&v=front&ter=forest|76|18
 forest-t80-front-fires-1|u=t80&m=fire&v=front&d=1&ter=forest|76|18
 forest-t80-front-fires-2|u=t80&m=fire&v=front&d=2&ter=forest|76|18
-forest-t80-front-fires-mg-0|u=t80&v=front&m=fire&w=mg&ter=forest|76|18
+forest-t80-front-fires-mg-0|u=t80&v=front&m=fire&w=mg&ter=forest|90|18
 forest-t80-front-bomb-destroyed-0|u=t80&m=kill&v=front&w=bomb&ter=forest|129|18
 forest-t80-front-bomb-missed-0|u=t80&v=front&m=miss&w=bomb&ter=forest|95|18
 forest-t80-front-bomb-survives-0|u=t80&v=front&m=hit&w=bomb&ter=forest|105|18
@@ -432,7 +432,7 @@ forest-t80-front-tow-missed-0|u=t80&v=front&m=miss&w=tow&ter=forest|95|18
 forest-t80-front-tow-survives-0|u=t80&v=front&m=hit&w=tow&ter=forest|105|18
 forest-m60a3-side-adjusts-0|u=m60&m=adjust&ter=forest|125|500
 forest-m60a3-side-fires-0|u=m60&m=fire&ter=forest|76|18
-forest-m60a3-side-fires-mg-0|u=m60&m=fire&w=mg&ter=forest|76|18
+forest-m60a3-side-fires-mg-0|u=m60&m=fire&w=mg&ter=forest|90|18
 forest-m60a3-side-hides-0|u=m60&m=hide&ter=forest|135|500
 forest-m60a3-side-moves-0|u=m60&m=move&ter=forest|100|500
 forest-m60a3-side-turns-0|u=m60&m=turn&ter=forest|100|500
@@ -455,7 +455,7 @@ forest-m60a3-side-tow-destroyed-0|u=m60&m=kill&w=tow&ter=forest|129|18
 forest-m60a3-side-tow-missed-0|u=m60&m=miss&w=tow&ter=forest|95|18
 forest-m60a3-side-tow-survives-0|u=m60&m=hit&w=tow&ter=forest|105|18
 forest-m60a3-front-fires-0|u=m60&v=front&m=fire&ter=forest|76|18
-forest-m60a3-front-fires-mg-0|u=m60&v=front&m=fire&w=mg&ter=forest|76|18
+forest-m60a3-front-fires-mg-0|u=m60&v=front&m=fire&w=mg&ter=forest|90|18
 forest-m60a3-front-bomb-destroyed-0|u=m60&m=kill&v=front&w=bomb&ter=forest|129|18
 forest-m60a3-front-bomb-missed-0|u=m60&v=front&m=miss&w=bomb&ter=forest|95|18
 forest-m60a3-front-bomb-survives-0|u=m60&v=front&m=hit&w=bomb&ter=forest|105|18
@@ -476,7 +476,7 @@ forest-m60a3-front-tow-missed-0|u=m60&v=front&m=miss&w=tow&ter=forest|95|18
 forest-m60a3-front-tow-survives-0|u=m60&v=front&m=hit&w=tow&ter=forest|105|18
 forest-t62-side-adjusts-0|u=t62&m=adjust&ter=forest|125|500
 forest-t62-side-fires-0|u=t62&m=fire&ter=forest|76|18
-forest-t62-side-fires-mg-0|u=t62&m=fire&w=mg&ter=forest|76|18
+forest-t62-side-fires-mg-0|u=t62&m=fire&w=mg&ter=forest|90|18
 forest-t62-side-hides-0|u=t62&m=hide&ter=forest|135|500
 forest-t62-side-moves-0|u=t62&m=move&ter=forest|100|500
 forest-t62-side-turns-0|u=t62&m=turn&ter=forest|100|500
@@ -499,7 +499,7 @@ forest-t62-side-tow-destroyed-0|u=t62&m=kill&w=tow&ter=forest|129|18
 forest-t62-side-tow-missed-0|u=t62&m=miss&w=tow&ter=forest|95|18
 forest-t62-side-tow-survives-0|u=t62&m=hit&w=tow&ter=forest|105|18
 forest-t62-front-fires-0|u=t62&v=front&m=fire&ter=forest|76|18
-forest-t62-front-fires-mg-0|u=t62&v=front&m=fire&w=mg&ter=forest|76|18
+forest-t62-front-fires-mg-0|u=t62&v=front&m=fire&w=mg&ter=forest|90|18
 forest-t62-front-bomb-destroyed-0|u=t62&m=kill&v=front&w=bomb&ter=forest|129|18
 forest-t62-front-bomb-missed-0|u=t62&v=front&m=miss&w=bomb&ter=forest|95|18
 forest-t62-front-bomb-survives-0|u=t62&v=front&m=hit&w=bomb&ter=forest|105|18
