@@ -58,4 +58,4 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 - Only the M1A1 and the T-80 have smoke. The charges go up from the turret, burst, and the smoke comes down around the tank.
 - Look is seen from above the gun: over the cannon on tanks and flak, over the machine gun on trucks, over the windshield of the M151 and out of the front windows of the BRDM-2. Only the view turns: 45 degrees one way, 45 degrees past the centre the other way, and back. The gun and the turret stay still.
 - Every clip exists twice: on plains with shrubs and small trees, and in a forest (`ter=forest`, name starts with `forest-`). The same plants stand in every clip; the way and the tracks of the vehicle are kept free.
-- `render.html` can also draw `ter=desert`, `mountains`, `shoal`, `bridge`, `city` and `airport`. So far these were only looked at as stills of the M1A1 from the side; no clip in `clips.txt` uses them.
+- `render.html` can also draw `ter=desert`, `mountains`, `shoal`, `bridge`, `city` and `airport`. So far these were only looked at as stills of the M1A1 from the side, and the bridge also from the front; no clip in `clips.txt` uses them.
