@@ -128,11 +128,11 @@ let kb=floor(q.x/19.);for(var j=0;j<2;j++){let k2=kb+f32(j)*select(-1.,1.,fract(
 let lx=q.x-17.*round((q.x+7.5)/17.)+7.5;let l=vec3f(lx,q.y,q.z-7.3);{m=nr(m,cap(l,vec3f(0.,.1,0.),vec3f(0.,6.6,0.),.085),32.);m=nr(m,cap(l,vec3f(0.,6.6,0.),vec3f(0.,6.95,-1.5),.05),32.);m=nr(m,bx(l,vec3f(0.,6.95,-1.75),vec3f(.13,.06,.36)),32.);}return m;}
 fn bridge(q:vec3f)->vec2f{var m=vec2f(bx(q,vec3f(0.,-.28,0.),vec3f(33.,.28,4.05)),41.);let z=abs(q.z)-4.3;
 m=nr(m,min(bx(vec3f(q.x,q.y,z),vec3f(0.,-.55,0.),vec3f(33.,.62,.05)),min(bx(vec3f(q.x,q.y,z),vec3f(0.,.10,0.),vec3f(33.,.05,.24)),bx(vec3f(q.x,q.y,z),vec3f(0.,-1.17,0.),vec3f(33.,.05,.24)))),42.);
-let far=max(0.,-q.z)*.9;let xo=q.x+1.1;let c=floor(xo/5.6);let xr=xo-5.6*round(xo/5.6);if(abs(q.x)<31.){
-let po=min(bx(vec3f(xr,q.y,z),vec3f(0.,2.6,0.),vec3f(.035,2.6,.16)),min(bx(vec3f(xr,q.y,z),vec3f(0.,2.6,.15),vec3f(.13,2.6,.025)),bx(vec3f(xr,q.y,z),vec3f(0.,2.6,-.15),vec3f(.13,2.6,.025))));m=nr(m,po+far,42.);
-let u1=xo-c*5.6;let u2=select(u1,5.6-u1,(i32(c)&1)==0);let s=far+max(seg2(vec2f(u2,q.y),vec2f(0.,.1),vec2f(5.6,5.2))-.095,abs(z)-.10);m=nr(m,s,42.);
-m=nr(m,far+bx(vec3f(xr,q.y,z),vec3f(0.,5.0,0.),vec3f(.55,.32,.19)),42.);m=nr(m,far+bx(vec3f(xr,q.y,z),vec3f(0.,.30,0.),vec3f(.50,.28,.19)),42.);m=nr(m,bx(vec3f(xr,q.y,abs(q.z)-3.95),vec3f(0.,.55,0.),vec3f(.045,.55,.045)),42.);}
-m=nr(m,far+bx(vec3f(q.x,q.y,z),vec3f(0.,5.2,0.),vec3f(31.,.17,.20)),42.);let zi=abs(q.z)-3.85;m=nr(m,min(seg2(vec2f(q.y,zi),vec2f(1.02,0.),vec2f(1.02,0.))-.05,seg2(vec2f(q.y,zi),vec2f(.58,0.),vec2f(.58,0.))-.035)+max(0.,abs(q.x)-33.),43.);
+let xo=q.x+1.1;let c=floor(xo/5.6);let xr=xo-5.6*round(xo/5.6);if(abs(q.x)<31.){
+let po=min(bx(vec3f(xr,q.y,z),vec3f(0.,2.6,0.),vec3f(.035,2.6,.16)),min(bx(vec3f(xr,q.y,z),vec3f(0.,2.6,.15),vec3f(.13,2.6,.025)),bx(vec3f(xr,q.y,z),vec3f(0.,2.6,-.15),vec3f(.13,2.6,.025))));m=nr(m,po,42.);
+let u1=xo-c*5.6;let u2=select(u1,5.6-u1,(i32(c)&1)==0);let s=max(seg2(vec2f(u2,q.y),vec2f(0.,.1),vec2f(5.6,5.2))-.095,abs(z)-.10);m=nr(m,s,42.);
+m=nr(m,bx(vec3f(xr,q.y,z),vec3f(0.,5.0,0.),vec3f(.55,.32,.19)),42.);m=nr(m,bx(vec3f(xr,q.y,z),vec3f(0.,.30,0.),vec3f(.50,.28,.19)),42.);m=nr(m,bx(vec3f(xr,q.y,abs(q.z)-3.95),vec3f(0.,.55,0.),vec3f(.045,.55,.045)),42.);}
+m=nr(m,bx(vec3f(q.x,q.y,z),vec3f(0.,5.2,0.),vec3f(31.,.17,.20)),42.);let zi=abs(q.z)-3.85;m=nr(m,min(seg2(vec2f(q.y,zi),vec2f(1.02,0.),vec2f(1.02,0.))-.05,seg2(vec2f(q.y,zi),vec2f(.58,0.),vec2f(.58,0.))-.035)+max(0.,abs(q.x)-33.),43.);
 m=nr(m,bx(vec3f(abs(q.x+1.)-15.,q.y,q.z),vec3f(0.,-6.,0.),vec3f(.9,4.8,4.6)),44.);return m;}
 fn airport(q:vec3f)->vec2f{var m=vec2f(1e3,0.);
 if(q.z<=18.){m=nr(m,18.1-q.z,52.);}else{for(var i=0;i<3;i++){let o=vec3f(q.x+11.+22.5*f32(i),q.y,q.z-36.);let r=length(vec2f(o.x,(o.y+1.4)*.98));let s=max(r-10.4,max(-o.y,abs(o.z-13.)-13.));let c=max(r-9.6,abs(o.z)-.8);m=nr(m,max(s,-c),50.);if(o.z<4.){m=nr(m,max(r-9.62,abs(o.z-.55)-.08-.05*step(.5,fract(o.x/3.2))),51.);}}
