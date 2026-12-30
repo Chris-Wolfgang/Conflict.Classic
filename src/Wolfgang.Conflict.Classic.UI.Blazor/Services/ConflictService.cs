@@ -22,6 +22,8 @@ public sealed class ConflictService
     /// <summary>How long the AI's production-menu preview lingers before closing.</summary>
     private const int AiBuildPreviewMs = 3200;
 
+    private const string Mission01Name = "Mission 01: First Strike";
+
     private readonly GameEngine _engine = new();
     private readonly IPlayerStrategy _aiStrategy;
     private readonly IJSRuntime _js;
@@ -52,6 +54,7 @@ public sealed class ConflictService
 
     /// <summary>Every event since the mission started; newest entries appended at the end.</summary>
     private readonly List<string> _eventLog = new();
+    private byte[]? _missionFile;
 
     /// <summary>
     /// Read-only view of the in-game event log. It is complete — the first
@@ -114,22 +117,69 @@ public sealed class ConflictService
     /// <summary>True if it is currently the human's turn.</summary>
     public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide;
 
-    /// <summary>Starts a new Mission 01 game.</summary>
+    /// <summary>The name of the mission <see cref="StartMissionAsync"/> starts.</summary>
+    public string MissionName { get; private set; } = Mission01Name;
+
+    /// <summary>True when the player chose a mission file of their own.</summary>
+    public bool HasMissionFile => _missionFile is not null;
+
+    /// <summary>
+    /// Makes the mission in a file the next one to start. A file that doesn't hold a
+    /// playable mission changes nothing.
+    /// </summary>
+    /// <param name="file">The mission file.</param>
+    /// <param name="cancellationToken">Token used to cancel reading the file.</param>
+    /// <exception cref="ArgumentException">The file does not hold a playable mission.</exception>
+    public async Task ChooseMissionFileAsync(Stream file, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        using var copy = new MemoryStream();
+        await file.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+        copy.Position = 0;
+
+        // Starting a game is what checks the units and build lists.
+        var mission = await MissionLoader.LoadFromStreamAsync(copy, MissionLevel.One, cancellationToken).ConfigureAwait(false);
+        _engine.StartGame(mission, randomSeed: 0);
+
+        _missionFile = copy.ToArray();
+        MissionName = mission.Map.Name;
+    }
+
+    /// <summary>Makes Mission 01 the next one to start.</summary>
+    public void ChooseMission01()
+    {
+        _missionFile = null;
+        MissionName = Mission01Name;
+    }
+
+    /// <summary>Starts a new game of the chosen mission, which is Mission 01 to begin with.</summary>
     /// <param name="seed">The RNG seed, or <see langword="null"/> for a fresh one.</param>
     /// <param name="level">The level, which sets the F.P. each side starts with.</param>
     /// <param name="cancellationToken">Token used to cancel loading the mission.</param>
-    public async Task StartMission01Async(
+    public async Task StartMissionAsync(
         int? seed = null,
         MissionLevel level = MissionLevel.One,
         CancellationToken cancellationToken = default)
     {
-        var mission = await MissionLoader.LoadMission01Async(level, cancellationToken).ConfigureAwait(false);
+        var mission = await LoadChosenMissionAsync(level, cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
         CurrentState = _engine.StartGame(mission, rngSeed);
         ResetTransientUiState();
         _eventLog.Clear();
-        Log($"Mission 01 started at level {(int)level} (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
+        Log($"{mission.Map.Name} started at level {(int)level} (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
         Notify();
+    }
+
+    private async Task<MissionDefinition> LoadChosenMissionAsync(MissionLevel level, CancellationToken cancellationToken)
+    {
+        if (_missionFile is null)
+        {
+            return await MissionLoader.LoadMission01Async(level, cancellationToken).ConfigureAwait(false);
+        }
+
+        using var file = new MemoryStream(_missionFile);
+        return await MissionLoader.LoadFromStreamAsync(file, level, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

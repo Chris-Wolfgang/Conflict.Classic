@@ -8,11 +8,11 @@
 @inject ConflictService Service
 @implements IDisposable
 
-<PageTitle>Mission 01 — Conflict Classic</PageTitle>
+<PageTitle>@Title — Conflict Classic</PageTitle>
 
 <div class="game-page">
     <header class="game-header">
-        <h1>Mission 01: First Strike</h1>
+        <h1>@Title</h1>
         @if (Service.CurrentState is { } s)
         {
             <div class="status">
@@ -26,7 +26,8 @@
                 <div class="game-over">
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
                     @LevelPicker
-                    <button class="start-button" @onclick="StartAsync">Play again</button>
+                    <button class="start-button" @onclick="StartAsync">@(Title == Service.MissionName ? "Play again" : $"Start {Service.MissionName}")</button>
+                    @MissionFilePicker
                 </div>
             }
         }
@@ -36,8 +37,9 @@
     {
         <div class="start-screen">
             @LevelPicker
-            <button class="start-button" @onclick="StartAsync">Start Mission 01</button>
+            <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
             <p>The level sets how many F.P. each side starts with.</p>
+            @MissionFilePicker
         </div>
     }
     else
@@ -213,7 +215,48 @@
         </select>
     </label>;
 
-    private async Task StartAsync() => await Service.StartMission01Async(level: _level);
+    private RenderFragment MissionFilePicker => @<div class="mission-file">
+        <label>
+            Play a mission file of your own
+            <InputFile accept=".json" OnChange="ChooseFileAsync" />
+        </label>
+        @if (Service.HasMissionFile)
+        {
+            <button class="action-button" @onclick="Service.ChooseMission01">Back to Mission 01</button>
+        }
+        @if (_fileError is not null)
+        {
+            <p class="file-error" role="alert">@_fileError</p>
+        }
+    </div>;
+
+    private const long MaxMissionFileBytes = 1024 * 1024;
+
+    private string? _fileError;
+
+    private string Title => Service.CurrentState?.Map.Name ?? Service.MissionName;
+
+    private async Task ChooseFileAsync(InputFileChangeEventArgs e)
+    {
+        _fileError = null;
+        if (e.File.Size > MaxMissionFileBytes)
+        {
+            _fileError = $"{e.File.Name} is too big for a mission file.";
+            return;
+        }
+
+        try
+        {
+            await using var file = e.File.OpenReadStream(MaxMissionFileBytes);
+            await Service.ChooseMissionFileAsync(file);
+        }
+        catch (ArgumentException ex)
+        {
+            _fileError = $"{e.File.Name} can't be played. {ex.Message}";
+        }
+    }
+
+    private async Task StartAsync() => await Service.StartMissionAsync(level: _level);
 
     private void HandleHexClick(HexCoord hex) => Service.OnHexClicked(hex);
 
