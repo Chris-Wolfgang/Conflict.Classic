@@ -452,8 +452,14 @@ else{let hh=.012+.026*fb(vec2f(azz*3.1+2.,.3),4);if(d.y/hl<hh){col=vec3f(.17,.20
 if(tS<1e5){col=mix(col,haz,1.-exp(-tS/2300.));}}
 for(var pi=0;pi<NPL;pi++){let C0=SG[520+pi].a;let o0=ro-C0.xyz;let b0=dot(o0,d);let h0=b0*b0-dot(o0,o0)+C0.w*C0.w;if(h0<=0.){continue;}let q0=sqrt(h0);let ta=max(-b0-q0,.3);if(ta>tS||q0-b0<.3){continue;}
 let K=SG[520+pi].b;let s0=i32(K.x);let nb=i32(K.y)&63;let nl0=i32(K.y)>>6u;let l0=i32(K.z);let sc=max(1.,-b0/26.);let hue=h1(vec2i(pi*7+3,i32(C0.x*13.)));var got=false;
-for(var i=0;i<nl0;i++){let A0=SG[l0+i].a;let B0=SG[l0+i].b;let ab=B0.xyz-A0.xyz;let w0=A0.xyz-ro;let b=dot(ab,d);let c=dot(ab,ab);let k=clamp((b*dot(d,w0)-dot(ab,w0))/max(c-b*b,1e-5),0.,1.);let c0=A0.xyz+ab*k;let t=dot(c0-ro,d);let rr=mix(A0.w,B0.w,k);let ds=length(ro+d*t-c0);if(ds<rr&&t<tS&&t>.3){let nn=normalize(ro+d*t-c0-d*sqrt(rr*rr-ds*ds));let p=c0+nn*rr;
-col=vec3f(.105,.085,.062)*(.5+n3(p*vec3f(26.,5.,26.)))*(SUNC*max(dot(nn,u.sun.xyz),0.)*bsh(p+nn*.05)+amb(nn)*.8+flash(p,nn)*.6);tS=t;got=true;}}
+for(var i=0;i<nl0;i++){let A0=SG[l0+i].a;let B0=SG[l0+i].b;let ab=B0.xyz-A0.xyz;let w0=A0.xyz-ro;let b=dot(ab,d);let c=dot(ab,ab);let k=clamp((b*dot(d,w0)-dot(ab,w0))/max(c-b*b,1e-5),0.,1.);let c0=A0.xyz+ab*k;let t=dot(c0-ro,d);let rr=mix(A0.w,B0.w,k);let ds=length(ro+d*t-c0);if(ds<rr&&t<tS&&t>.3){var nn=normalize(ro+d*t-c0-d*sqrt(rr*rr-ds*ds));var p=c0+nn*rr;var bk=1.;
+// a near trunk is made of straight pieces that end exactly where the next one starts
+if(NFL>0&&t<17.&&min(A0.w,B0.w)>.055){let sn=sqrt(max(1.-b*b/max(c,1e-6),.05));p=ro+d*(t-sqrt(rr*rr-ds*ds)/sn);let f=dot(p-A0.xyz,ab)/c;if(f<-.012||f>1.012){continue;}nn=normalize(p-A0.xyz-ab*f);}
+// near trunks: no round joints between the pieces, and bark with furrows along the trunk
+if(NFL>0&&t<17.){let ax=ab/sqrt(max(c,1e-6));let nf=nn-ax*dot(nn,ax);if(dot(nf,nf)>.02){nn=normalize(nf);}let bx=select(ax,vec3f(0.,1.,0.),abs(ax.y)>.7);let al=dot(p,bx);let rd=p-bx*al;
+let g0=n3(rd*34.+bx*(al*3.2+5.));let g1=n3(rd*78.+bx*(al*9.+2.));let h=g0*.65+g1*.35;let e=.006;let tx=normalize(cross(ax,nn));let hx=n3((rd+tx*e)*34.+bx*(al*3.2+5.))*.65+n3((rd+tx*e)*78.+bx*(al*9.+2.))*.35;
+nn=normalize(nn-tx*clamp((hx-h)*3.2,-.75,.75));bk=mix(.34,1.25,smoothstep(.30,.62,h))*(.8+.4*n3(p*3.1+7.));}
+col=vec3f(.105,.085,.062)*bk*(.5+n3(p*vec3f(26.,5.,26.)))*(SUNC*max(dot(nn,u.sun.xyz),0.)*bsh(p+nn*.05)+amb(nn)*.8+flash(p,nn)*.6);tS=t;got=true;}}
 let tb=min(q0-b0,tS);let st=.032*sc;var t=ta+st*h1(sd+991);let sw=vec3f(sin(u.misc.w*1.7+hue*6.),0.,cos(u.misc.w*1.3+hue*4.))*.012;for(var i=0;i<420;i++){if(t>tb){break;}let p=ro+d*t;let e0=ben(p,s0,nb);if(e0<-.42){t+=max(.07*sc,(-.42-e0)*.45);continue;}
 let e=e0+(n3(p*2.4+11.)-.5)*1.15+(n3(p*6.5)-.5)*.75;if(e>0.){let pw=p+sw*(p.y-K.w)+(vec3f(n3(p*4.),n3(p*4.+37.),n3(p*4.+71.))-.5)*.22;let g=vec3f(dot(pw,vec3f(.7071,.5,.5)),dot(pw,vec3f(-.6533,.7071,.2706)),dot(pw,vec3f(-.2706,-.5,.8226)))/(.080*sc);let ci=vec3i(floor(g));let k=ci.xy+vec2i(ci.z*157,ci.z*61);let r1=h1(k);let r2=h1(k+vec2i(911,37));let r3=h1(k+vec2i(53,701));
 if(r1<clamp(.22+e*1.5,0.,.78)){let nl=normalize(vec3f(r2-.5,r3-.15,fract(r1*17.)-.5));let o=fract(g)-.5-(vec3f(r3,r2,fract(r1*31.))-.5)*.35;let ax=normalize(cross(nl,vec3f(.3,.8,.5)));let al2=dot(o,ax);if(abs(dot(o,nl))<.17&&length(o-ax*al2)<.24&&abs(al2)<.46){
