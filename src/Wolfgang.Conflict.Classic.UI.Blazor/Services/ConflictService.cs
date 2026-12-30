@@ -35,7 +35,7 @@ public sealed class ConflictService
     /// when <see cref="SaveLogAsync"/> saves the event log.
     /// </param>
     public ConflictService(IJSRuntime js)
-        : this(js, new GreedyAiStrategy(), TimeProvider.System)
+        : this(js, new OriginalAiStrategy(), TimeProvider.System)
     {
     }
 

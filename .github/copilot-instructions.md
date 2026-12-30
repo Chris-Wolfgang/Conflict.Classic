@@ -7,7 +7,7 @@ Conflict.Classic is a remake of the 1991 NES turn-based strategy game *Conflict*
 | Project | Target frameworks | Contents |
 |---|---|---|
 | `src/Wolfgang.Conflict.Classic.Engine` | `netstandard2.0`, `net10.0` | The rules engine. A `GameState` and a command go in, a new `GameState` comes out. No UI code. The mission and unit data are embedded JSON (`Maps/mission01.json`, `Units/unit-types.json`). |
-| `src/Wolfgang.Conflict.Classic.UI.Blazor` | `net10.0` | The Blazor WebAssembly app. `Services/ConflictService` drives the engine for the human side against `GreedyAiStrategy`. |
+| `src/Wolfgang.Conflict.Classic.UI.Blazor` | `net10.0` | The Blazor WebAssembly app. `Services/ConflictService` drives the engine for the human side against `OriginalAiStrategy`. |
 | `tests/Wolfgang.Conflict.Classic.Engine.Tests.Unit` | .NET Framework 4.6.2 to 4.8.1, .NET Core 3.1, .NET 5.0 to 10.0 | Engine tests (xunit 2.9.3). The older frameworks run the engine's `netstandard2.0` build. |
 | `tests/Wolfgang.Conflict.Classic.UI.Blazor.Tests.Unit` | `net10.0` | UI tests. |
 
