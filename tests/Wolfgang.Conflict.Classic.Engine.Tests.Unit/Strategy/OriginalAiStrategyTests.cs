@@ -634,6 +634,71 @@ public class OriginalAiStrategyTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public async Task On_the_first_turn_the_opening_comes_before_any_other_move()
+    {
+        _board.Turn = 1;
+        _board.Add(BuildingKind.City, 20, 0);
+        var second = _board.Add("red-infantry", 20, 2);
+        _board.Openings[Side.Red] =
+        [
+            new OpeningMove(AiBoard.At(16, 2), AiBoard.At(17, 2)),
+            new OpeningMove(AiBoard.At(20, 2), AiBoard.At(13, 2)),
+            new OpeningMove(AiBoard.At(20, 2), AiBoard.At(19, 2)),
+        ];
+
+        var opening = await NextAsync();
+        _board.Turn = 2;
+        var later = await NextAsync();
+
+        // Nobody stands on the first hex, and the second goal is too far away.
+        AssertMovesTo(AiBoard.At(19, 2), second, opening);
+        AssertMovesTo(AiBoard.At(20, 0), second, later);
+    }
+
+
+
+    [Fact]
+    public async Task With_the_opening_played_the_other_units_get_their_usual_orders()
+    {
+        _board.Turn = 1;
+        _board.Add(BuildingKind.City, 20, 0);
+        var infantry = _board.Add("red-infantry", 20, 2);
+        _board.Openings[Side.Red] = [];
+
+        AssertMovesTo(AiBoard.At(20, 0), infantry, await NextAsync());
+    }
+
+
+
+    [Fact]
+    public async Task Red_opens_mission_01_like_the_original()
+    {
+        var engine = new GameEngine();
+        var state = engine.EndTurn(engine.StartGame(await MissionLoader.LoadMission01Async(), randomSeed: 1));
+        var commander = state.Units.Values.Single(unit => unit is { Side: Side.Red, IsCommander: true });
+
+        state = await GameRunner.RunAsync(state, new RandomTestStrategy(seed: 1), new OriginalAiStrategy(), maxFullTurns: 1);
+
+        var red = state.Units.Values
+            .Where(unit => unit.Side == Side.Red)
+            .ToDictionary(unit => unit.Type.Id, unit => unit.Coord, StringComparer.Ordinal);
+        Assert.Equal(new HexCoord(19, -6), red["red-infantry"]);
+        Assert.Equal(new HexCoord(17, -5), red["red-commando"]);
+        Assert.Equal(new HexCoord(17, 0), red["mi24"]);
+
+        // After the opening these two make for the next town, by a route of their own.
+        var town = new HexCoord(15, 2);
+        Assert.InRange(red["brdm2"].DistanceTo(town), 0, 4);
+        Assert.InRange(red["red-supply-truck"].DistanceTo(town), 0, 4);
+
+        Assert.Equal(commander.Coord, red["t80"]);
+        Assert.Equal("mig29", state.PendingProduction[Side.Red].TypeId);
+        Assert.All(state.Map.Openings[Side.Red], move => Assert.Equal(Side.Red, state.GetBuildingOwner(move.To)));
+    }
+
+
+
+    [Fact]
     public async Task Two_of_them_finish_every_game_of_mission_01_without_an_illegal_order()
     {
         var mission = await MissionLoader.LoadMission01Async();

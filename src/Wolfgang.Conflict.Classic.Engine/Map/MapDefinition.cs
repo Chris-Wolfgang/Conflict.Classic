@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
 
@@ -15,6 +16,7 @@ public sealed class MapDefinition
 {
     private readonly IReadOnlyDictionary<HexCoord, Tile> _tiles;
     private readonly IReadOnlyDictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> _buildLists;
+    private readonly IReadOnlyDictionary<Side, IReadOnlyList<OpeningMove>> _openings;
 
     /// <summary>Human-readable name of the map / mission.</summary>
     public string Name { get; }
@@ -34,18 +36,31 @@ public sealed class MapDefinition
     /// </summary>
     public IReadOnlyDictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>> BuildLists => _buildLists;
 
+    /// <summary>
+    /// The moves a computer player makes on its first turn, by side. A side without
+    /// an entry has no fixed opening.
+    /// </summary>
+    public IReadOnlyDictionary<Side, IReadOnlyList<OpeningMove>> Openings => _openings;
+
     /// <summary>Constructs a map.</summary>
     /// <param name="name">The name of the map.</param>
     /// <param name="width">Number of columns.</param>
     /// <param name="height">Number of rows.</param>
     /// <param name="tiles">The tiles. They must cover every valid coordinate exactly once.</param>
     /// <param name="buildLists">See <see cref="BuildLists"/>. When <see langword="null"/> nothing can be built.</param>
+    /// <param name="openings">See <see cref="Openings"/>. When <see langword="null"/> neither side has one.</param>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="tiles"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/> or <paramref name="height"/> is non-positive.</exception>
     /// <exception cref="ArgumentException">
-    /// A tile is outside the map's bounds, a coordinate is duplicated, or some valid coordinate is missing a tile.
+    /// A tile or an opening move is outside the map's bounds, a coordinate is duplicated, or some valid coordinate is missing a tile.
     /// </exception>
-    public MapDefinition(string name, int width, int height, IEnumerable<Tile> tiles, IReadOnlyDictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>? buildLists = null)
+    public MapDefinition(
+        string name,
+        int width,
+        int height,
+        IEnumerable<Tile> tiles,
+        IReadOnlyDictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>? buildLists = null,
+        IReadOnlyDictionary<Side, IReadOnlyList<OpeningMove>>? openings = null)
     {
         if (name is null)
         {
@@ -90,6 +105,11 @@ public sealed class MapDefinition
 
         _tiles = indexed;
         _buildLists = buildLists ?? new Dictionary<(BuildingKind Building, Side Side), IReadOnlyList<string>>();
+        _openings = openings ?? new Dictionary<Side, IReadOnlyList<OpeningMove>>();
+        if (_openings.Values.SelectMany(moves => moves).FirstOrDefault(move => !Contains(move.From) || !Contains(move.To)) is { } outside)
+        {
+            throw new ArgumentException($"The opening move from {outside.From} to {outside.To} leaves the map.", nameof(openings));
+        }
     }
 
     /// <summary>
