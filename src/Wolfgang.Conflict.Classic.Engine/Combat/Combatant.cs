@@ -40,6 +40,9 @@ internal sealed class Combatant
     /// <summary>True if it may run from a battle it is losing.</summary>
     public bool MayRetreat { get; init; }
 
+    /// <summary>True if a player gives its orders.</summary>
+    public bool IsCommanded { get; init; }
+
     /// <summary>True if it has the enemy in its sights and so attacks next.</summary>
     public bool HasSight { get; set; }
 
@@ -61,17 +64,31 @@ internal sealed class Combatant
 
 
 
-    public static Combatant FromUnit(GameState state, Unit unit, bool gunOnly = false, bool mayRetreat = false)
+    public static Combatant FromUnit(GameState state, Unit unit, bool gunOnly = false, bool mayRetreat = false, bool isCommanded = false)
         => new(BattleProfile.Of(unit), state.Map.Tiles[unit.Coord], unit.HitPoints, unit.Ammo, unit.Type.LossPenalty)
         {
             GunOnly = gunOnly,
             MayRetreat = mayRetreat,
+            IsCommanded = isCommanded,
         };
 
 
 
-    public static Combatant FromFactory(Tile tile)
-        => new(BattleProfile.Factory, tile, GameState.MaxBuildingHitPoints, FactoryAmmo, Rules.EconomyRules.FactoryLossPenalty);
+    public static Combatant FromFactory(Tile tile, bool isCommanded = false)
+        => new(BattleProfile.Factory, tile, GameState.MaxBuildingHitPoints, FactoryAmmo, Rules.EconomyRules.FactoryLossPenalty)
+        {
+            IsCommanded = isCommanded,
+        };
+
+
+
+    /// <summary>What it does this round.</summary>
+    public BattleOrder CurrentOrder => Action switch
+    {
+        BattleAction.Attack => BattleOrder.Attack(Weapon),
+        BattleAction.Retreat => BattleOrder.Retreat(Maneuver),
+        _ => BattleOrder.Defend(Maneuver),
+    };
 
 
 

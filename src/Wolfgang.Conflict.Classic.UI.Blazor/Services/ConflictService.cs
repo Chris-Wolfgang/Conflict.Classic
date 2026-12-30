@@ -1,4 +1,5 @@
 using Microsoft.JSInterop;
+using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
@@ -115,7 +116,19 @@ public sealed class ConflictService
     public string? AiBuildPreviewTypeId { get; private set; }
 
     /// <summary>True if it is currently the human's turn.</summary>
-    public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide;
+    public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide && Battle is null;
+
+    /// <summary>
+    /// True if the player gives the orders in battles, as in the original game's
+    /// NORMAL mode; false if units fight on their own, as in its AUTO mode.
+    /// </summary>
+    public bool CommandsBattles { get; set; }
+
+    /// <summary>The battle the player is fighting now, until <see cref="CloseBattle"/>.</summary>
+    public CommandedBattle? Battle { get; private set; }
+
+    /// <summary>Completed when the player closes a battle the AI started.</summary>
+    private TaskCompletionSource? _battleClosed;
 
     /// <summary>The name of the mission <see cref="StartMissionAsync"/> starts.</summary>
     public string MissionName { get; private set; } = Mission01Name;
@@ -325,26 +338,94 @@ public sealed class ConflictService
             return;
         }
 
-        var attacker = CurrentState.Units[pending.AttackerId];
-        var weaponName = attacker.Type.WeaponName(weapon);
+        var after = pending.TargetUnitId is { } target
+            ? _engine.AttackUnit(CurrentState, pending.AttackerId, target, weapon)
+            : _engine.AttackBuilding(CurrentState, pending.AttackerId, pending.TargetBuildingCoord!.Value, weapon);
+        FinishAttack(pending, after, CurrentState.Units[pending.AttackerId].Type.WeaponName(weapon));
+    }
+
+
+
+    /// <summary>Starts the pending attack as a battle in which the player gives the orders.</summary>
+    public void CommandAttack()
+    {
+        if (CurrentState is null || PendingAttack is not { } pending)
+        {
+            return;
+        }
+
+        PendingAttack = null;
+        Battle = Fight(CurrentState, pending, []);
+        Notify();
+    }
+
+
+
+    /// <summary>Gives the next order of the current battle.</summary>
+    /// <param name="order">One of the orders the battle's <see cref="BattleReport.Choice"/> offers.</param>
+    /// <exception cref="InvalidOperationException">The battle does not offer that order now.</exception>
+    public void GiveOrder(BattleOrder order)
+    {
+        if (Battle is not { Report.Choice: not null } battle)
+        {
+            return;
+        }
+
+        Battle = Fight(battle.Before, battle.Attack, [.. battle.Orders, order]);
+        Notify();
+    }
+
+
+
+    /// <summary>Leaves a battle that is over, so that the game goes on.</summary>
+    public void CloseBattle()
+    {
+        if (Battle is not { Report.After: { } after } battle)
+        {
+            return;
+        }
+
+        if (_battleClosed is not null)
+        {
+            _battleClosed.TrySetResult();
+            return;
+        }
+
+        Battle = null;
+        FinishAttack(battle.Attack, after, "own orders");
+    }
+
+
+
+    private CommandedBattle Fight(GameState before, PendingAttackInfo attack, IReadOnlyList<BattleOrder> orders)
+    {
+        var report = attack.TargetUnitId is { } target
+            ? _engine.CommandAttack(before, attack.AttackerId, target, HumanSide, orders)
+            : _engine.CommandAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, HumanSide, orders);
+        return new CommandedBattle(before, attack, orders, report);
+    }
+
+
+
+    private void FinishAttack(PendingAttackInfo pending, GameState after, string how)
+    {
+        var before = CurrentState!;
+        var attacker = before.Units[pending.AttackerId];
+        var blueBefore = before.Funds[Side.Blue];
+        var redBefore = before.Funds[Side.Red];
+        CurrentState = after;
         if (pending.TargetUnitId is { } targetUnit)
         {
-            var defender = CurrentState.Units[targetUnit];
-            var blueBefore = CurrentState.Funds[Side.Blue];
-            var redBefore = CurrentState.Funds[Side.Red];
-            CurrentState = _engine.AttackUnit(CurrentState, pending.AttackerId, targetUnit, weapon);
+            var defender = before.Units[targetUnit];
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {defender.Type.ShortName} #{defender.Id.Value} : "
-                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
+                + $"{how}, atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
                 + FundsSwing(blueBefore, redBefore));
         }
         else if (pending.TargetBuildingCoord is { } buildingCoord)
         {
-            var blueBefore = CurrentState.Funds[Side.Blue];
-            var redBefore = CurrentState.Funds[Side.Red];
-            var building = CurrentState.Map.Tiles[buildingCoord].Building;
-            CurrentState = _engine.AttackBuilding(CurrentState, pending.AttackerId, buildingCoord, weapon);
+            var building = before.Map.Tiles[buildingCoord].Building;
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {building} ({buildingCoord.Q},{buildingCoord.R}) : "
-                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
+                + $"{how}, atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
                 + FundsSwing(blueBefore, redBefore));
         }
 
@@ -600,7 +681,9 @@ public sealed class ConflictService
             LogAiAction(action, s);
             var blueBefore = s.Funds[Side.Blue];
             var redBefore = s.Funds[Side.Red];
-            CurrentState = ApplyAction(action, s);
+            CurrentState = PlayerCommandsDefense(action, s)
+                ? await LetPlayerDefendAsync(action, s, cancellationToken).ConfigureAwait(false)
+                : ApplyAction(action, s);
             if (action.Kind is StrategyActionKind.Attack or StrategyActionKind.AttackBuilding)
             {
                 var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
@@ -621,6 +704,36 @@ public sealed class ConflictService
             await Task.Delay(TimeSpan.FromMilliseconds(AiActionDelayMs), _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private bool PlayerCommandsDefense(StrategyAction action, GameState state)
+        => CommandsBattles
+            && (action.Kind == StrategyActionKind.Attack
+                || (action.Kind == StrategyActionKind.AttackBuilding && state.GetBuildingOwner(action.Hex) == HumanSide));
+
+
+
+    /// <summary>Shows a battle the AI started and waits until the player has fought and closed it.</summary>
+    private async Task<GameState> LetPlayerDefendAsync(StrategyAction action, GameState state, CancellationToken cancellationToken)
+    {
+        var attack = action.Kind == StrategyActionKind.Attack
+            ? PendingAttackInfo.Unit(action.UnitId, action.TargetId)
+            : PendingAttackInfo.Building(action.UnitId, action.Hex);
+        try
+        {
+            _battleClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Battle = Fight(state, attack, []);
+            Notify();
+            await _battleClosed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return Battle.Report.After!;
+        }
+        finally
+        {
+            _battleClosed = null;
+            Battle = null;
+        }
+    }
+
+
 
     private GameState ApplyAction(StrategyAction action, GameState state) => action.Kind switch
     {
