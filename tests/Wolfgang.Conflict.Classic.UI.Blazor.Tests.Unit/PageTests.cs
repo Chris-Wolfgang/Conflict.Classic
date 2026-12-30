@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
 using Wolfgang.Conflict.Classic.Engine.Units;
 using Wolfgang.Conflict.Classic.UI.Blazor.Components;
@@ -105,6 +106,49 @@ public class PageTests : BunitContext
         page.WaitForElement("svg.hex-board");
 
         Assert.Equal([blue, red], page.FindAll(".funds").Select(e => e.TextContent));
+    }
+
+
+
+    [Fact]
+    public async Task With_three_units_per_turn_the_page_counts_them_and_says_when_they_are_used()
+    {
+        var service = AddService();
+        var page = Render<Game>();
+        page.Find(".units-picker select").Change("few");
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+        Assert.Equal("Units used: 0 of 3", page.Find(".quota").TextContent);
+
+        for (var used = 1; used <= 3; used++)
+        {
+            var state = service.CurrentState!;
+            var unit = state.Units.Values.First(u => u.Side == Side.Blue && !u.HasActed && MovementRules.GetReachable(state, u).Count > 0);
+            await page.InvokeAsync(() =>
+            {
+                service.OnHexClicked(unit.Coord);
+                service.OnHexClicked(MovementRules.GetReachable(state, unit)[0]);
+                service.ClearSelection();
+            });
+        }
+
+        Assert.Equal("Units used: 3 of 3", page.Find(".quota").TextContent);
+        Assert.Contains("All units for this turn are used", page.Find(".hint").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Without_a_limit_no_units_are_counted()
+    {
+        var service = AddService();
+        service.UnitsPerTurn = 3;
+        var page = Render<Game>();
+        page.Find(".units-picker select").Change("all");
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Empty(page.FindAll(".quota"));
     }
 
 

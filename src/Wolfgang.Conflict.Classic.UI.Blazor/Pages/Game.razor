@@ -20,6 +20,10 @@
                 <span class="side @(s.NextToAct == Side.Blue ? "blue" : "red")">@s.NextToAct's turn</span>
                 <span class="funds">Blue F.P.: @s.Funds[Side.Blue]</span>
                 <span class="funds">Red F.P.: @s.Funds[Side.Red]</span>
+                @if (s.UnitQuota is { } quota)
+                {
+                    <span class="quota">Units used: @quota.Used of @quota.Limit</span>
+                }
             </div>
             @if (s.Phase == GamePhase.GameOver)
             {
@@ -27,6 +31,7 @@
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
                     @LevelPicker
                     @PlayersPicker
+                    @UnitsPicker
                     <button class="start-button" @onclick="StartAsync">@(Title == Service.MissionName ? "Play again" : $"Start {Service.MissionName}")</button>
                     @MissionFilePicker
                 </div>
@@ -39,6 +44,7 @@
         <div class="start-screen">
             @LevelPicker
             @PlayersPicker
+            @UnitsPicker
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
             <p>The level sets how many F.P. each side starts with.</p>
             @BattleModePicker
@@ -256,6 +262,18 @@
         </select>
     </label>;
 
+    /// <summary>The limit in the original's "3 units" mode.</summary>
+    private const int FewUnits = 3;
+
+    private RenderFragment UnitsPicker => @<label class="level-picker units-picker">
+        Units per turn
+        <select value="@(Service.UnitsPerTurn is null ? "all" : "few")"
+                @onchange="@(e => Service.UnitsPerTurn = "few".Equals(e.Value) ? FewUnits : null)">
+            <option value="all">all</option>
+            <option value="few">@FewUnits</option>
+        </select>
+    </label>;
+
     private RenderFragment MissionFilePicker => @<div class="mission-file">
         <label>
             Play a mission file of your own
@@ -325,6 +343,10 @@
         get
         {
             if (Service.CurrentState?.Phase == GamePhase.GameOver) { return "Game over."; }
+            if (Service.IsHumanTurn && Service.CurrentState?.UnitQuota is { IsUsedUp: true })
+            {
+                return "All units for this turn are used. They can finish their orders and you can still build; then end the turn.";
+            }
             if (Service.IsHumanTurn) { return "Click one of your units, then click a highlighted hex to move or a red-bordered enemy to attack."; }
             return "Red is moving...";
         }

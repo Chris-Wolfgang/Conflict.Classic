@@ -9,9 +9,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Rules;
 internal static class TurnRules
 {
     /// <summary>
-    /// Returns <see langword="true"/> if the game is still running and it is
-    /// the turn of the side that owns <paramref name="unit"/>.
+    /// Returns <see langword="true"/> if the game is still running, it is the
+    /// turn of the side that owns <paramref name="unit"/>, and that side may
+    /// still give orders to this unit.
     /// </summary>
     public static bool CanCommand(GameState state, Unit unit)
-        => state.Phase == GamePhase.PlayerTurn && unit.Side == state.NextToAct;
+        => state.Phase == GamePhase.PlayerTurn && unit.Side == state.NextToAct && state.IsWithinQuota(unit);
 }

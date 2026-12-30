@@ -118,7 +118,8 @@ internal static class TestGame
         randomSeed ?? state.RandomSeed,
         buildingHitPoints ?? state.BuildingHitPoints,
         state.BuildThisTurn,
-        state.PendingProduction
+        state.PendingProduction,
+        unitQuota: state.UnitQuota
     );
 
 

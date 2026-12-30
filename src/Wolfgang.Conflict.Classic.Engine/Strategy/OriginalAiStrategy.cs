@@ -18,13 +18,17 @@ namespace Wolfgang.Conflict.Classic.Engine.Strategy;
 /// unit one order at a time and starts again from the top of its list after each:
 /// build, guard its commander, guard its factories, repair, hunt the enemy
 /// commander, raid enemy factories, strike from the air, capture, advance. On the
-/// first turn it plays the map's opening moves, if there are any.
+/// first turn it plays the map's opening moves, if there are any. When only a few
+/// units may act each turn, a long opening goes on in the next turns, and a unit
+/// is supplied only as part of its own order or because it needs repairs.
 /// </summary>
 /// <remarks>
 /// It differs from the original on purpose where that gets stuck or wastes
 /// units. It follows real routes, tries the next damaged unit when the first can't
 /// get anywhere, leaves a unit where it is being repaired, and goes for the enemy
-/// commander when no building is left to take.
+/// commander when no building is left to take. Units step back from the enemy
+/// commander for one that can fight it, and take turns to advance when only a few
+/// may act each turn.
 /// </remarks>
 public sealed class OriginalAiStrategy : IPlayerStrategy
 {
@@ -90,24 +94,38 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
 
 
         public StrategyAction Next()
-            => Supply()
+            => Supply(_state.UnitQuota is null ? _own : _own.Where(unit => unit.HasActed))
                 ?? AttackAfterMoving()
                 ?? Build()
-                ?? Open()
+                ?? SupplyFirst(Order())
+                ?? Supply(_own)
+                ?? StrategyAction.EndTurn;
+
+
+
+        private StrategyAction? Order()
+            => Open()
                 ?? GuardCommander()
                 ?? GuardFactories()
+                ?? Supply(_own.Where(NeedsRepair))
                 ?? Repair()
                 ?? HuntCommander()
                 ?? RaidFactories()
                 ?? StrikeFromTheAir()
                 ?? Capture()
                 ?? Advance()
-                ?? StrategyAction.EndTurn;
+                ?? MakeRoom();
 
 
 
-        private StrategyAction? Supply()
-            => _own
+        /// <summary>A unit that can use supplies where it stands takes them before it carries out an order.</summary>
+        private StrategyAction? SupplyFirst(StrategyAction? order)
+            => order is null ? null : Supply(_own.Where(unit => unit.Id == order.UnitId)) ?? order;
+
+
+
+        private StrategyAction? Supply(IEnumerable<Unit> units)
+            => units
                 .Where(unit => SupplyRules.HelpsNow(_state, unit))
                 .Select(unit => StrategyAction.Supply(unit.Id))
                 .FirstOrDefault();
@@ -140,12 +158,12 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
 
 
         /// <summary>
-        /// On the first turn the original plays the map's opening, then gives its
+        /// At first the original plays the map's opening, then gives its
         /// other units their usual orders.
         /// </summary>
         private StrategyAction? Open()
         {
-            if (_state.TurnNumber != 1 || !_state.Map.Openings.TryGetValue(_side, out var moves))
+            if (!_state.Map.Openings.TryGetValue(_side, out var moves) || _state.TurnNumber > TurnsFor(moves.Count))
             {
                 return null;
             }
@@ -157,6 +175,10 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
                         : null)
                 .FirstOrDefault(move => move is not null);
         }
+
+
+
+        private int TurnsFor(int moves) => _state.UnitQuota is { } quota ? (moves + quota.Limit - 1) / quota.Limit : 1;
 
 
 
@@ -313,7 +335,47 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
 
 
         private StrategyAction? Advance()
-            => FirstOrder(Free().Where(unit => !unit.IsCommander), AdvanceWith);
+            => FirstOrder(TakingTurns(Free().Where(unit => !unit.IsCommander).ToList()), AdvanceWith);
+
+
+
+        /// <summary>
+        /// When only a few units may act each turn, a different unit goes first
+        /// each turn. Otherwise the first few would use up every turn.
+        /// </summary>
+        private IEnumerable<Unit> TakingTurns(List<Unit> units)
+        {
+            var first = _state.UnitQuota is { } quota && units.Count > 0 ? _state.TurnNumber * quota.Limit % units.Count : 0;
+            return units
+                .Skip(first)
+                .Concat(units.Take(first));
+        }
+
+
+
+        /// <summary>
+        /// A unit that is no match for the enemy commander but stands beside it
+        /// steps back, so that one that is can get there.
+        /// </summary>
+        private StrategyAction? MakeRoom()
+        {
+            var commander = _enemies.Find(enemy => enemy.IsCommander);
+            if (commander is null || !Free().Any(unit => !unit.IsCommander && IsMatch(unit) && unit.Coord.DistanceTo(commander.Coord) > 1))
+            {
+                return null;
+            }
+
+            return FirstOrder(Free().Where(unit => !unit.IsCommander && !IsMatch(unit) && unit.Coord.DistanceTo(commander.Coord) == 1), StepBack);
+
+            bool IsMatch(Unit unit) => GoodMatchups.IsGood(unit.Type, commander.Type);
+
+            StrategyAction? StepBack(Unit unit) => MovementRules
+                .GetReachable(_state, unit)
+                .Where(hex => hex.DistanceTo(commander.Coord) > 1)
+                .OrderByDescending(hex => hex.DistanceTo(commander.Coord))
+                .Select(hex => StrategyAction.Move(unit.Id, hex))
+                .FirstOrDefault();
+        }
 
 
 
@@ -416,7 +478,7 @@ public sealed class OriginalAiStrategy : IPlayerStrategy
 
 
         // A unit gets one order per turn, so one that has moved or attacked is done.
-        private static bool CanAct(Unit unit) => unit is { HasMoved: false, HasAttacked: false, Fuel: > 0 };
+        private bool CanAct(Unit unit) => unit is { HasMoved: false, HasAttacked: false, Fuel: > 0 } && _state.IsWithinQuota(unit);
 
 
 

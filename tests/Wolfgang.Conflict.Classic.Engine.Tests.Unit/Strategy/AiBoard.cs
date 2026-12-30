@@ -46,6 +46,9 @@ internal sealed class AiBoard
 
     public int Turn { get; set; } = 2;
 
+    /// <summary>How many units may act each turn; all of them if null.</summary>
+    public int? UnitsPerTurn { get; set; }
+
     public Dictionary<Side, IReadOnlyList<OpeningMove>> Openings { get; } = [];
 
     public Dictionary<Side, HexCoord> BuiltThisTurn { get; } = [];
@@ -105,7 +108,8 @@ internal sealed class AiBoard
             randomSeed: 1,
             buildingHitPoints: buildingHitPoints,
             buildThisTurn: BuiltThisTurn,
-            pendingProduction: Pending
+            pendingProduction: Pending,
+            unitQuota: UnitsPerTurn is { } limit ? new UnitQuota(limit) : null
         );
     }
 
