@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Hex;
@@ -14,6 +15,12 @@ namespace Wolfgang.Conflict.Classic.Engine.Game;
 /// Stateless orchestrator for the Conflict game. Each public method takes a
 /// <see cref="GameState"/> (and parameters) and returns a new <see cref="GameState"/>.
 /// </summary>
+[SuppressMessage
+(
+    "Minor Code Smell",
+    "S2325:Methods and properties that don't access instance data should be static",
+    Justification = "The engine is used as an object on purpose: callers hold one, and making the methods static would break them."
+)]
 public sealed class GameEngine
 {
     /// <summary>
@@ -22,25 +29,22 @@ public sealed class GameEngine
     /// </summary>
     /// <param name="mission">The mission to start.</param>
     /// <param name="randomSeed">Seed for the combat RNG; each attack advances it.</param>
+    /// <param name="unitsPerTurn">
+    /// How many units a side can give orders to in one turn, 3 in the original's
+    /// "3 units" mode; <see langword="null"/> for all of them.
+    /// </param>
     /// <returns>The starting state with <c>NextToAct = Blue</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="mission"/> is null.</exception>
-    /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side).</exception>
-    public GameState StartGame(MissionDefinition mission, int randomSeed)
+    /// <exception cref="ArgumentException">A unit placement is invalid (off-map, duplicate hex, unknown type, or duplicate commander for a side), or the map has a build list with an unknown type or one of the other side.</exception>
+    public GameState StartGame(MissionDefinition mission, int randomSeed, int? unitsPerTurn = null)
     {
         if (mission is null)
         {
             throw new ArgumentNullException(nameof(mission));
         }
 
+        ValidateBuildLists(mission);
         var units = BuildStartingUnits(mission);
-
-        // Starting F.P. — both sides begin with a small war-chest so
-        // they can build something on turn one without grinding.
-        var funds = new Dictionary<Side, int>
-        {
-            [Side.Blue] = 5000,
-            [Side.Red]  = 5000,
-        };
 
         return new GameState(
             map: mission.Map,
@@ -50,10 +54,44 @@ public sealed class GameEngine
             nextToAct: Side.Blue,
             turnNumber: 1,
             phase: GamePhase.PlayerTurn,
-            funds: funds,
+            funds: CopyStartingFunds(mission),
             winner: null,
-            randomSeed: randomSeed);
+            randomSeed: randomSeed,
+            unitQuota: unitsPerTurn is { } limit ? new UnitQuota(limit) : null);
     }
+
+    private static Dictionary<Side, int> CopyStartingFunds(MissionDefinition mission)
+    {
+        var funds = new Dictionary<Side, int>();
+        foreach (var side in new[] { Side.Blue, Side.Red })
+        {
+            if (!mission.StartingFunds.TryGetValue(side, out var amount) || amount < 0)
+            {
+                throw new ArgumentException($"The mission must give {side} starting F.P. of 0 or more.", nameof(mission));
+            }
+            funds.Add(side, amount);
+        }
+
+        return funds;
+    }
+
+
+
+    private static void ValidateBuildLists(MissionDefinition mission)
+    {
+        foreach (var list in mission.Map.BuildLists)
+        {
+            foreach (var id in list.Value)
+            {
+                if (!mission.Catalog.Contains(id) || (mission.Catalog.Get(id).Side ?? list.Key.Side) != list.Key.Side)
+                {
+                    throw new ArgumentException($"{list.Key.Side} cannot build '{id}', which is on its {list.Key.Building} list.", nameof(mission));
+                }
+            }
+        }
+    }
+
+
 
     private static Dictionary<UnitId, Unit> BuildStartingUnits(MissionDefinition mission)
     {
@@ -150,6 +188,7 @@ public sealed class GameEngine
             throw new InvalidOperationException($"It is not {unit.Side}'s turn.");
         }
 
+        CheckQuota(state, unit);
         if (unit.HasMoved)
         {
             throw new InvalidOperationException($"Unit {id} has already moved this turn.");
@@ -173,7 +212,7 @@ public sealed class GameEngine
         var newUnits = CopyUnits(state.Units);
         newUnits[id] = moved;
 
-        return WithUnits(state, newUnits);
+        return WithUnits(state, newUnits, unit);
     }
 
     /// <summary>
@@ -202,15 +241,104 @@ public sealed class GameEngine
     /// </summary>
     /// <param name="state">The current game state. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
-    /// <param name="defenderId">The unit it attacks, which returns fire if it survives.</param>
+    /// <param name="defenderId">The unit it attacks, which fights back or may retreat.</param>
     /// <param name="weapon">
-    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
-    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// <see cref="Weapon.Gun"/> to save SHELL and keep to the gun. Otherwise the
+    /// unit uses its special weapon where that works, for one SHELL a shot.
+    /// </param>
+    /// <param name="attackerMayRetreat">
+    /// True if the attacker may run from a battle it is losing, as the units of
+    /// a computer player do on their own turn. The defender always may.
     /// </param>
     /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal under <see cref="AttackRules"/>.</exception>
-    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null)
+    public GameState AttackUnit(GameState state, UnitId attackerId, UnitId defenderId, Weapon? weapon = null, bool attackerMayRetreat = false)
+    {
+        var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
+        var rng = new SeededRandomSource(state.RandomSeed);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainst(attacker, defender), weapon);
+        return AfterBattle(state, attacker, defender, CombatResolver.Resolve(state, attacker, defender, used, rng, attackerMayRetreat));
+    }
+
+
+
+    /// <summary>
+    /// Fights an attack on a unit in the original game's NORMAL mode, in which a
+    /// player, or two, give the orders round by round. Call it with no orders
+    /// first, then again with one order more each time, taken from
+    /// <see cref="BattleReport.Choice"/>, until the battle is over.
+    /// </summary>
+    /// <param name="state">The game before the battle. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="defenderId">The unit it attacks.</param>
+    /// <param name="commandedSides">The side whose orders a player gives, or both sides for two players.</param>
+    /// <param name="orders">All orders given in this battle, in the order they were asked for.</param>
+    /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, UnitId defenderId, IReadOnlyCollection<Side> commandedSides, IReadOnlyList<BattleOrder> orders)
+    {
+        var (attacker, defender) = CheckAttack(state, attackerId, defenderId);
+        if (commandedSides is null)
+        {
+            throw new ArgumentNullException(nameof(commandedSides));
+        }
+
+        var battle = new Battle
+        (
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: commandedSides.Contains(attacker.Side)),
+            Combatant.FromUnit(state, defender, mayRetreat: true, isCommanded: commandedSides.Contains(defender.Side)),
+            new SeededRandomSource(state.RandomSeed),
+            orders ?? throw new ArgumentNullException(nameof(orders))
+        );
+        return Report(battle, result => AfterBattle(state, attacker, defender, result));
+    }
+
+
+
+    /// <summary>
+    /// Fights an attack on a factory with a player's orders, as
+    /// <see cref="CommandAttack(GameState, UnitId, UnitId, IReadOnlyCollection{Side}, IReadOnlyList{BattleOrder})"/>
+    /// does an attack on a unit. A factory cannot retreat.
+    /// </summary>
+    /// <param name="state">The game before the battle. It is not changed.</param>
+    /// <param name="attackerId">The attacking unit.</param>
+    /// <param name="buildingCoord">The hex of the factory.</param>
+    /// <param name="commandedSides">The side whose orders a player gives, or both sides for two players.</param>
+    /// <param name="orders">All orders given in this battle, in the order they were asked for.</param>
+    /// <returns>What happened so far, and either the next choice or the game after the battle.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The attack or an order is illegal.</exception>
+    public BattleReport CommandAttack(GameState state, UnitId attackerId, HexCoord buildingCoord, IReadOnlyCollection<Side> commandedSides, IReadOnlyList<BattleOrder> orders)
+    {
+        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        if (commandedSides is null)
+        {
+            throw new ArgumentNullException(nameof(commandedSides));
+        }
+
+        var battle = new Battle
+        (
+            Combatant.FromUnit(state, attacker, mayRetreat: true, isCommanded: commandedSides.Contains(attacker.Side)),
+            Combatant.FromFactory(state.Map.Tiles[buildingCoord], isCommanded: state.GetBuildingOwner(buildingCoord) is { } owner && commandedSides.Contains(owner)),
+            new SeededRandomSource(state.RandomSeed),
+            orders ?? throw new ArgumentNullException(nameof(orders))
+        );
+        return Report(battle, result => AfterFactoryBattle(state, attacker, buildingCoord, result));
+    }
+
+
+
+    private static BattleReport Report(Battle battle, Func<BattleResult, GameState> settle)
+    {
+        var standing = battle.Fight();
+        return new BattleReport(battle.Rounds, standing, battle.Choice, battle.Choice is null ? settle(standing) : null);
+    }
+
+
+
+    private static (Unit Attacker, Unit Defender) CheckAttack(GameState state, UnitId attackerId, UnitId defenderId)
     {
         if (state is null)
         {
@@ -232,43 +360,65 @@ public sealed class GameEngine
         {
             throw new InvalidOperationException($"It is not {attacker.Side}'s turn.");
         }
+
+        CheckQuota(state, attacker);
         if (!AttackRules.CanAttack(attacker, defender))
         {
             throw new InvalidOperationException($"{attackerId} cannot attack {defenderId}.");
         }
 
-        var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, weapon);
-        var result = CombatResolver.Resolve(state, attacker, defender, used, rng);
+        return (attacker, defender);
+    }
 
-        var updatedUnits = ApplyDamage(state.Units, attacker.AfterUsing(used), defender, result);
-        var updatedFunds = ApplyEconomyAwards(
-            state.Funds, attacker.Side, defender.Side,
-            attacker.Type.LossPenalty, defender.Type.LossPenalty, result);
 
-        var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, advanceSeed: true);
+
+    private static GameState AfterBattle(GameState state, Unit attacker, Unit defender, BattleResult result)
+    {
+        var updatedUnits = CopyUnits(state.Units);
+        ApplyToAttacker(updatedUnits, attacker, result);
+        if (result.DefenderDestroyed)
+        {
+            updatedUnits.Remove(defender.Id);
+        }
+        else
+        {
+            updatedUnits[defender.Id] = defender with { HitPoints = result.DefenderHitPoints, Ammo = result.DefenderAmmo };
+        }
+
+        var updatedFunds = SettleBattle(state.Funds, attacker, defender.Side, defender.Type.LossPenalty, result);
+
+        var after = WithUnitsAndFunds(state, updatedUnits, updatedFunds, attacker, advanceSeed: true);
         return CheckVictory(after);
     }
 
     /// <summary>
     /// Attacks the factory at <paramref name="buildingCoord"/> with the named
-    /// unit. The factory fights back, and the battle goes on until one of them
-    /// is destroyed (<see cref="CombatResolver.ResolveAgainstFactory"/>).
-    /// Destroying a factory pays 500 F.P.; losing the attacker costs and pays
-    /// the same as losing it to a unit. A factory that survives is at full
-    /// strength again before the next attack.
+    /// unit. The factory fights back
+    /// (<see cref="CombatResolver.ResolveAgainstFactory"/>), and the F.P. are
+    /// settled as for a battle between units. Its owner loses 1000 F.P. with it.
+    /// A factory that survives is at full strength again before the next attack.
     /// </summary>
     /// <param name="state">The current game state. It is not changed.</param>
     /// <param name="attackerId">The attacking unit.</param>
     /// <param name="buildingCoord">The hex of the factory.</param>
     /// <param name="weapon">
-    /// The weapon to use, one of <see cref="Unit.AvailableWeapons"/>, or
-    /// <see langword="null"/> for the best of them. The special weapon costs one SHELL.
+    /// <see cref="Weapon.Gun"/> to save SHELL and keep to the gun. Otherwise the
+    /// unit uses its special weapon where that works, for one SHELL a shot.
     /// </param>
     /// <returns>The state after the attack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The attack is illegal.</exception>
     public GameState AttackBuilding(GameState state, UnitId attackerId, HexCoord buildingCoord, Weapon? weapon = null)
+    {
+        var attacker = CheckFactoryAttack(state, attackerId, buildingCoord);
+        var rng = new SeededRandomSource(state.RandomSeed);
+        var used = PickWeapon(attacker, CombatResolver.WeaponsAgainstFactory(attacker), weapon);
+        return AfterFactoryBattle(state, attacker, buildingCoord, CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng));
+    }
+
+
+
+    private static Unit CheckFactoryAttack(GameState state, UnitId attackerId, HexCoord buildingCoord)
     {
         if (state is null)
         {
@@ -286,31 +436,26 @@ public sealed class GameEngine
         {
             throw new InvalidOperationException($"It is not {attacker.Side}'s turn.");
         }
+
+        CheckQuota(state, attacker);
         if (!AttackRules.CanAttackBuilding(state, attacker, buildingCoord))
         {
             throw new InvalidOperationException($"{attackerId} cannot attack the building at {buildingCoord}.");
         }
 
-        var rng = new SeededRandomSource(state.RandomSeed);
-        var used = PickWeapon(attacker, weapon);
-        var result = CombatResolver.ResolveAgainstFactory(state, attacker, buildingCoord, used, rng);
-        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.FactoryHitPoints);
+        return attacker;
+    }
+
+
+
+    private static GameState AfterFactoryBattle(GameState state, Unit attacker, HexCoord buildingCoord, BattleResult result)
+    {
+        var newHits = UpdateBuildingHits(state.BuildingHitPoints, buildingCoord, result.DefenderHitPoints);
 
         var newUnits = CopyUnits(state.Units);
-        if (result.AttackerDestroyed)
-        {
-            newUnits.Remove(attackerId);
-        }
-        else
-        {
-            newUnits[attackerId] = attacker.AfterUsing(used) with
-            {
-                HitPoints = result.AttackerHitPoints,
-                HasAttacked = true,
-            };
-        }
+        ApplyToAttacker(newUnits, attacker, result);
 
-        var newFunds = SettleFactoryBattle(state.Funds, attacker, state.GetBuildingOwner(buildingCoord), result);
+        var newFunds = SettleBattle(state.Funds, attacker, state.GetBuildingOwner(buildingCoord), EconomyRules.FactoryLossPenalty, result);
 
         return CheckVictory(new GameState(
             map: state.Map,
@@ -326,7 +471,8 @@ public sealed class GameEngine
             buildingHitPoints: newHits,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId));
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(attacker)));
     }
 
     // Factories self-repair between attacks: one that survives a battle is back
@@ -359,27 +505,65 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static Dictionary<Side, int> SettleFactoryBattle(
+    private static void ApplyToAttacker(Dictionary<UnitId, Unit> units, Unit attacker, BattleResult result)
+    {
+        if (result.AttackerDestroyed)
+        {
+            units.Remove(attacker.Id);
+            return;
+        }
+
+        units[attacker.Id] = attacker with
+        {
+            HitPoints = result.AttackerHitPoints,
+            Ammo = result.AttackerAmmo,
+            HasAttacked = true,
+        };
+    }
+
+
+
+    private static Dictionary<Side, int> SettleBattle(
         IReadOnlyDictionary<Side, int> source,
         Unit attacker,
-        Side? factoryOwner,
-        FactoryBattleResult result)
+        Side? defenderSide,
+        int defenderLossPenalty,
+        BattleResult result)
     {
         var funds = CopyFunds(source);
-        if (result.FactoryDestroyed)
+        if (result.DefenderDestroyed)
         {
-            funds[attacker.Side] += EconomyRules.FactoryDestroyedReward;
+            Lose(defenderSide, defenderLossPenalty);
         }
         if (result.AttackerDestroyed)
         {
-            // F.P. is floored at zero — a side never carries negative funds.
-            funds[attacker.Side] = Math.Max(0, funds[attacker.Side] - attacker.Type.LossPenalty);
-            if (factoryOwner is { } owner)
+            Lose(attacker.Side, attacker.Type.LossPenalty);
+        }
+        if (result.AttackerEscaped)
+        {
+            Lose(attacker.Side, EconomyRules.RetreatPenalty);
+        }
+        if (result.DefenderEscaped)
+        {
+            Lose(defenderSide, EconomyRules.RetreatPenalty);
+        }
+
+        var winner = result.AttackerDestroyed ? defenderSide : attacker.Side;
+        if (winner is { } side)
+        {
+            funds[side] += result.WinnerReward;
+        }
+
+        return funds;
+
+        // F.P. never go below zero. A neutral factory has nobody to charge.
+        void Lose(Side? loser, int amount)
+        {
+            if (loser is { } payer)
             {
-                funds[owner] += EconomyRules.WinnerReward(result.FactoryOutlook);
+                funds[payer] = Math.Max(0, funds[payer] - amount);
             }
         }
-        return funds;
     }
 
     /// <summary>
@@ -441,7 +625,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildThisTurn: newBuildThisTurn,
             pendingProduction: newPending,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota);
     }
 
     private static Dictionary<Side, HexCoord> CopyBuildThisTurn(IReadOnlyDictionary<Side, HexCoord> source)
@@ -465,11 +650,11 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// Ends the current side's turn. Captures the cities and ports
-    /// its units stand on, drains fuel from the units that moved,
+    /// Ends the current side's turn. Captures the cities, airports and ports
+    /// its units stand on, drains fuel from the units that acted,
     /// transfers control to the other side, delivers that side's pending
     /// order, refreshes per-turn fields on its units, accrues its +100 income
-    /// per owned city and air factory, and checks for victory.
+    /// per owned city and airport, and checks for victory.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The game has already ended.</exception>
@@ -491,8 +676,9 @@ public sealed class GameEngine
         var flips = CaptureRules.ComputeFlips(state, endingSide);
         var newOwners = MergeOwners(state.BuildingOwners, flips);
 
-        // 2. Drain one fuel from every unit on the ending side that moved.
-        var fuelDrained = DrainFuelForMovers(state.Units, endingSide);
+        // 2. Drain one fuel from every unit on the ending side that moved,
+        //    attacked or was supplied.
+        var fuelDrained = DrainFuelOfUnitsThatActed(state.Units, endingSide);
 
         // 2b. Materialise any production the incoming side ordered last
         //     turn — the unit appears on its factory hex now, at the
@@ -503,17 +689,12 @@ public sealed class GameEngine
         //    materialised unit so it gets full movement this turn).
         var refreshedUnits = RefreshUnitsForTurn(withPending, nextSide);
 
-        // 4. Accrue income for the next side from its cities and air factories.
+        // 4. Accrue income for the next side from its cities and airports.
         var newFunds = CopyFunds(state.Funds);
         newFunds[nextSide] += ComputeIncome(state.Map, newOwners, nextSide, state.BuildingHitPoints);
 
         // Turn number increments when Blue is about to act again (a full round).
         var newTurnNumber = nextSide == Side.Blue ? state.TurnNumber + 1 : state.TurnNumber;
-
-        // The side starting its turn gets its production-this-turn flag
-        // cleared so it can build again. The ending side's flag is also
-        // dropped — it's only meaningful within a turn.
-        var newBuildThisTurn = new Dictionary<Side, HexCoord>();
 
         var next = new GameState(
             map: state.Map,
@@ -527,9 +708,10 @@ public sealed class GameEngine
             winner: state.Winner,
             randomSeed: state.RandomSeed,
             buildingHitPoints: state.BuildingHitPoints,
-            buildThisTurn: newBuildThisTurn,
+            buildThisTurn: null, // only meaningful within a turn, so both sides can build again
             pendingProduction: newPending,
-            nextUnitId: nextUnitId);
+            nextUnitId: nextUnitId,
+            unitQuota: state.UnitQuota?.Renewed());
 
         return CheckVictory(next);
     }
@@ -562,6 +744,7 @@ public sealed class GameEngine
             throw new InvalidOperationException($"It is not {unit.Side}'s turn.");
         }
 
+        CheckQuota(state, unit);
         var source = SupplyRules.AvailableSource(state, unit)
             ?? throw new InvalidOperationException($"Unit {id} has no supply source available.");
 
@@ -569,8 +752,18 @@ public sealed class GameEngine
         var newUnits = CopyUnits(state.Units);
         newUnits[id] = supplied;
 
-        return WithUnits(state, newUnits);
+        return WithUnits(state, newUnits, unit);
     }
+
+    private static void CheckQuota(GameState state, Unit unit)
+    {
+        if (!state.IsWithinQuota(unit))
+        {
+            throw new InvalidOperationException($"{state.NextToAct} has already given orders to {state.UnitQuota!.Limit} units this turn.");
+        }
+    }
+
+
 
     private static int ComputeIncome(
         MapDefinition map,
@@ -622,7 +815,8 @@ public sealed class GameEngine
             randomSeed: state.RandomSeed,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota);
     }
 
 
@@ -642,13 +836,13 @@ public sealed class GameEngine
         return merged;
     }
 
-    private static Dictionary<UnitId, Unit> DrainFuelForMovers(IReadOnlyDictionary<UnitId, Unit> units, Side endingSide)
+    private static Dictionary<UnitId, Unit> DrainFuelOfUnitsThatActed(IReadOnlyDictionary<UnitId, Unit> units, Side endingSide)
     {
         var drained = new Dictionary<UnitId, Unit>(units.Count);
         foreach (var kv in units)
         {
             var u = kv.Value;
-            if (u.Side == endingSide && u.HasMoved && u.Fuel > 0)
+            if (u.Side == endingSide && u.HasActed && u.Fuel > 0)
             {
                 drained[kv.Key] = u with { Fuel = u.Fuel - 1 };
             }
@@ -724,9 +918,8 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static Weapon PickWeapon(Unit attacker, Weapon? weapon)
+    private static Weapon PickWeapon(Unit attacker, IReadOnlyList<Weapon> available, Weapon? weapon)
     {
-        var available = attacker.AvailableWeapons;
         if (weapon is not { } wanted)
         {
             return available[0];
@@ -734,74 +927,7 @@ public sealed class GameEngine
 
         return available.Contains(wanted)
             ? wanted
-            : throw new InvalidOperationException($"{attacker.Id} has no {wanted} weapon ready.");
-    }
-
-    private static Dictionary<UnitId, Unit> ApplyDamage(
-        IReadOnlyDictionary<UnitId, Unit> source,
-        Unit attacker,
-        Unit defender,
-        CombatResult result)
-    {
-        var newUnits = CopyUnits(source);
-
-        if (result.DefenderDestroyed)
-        {
-            newUnits.Remove(defender.Id);
-        }
-        else
-        {
-            var survivor = result.DefenderCountered ? defender.AfterUsing(result.DefenderWeapon) : defender;
-            newUnits[defender.Id] = survivor with { HitPoints = defender.HitPoints - result.DamageToDefender };
-        }
-
-        var attackerHpAfter = attacker.HitPoints - result.DamageToAttacker;
-        if (result.AttackerDestroyed)
-        {
-            newUnits.Remove(attacker.Id);
-        }
-        else
-        {
-            newUnits[attacker.Id] = attacker with
-            {
-                HitPoints = attackerHpAfter,
-                HasAttacked = true,
-            };
-        }
-
-        return newUnits;
-    }
-
-    private static Dictionary<Side, int> ApplyEconomyAwards(
-        IReadOnlyDictionary<Side, int> source,
-        Side attackerSide,
-        Side defenderSide,
-        int attackerLossPenalty,
-        int defenderLossPenalty,
-        CombatResult result)
-    {
-        var funds = new Dictionary<Side, int>(source.Count);
-        foreach (var kv in source)
-        {
-            funds[kv.Key] = kv.Value;
-        }
-
-        if (result.DefenderDestroyed)
-        {
-            funds[attackerSide] += EconomyRules.WinnerReward(result.AttackerOutlook);
-            funds[defenderSide] -= defenderLossPenalty;
-        }
-        if (result.AttackerDestroyed)
-        {
-            funds[defenderSide] += EconomyRules.WinnerReward(result.DefenderOutlook);
-            funds[attackerSide] -= attackerLossPenalty;
-        }
-
-        // F.P. is floored at zero — a side never carries negative funds.
-        funds[Side.Blue] = Math.Max(0, funds[Side.Blue]);
-        funds[Side.Red] = Math.Max(0, funds[Side.Red]);
-
-        return funds;
+            : throw new InvalidOperationException($"{attacker.Id} cannot use its {wanted} weapon now.");
     }
 
     private static Dictionary<UnitId, Unit> CopyUnits(IReadOnlyDictionary<UnitId, Unit> source)
@@ -814,7 +940,7 @@ public sealed class GameEngine
         return copy;
     }
 
-    private static GameState WithUnits(GameState state, IReadOnlyDictionary<UnitId, Unit> newUnits) =>
+    private static GameState WithUnits(GameState state, IReadOnlyDictionary<UnitId, Unit> newUnits, Unit acting) =>
         new(
             map: state.Map,
             catalog: state.Catalog,
@@ -829,12 +955,14 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(acting));
 
     private static GameState WithUnitsAndFunds(
         GameState state,
         IReadOnlyDictionary<UnitId, Unit> newUnits,
         IReadOnlyDictionary<Side, int> newFunds,
+        Unit acting,
         bool advanceSeed) =>
         new(
             map: state.Map,
@@ -850,5 +978,6 @@ public sealed class GameEngine
             buildingHitPoints: state.BuildingHitPoints,
             buildThisTurn: state.BuildThisTurn,
             pendingProduction: state.PendingProduction,
-            nextUnitId: state.NextUnitId);
+            nextUnitId: state.NextUnitId,
+            unitQuota: state.UnitQuota?.After(acting));
 }

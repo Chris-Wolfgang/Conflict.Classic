@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Wolfgang.Conflict.Classic.Engine.Combat;
+using System.Linq;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Units;
@@ -45,11 +45,6 @@ public static class AttackRules
         }
 
         if (attacker.Coord.DistanceTo(defender.Coord) != 1)
-        {
-            return false;
-        }
-
-        if (!RelationsTable.CanEngage(attacker, defender))
         {
             return false;
         }
@@ -135,15 +130,10 @@ public static class AttackRules
             return [];
         }
 
-        var hits = new List<HexCoord>();
-        foreach (var neighbour in attacker.Coord.Neighbors())
-        {
-            if (CanAttackBuilding(state, attacker, neighbour))
-            {
-                hits.Add(neighbour);
-            }
-        }
-        return hits;
+        return attacker.Coord
+            .Neighbors()
+            .Where(neighbour => CanAttackBuilding(state, attacker, neighbour))
+            .ToList();
     }
 
     /// <summary>
@@ -173,14 +163,9 @@ public static class AttackRules
             return [];
         }
 
-        var targets = new List<UnitId>();
-        foreach (var other in state.Units.Values)
-        {
-            if (CanAttack(attacker, other))
-            {
-                targets.Add(other.Id);
-            }
-        }
-        return targets;
+        return state.Units.Values
+            .Where(other => CanAttack(attacker, other))
+            .Select(other => other.Id)
+            .ToList();
     }
 }

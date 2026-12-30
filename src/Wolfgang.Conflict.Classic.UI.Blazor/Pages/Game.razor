@@ -1,18 +1,18 @@
 @page "/game"
+@using Wolfgang.Conflict.Classic.Engine.Combat
 @using Wolfgang.Conflict.Classic.Engine.Game
 @using Wolfgang.Conflict.Classic.Engine.Hex
 @using Wolfgang.Conflict.Classic.Engine.Players
+@using Wolfgang.Conflict.Classic.Engine.Rules
 @using Wolfgang.Conflict.Classic.Engine.Units
-@using Wolfgang.Conflict.Classic.UI.Blazor.Components
-@using Wolfgang.Conflict.Classic.UI.Blazor.Services
 @inject ConflictService Service
 @implements IDisposable
 
-<PageTitle>Mission 01 — Conflict Classic</PageTitle>
+<PageTitle>@Title — Conflict Classic</PageTitle>
 
 <div class="game-page">
     <header class="game-header">
-        <h1>Mission 01: First Strike</h1>
+        <h1>@Title</h1>
         @if (Service.CurrentState is { } s)
         {
             <div class="status">
@@ -20,12 +20,24 @@
                 <span class="side @(s.NextToAct == Side.Blue ? "blue" : "red")">@s.NextToAct's turn</span>
                 <span class="funds">Blue F.P.: @s.Funds[Side.Blue]</span>
                 <span class="funds">Red F.P.: @s.Funds[Side.Red]</span>
+                @if (s.UnitQuota is { } quota)
+                {
+                    <span class="quota">Units used: @quota.Used of @quota.Limit</span>
+                }
+                @if (Service.EnemyOrder is { } order)
+                {
+                    <span class="enemy-order">@Service.EnemySide is building: @s.Catalog.Get(order.TypeId).Name</span>
+                }
             </div>
             @if (s.Phase == GamePhase.GameOver)
             {
                 <div class="game-over">
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
-                    <button class="start-button" @onclick="StartAsync">Play again</button>
+                    @LevelPicker
+                    @PlayersPicker
+                    @UnitsPicker
+                    <button class="start-button" @onclick="StartAsync">@(Title == Service.MissionName ? "Play again" : $"Start {Service.MissionName}")</button>
+                    @MissionFilePicker
                 </div>
             }
         }
@@ -33,7 +45,16 @@
 
     @if (Service.CurrentState is null)
     {
-        <button class="start-button" @onclick="StartAsync">Start Mission 01</button>
+        <div class="start-screen">
+            @LevelPicker
+            @PlayersPicker
+            @UnitsPicker
+            <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
+            <p>The level sets how many F.P. each side starts with.</p>
+            @BattleModePicker
+            @EnemyBuildsPicker
+            @MissionFilePicker
+        </div>
     }
     else
     {
@@ -56,44 +77,60 @@
             }
 
             <aside class="side-panel">
-                @if (Service.PendingAttack is { } pa
+                @if (Service.Battle is { } battle)
+                {
+                    <BattlePanel Battle="battle"
+                                 OnOrder="Service.GiveOrder"
+                                 OnClose="Service.CloseBattle" />
+                }
+                else if (Service.PendingAttack is { } pa
                      && Service.CurrentState.Units.TryGetValue(pa.AttackerId, out var atkUnit))
                 {
+                    var weapons = atkUnit.AvailableWeapons;
+                    Func<Weapon, DamageRange> damage = _ => new DamageRange(0, 0);
                     var chart = MatchupTier.Equal;
                     var target = string.Empty;
                     if (pa.TargetUnitId is { } tid)
                     {
                         var tgtUnit = Service.CurrentState.Units[tid];
-                        chart = Engine.Combat.RelationsTable.Outlook(atkUnit, tgtUnit);
+                        chart = RelationsTable.Outlook(atkUnit, tgtUnit);
                         target = tgtUnit.Type.ShortName;
+                        weapons = CombatResolver.WeaponsAgainst(atkUnit, tgtUnit);
+                        damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, tgtUnit, w);
                     }
                     else if (pa.TargetBuildingCoord is { } bc)
                     {
-                        chart = Engine.Combat.RelationsTable.OutlookAgainstFactory(atkUnit);
+                        chart = RelationsTable.OutlookAgainstFactory(atkUnit);
                         target = Service.CurrentState.Map.Tiles[bc].Building.ToString();
+                        weapons = CombatResolver.WeaponsAgainstFactory(atkUnit);
+                        damage = w => CombatResolver.DamagePerHit(Service.CurrentState, atkUnit, bc, w);
                     }
                     <div class="attack-confirm">
-                        <h2>Attack with</h2>
+                        <h2>@(Service.CommandsBattles ? "Attack" : "Attack with")</h2>
                         <p>
-                            <strong class="blue">@atkUnit.Type.ShortName</strong>
+                            <strong class="@(atkUnit.Side == Side.Blue ? "blue" : "red")">@atkUnit.Type.ShortName</strong>
                             &rarr;
-                            <strong class="red">@target</strong>
+                            <strong class="@(atkUnit.Side == Side.Blue ? "red" : "blue")">@target</strong>
                         </p>
-                        @if (pa.TargetBuildingCoord is not null)
-                        {
-                            <p>The factory fights back until one side is destroyed.</p>
-                        }
+                        <p class="chart">Manual's chart: @OutlookText(chart)</p>
                         <div class="controls">
-                            @foreach (var weapon in atkUnit.AvailableWeapons)
+                            @if (Service.CommandsBattles)
                             {
-                                <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
-                                    <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
-                                    <span class="outlook">@OutlookText(Engine.Combat.RelationsTable.WithWeapon(chart, atkUnit, weapon))</span>
-                                    @if (weapon == Weapon.Special)
-                                    {
-                                        <span class="shells">Uses 1 of @atkUnit.Ammo SHELL</span>
-                                    }
-                                </button>
+                                <button class="action-button attack" @onclick="Service.CommandAttack">Start the battle</button>
+                            }
+                            else
+                            {
+                                foreach (var weapon in weapons)
+                                {
+                                    <button class="action-button attack" @onclick="() => Service.ConfirmAttack(weapon)">
+                                        <strong class="weapon">@atkUnit.Type.WeaponName(weapon)</strong>
+                                        <span class="damage">@DamageText(damage(weapon))</span>
+                                        @if (weapon == Weapon.Special)
+                                        {
+                                            <span class="shells">1 SHELL a shot, @atkUnit.Ammo left</span>
+                                        }
+                                    </button>
+                                }
                             }
                             <button class="action-button" @onclick="Service.CancelAttack">Cancel</button>
                         </div>
@@ -131,14 +168,14 @@
                     <p class="hint">@HintText</p>
                 }
 
-                @if (Service.PendingAttack is null)
+                @if (Service.PendingAttack is null && Service.Battle is null)
                 {
                     <div class="controls">
-                        @if (Service.CanSupplySelected())
+                        @if (Service.SelectedSupplySource() is { } source)
                         {
                             <button class="action-button supply"
                                     @onclick="Service.SupplySelected">
-                                Supply (refuel + repair)
+                                Supply (refuel + @(source == SupplyRules.SupplySource.Building ? "repair" : "rearm"))
                             </button>
                         }
                         <button class="action-button"
@@ -154,6 +191,8 @@
                             </button>
                         }
                     </div>
+                    @BattleModePicker
+                    @EnemyBuildsPicker
                 }
             </aside>
         </div>
@@ -194,7 +233,107 @@
 
     private void HandleStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
-    private async Task StartAsync() => await Service.StartMission01Async();
+    private MissionLevel _level = MissionLevel.One;
+
+    private RenderFragment LevelPicker => @<label class="level-picker">
+        Level
+        <select @bind="_level">
+            <option value="@MissionLevel.One">1</option>
+            <option value="@MissionLevel.Two">2</option>
+            <option value="@MissionLevel.Three">3</option>
+        </select>
+    </label>;
+
+    private const string Automatic = "automatic";
+    private const string OwnOrders = "orders";
+
+    private RenderFragment BattleModePicker => @<label class="battle-mode">
+        Battles
+        <select value="@(Service.CommandsBattles ? OwnOrders : Automatic)"
+                @onchange="e => Service.CommandsBattles = OwnOrders.Equals(e.Value)">
+            <option value="@Automatic">automatic</option>
+            <option value="@OwnOrders">I give the orders</option>
+        </select>
+    </label>;
+
+    private const string Shown = "shown";
+    private const string Hidden = "hidden";
+
+    private RenderFragment EnemyBuildsPicker => @<label class="battle-mode enemy-builds">
+        Enemy builds
+        <select value="@(Service.ShowsEnemyBuilds ? Shown : Hidden)"
+                @onchange="e => Service.ShowsEnemyBuilds = Shown.Equals(e.Value)">
+            <option value="@Shown">shown</option>
+            <option value="@Hidden">hidden</option>
+        </select>
+    </label>;
+
+    private const string OnePlayer = "one";
+    private const string TwoPlayers = "two";
+
+    private RenderFragment PlayersPicker => @<label class="level-picker players-picker">
+        Red is played by
+        <select value="@(Service.TwoPlayers ? TwoPlayers : OnePlayer)"
+                @onchange="e => Service.TwoPlayers = TwoPlayers.Equals(e.Value)">
+            <option value="@OnePlayer">the computer</option>
+            <option value="@TwoPlayers">a second player</option>
+        </select>
+    </label>;
+
+    /// <summary>The limit in the original's "3 units" mode.</summary>
+    private const int FewUnits = 3;
+
+    private RenderFragment UnitsPicker => @<label class="level-picker units-picker">
+        Units per turn
+        <select value="@(Service.UnitsPerTurn is null ? "all" : "few")"
+                @onchange="@(e => Service.UnitsPerTurn = "few".Equals(e.Value) ? FewUnits : null)">
+            <option value="all">all</option>
+            <option value="few">@FewUnits</option>
+        </select>
+    </label>;
+
+    private RenderFragment MissionFilePicker => @<div class="mission-file">
+        <label>
+            Play a mission file of your own
+            <InputFile accept=".json" OnChange="ChooseFileAsync" />
+        </label>
+        @if (Service.HasMissionFile)
+        {
+            <button class="action-button" @onclick="Service.ChooseMission01">Back to Mission 01</button>
+        }
+        @if (_fileError is not null)
+        {
+            <p class="file-error" role="alert">@_fileError</p>
+        }
+    </div>;
+
+    private const long MaxMissionFileBytes = 1024 * 1024;
+
+    private string? _fileError;
+
+    private string Title => Service.CurrentState?.Map.Name ?? Service.MissionName;
+
+    private async Task ChooseFileAsync(InputFileChangeEventArgs e)
+    {
+        _fileError = null;
+        if (e.File.Size > MaxMissionFileBytes)
+        {
+            _fileError = $"{e.File.Name} is too big for a mission file.";
+            return;
+        }
+
+        try
+        {
+            await using var file = e.File.OpenReadStream(MaxMissionFileBytes);
+            await Service.ChooseMissionFileAsync(file);
+        }
+        catch (ArgumentException ex)
+        {
+            _fileError = $"{e.File.Name} can't be played. {ex.Message}";
+        }
+    }
+
+    private async Task StartAsync() => await Service.StartMissionAsync(level: _level);
 
     private void HandleHexClick(HexCoord hex) => Service.OnHexClicked(hex);
 
@@ -203,6 +342,9 @@
     private void BuildSelected(string typeId) => Service.BuildAtOpenedFactory(typeId);
 
     private async Task SaveLogAsync() => await Service.SaveLogAsync();
+
+    private static string DamageText(DamageRange damage)
+        => damage.Minimum == damage.Maximum ? $"{damage.Maximum} LIFE a hit" : $"{damage.Minimum}-{damage.Maximum} LIFE a hit";
 
     private static string OutlookText(MatchupTier tier) => tier switch
     {
@@ -219,6 +361,10 @@
         get
         {
             if (Service.CurrentState?.Phase == GamePhase.GameOver) { return "Game over."; }
+            if (Service.IsHumanTurn && Service.CurrentState?.UnitQuota is { IsUsedUp: true })
+            {
+                return "All units for this turn are used. They can finish their orders and you can still build; then end the turn.";
+            }
             if (Service.IsHumanTurn) { return "Click one of your units, then click a highlighted hex to move or a red-bordered enemy to attack."; }
             return "Red is moving...";
         }

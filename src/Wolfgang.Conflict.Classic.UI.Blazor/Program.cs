@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 using Wolfgang.Conflict.Classic.UI.Blazor;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
 

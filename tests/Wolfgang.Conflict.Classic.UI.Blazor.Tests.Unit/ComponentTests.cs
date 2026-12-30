@@ -87,6 +87,7 @@ public class ComponentTests : BunitContext
 
         HexTarget(board, new HexCoord(3, 0)).MouseOver();
         Assert.Equal("moved, fired", board.Find(".unit-cue-card.blue .cue-status").TextContent);
+        Assert.Equal("none", board.Find("foreignObject").GetAttribute("pointer-events")); // it covers hexes that must stay clickable
 
         HexTarget(board, new HexCoord(4, 0)).MouseOver();
         HexTarget(board, new HexCoord(3, 0)).MouseOut();
@@ -123,6 +124,7 @@ public class ComponentTests : BunitContext
     [InlineData(BuildingKind.City)]
     [InlineData(BuildingKind.Hq)]
     [InlineData(BuildingKind.AirFactory)]
+    [InlineData(BuildingKind.Airport)]
     [InlineData(BuildingKind.Port)]
     [InlineData(BuildingKind.LandFactory)]
     public void A_building_shows_its_owner_until_it_is_destroyed(BuildingKind kind)

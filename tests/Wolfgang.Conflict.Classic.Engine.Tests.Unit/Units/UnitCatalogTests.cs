@@ -61,13 +61,13 @@ public class UnitCatalogTests
     }
 
     [Fact]
-    public async Task All_when_enumerated_battle_tanks_and_fighters_have_maneuver5()
+    public async Task Only_the_newest_tanks_and_the_fighters_have_maneuver5()
     {
         var catalog = await Catalog();
 
         foreach (var def in catalog.All)
         {
-            var expectM5 = def.Category is UnitCategory.BattleTank or UnitCategory.Fighter;
+            var expectM5 = def.Id is "m1a1" or "t80" || def.Category == UnitCategory.Fighter;
             Assert.Equal(expectM5, def.HasManeuver5);
         }
     }
@@ -193,11 +193,11 @@ public class UnitCatalogTests
     [Theory]
     [InlineData("us-infantry", 0, 100)]
     [InlineData("red-infantry", 0, 100)]
-    [InlineData("a7", 3400, 1800)]
-    [InlineData("su17", 3400, 1800)]
+    [InlineData("a7", 3400, 1700)]
+    [InlineData("su17", 3400, 1700)]
     [InlineData("m1a1", 6000, 3000)]
     [InlineData("us-commando", 800, 400)]
-    public async Task Losing_a_unit_costs_what_it_does_in_the_original_game(string id, int unlockedAt, int lossPenalty)
+    public async Task Losing_a_unit_costs_half_its_price_and_infantry_costs_100(string id, int unlockedAt, int lossPenalty)
     {
         var type = (await Catalog()).Get(id);
 

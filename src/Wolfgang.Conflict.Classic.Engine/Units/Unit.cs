@@ -16,9 +16,10 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// <param name="Coord">Current hex.</param>
 /// <param name="HitPoints">Current LIFE, in <c>[0, <see cref="UnitStats.MaxHitPoints"/>]</c>.</param>
 /// <param name="Fuel">
-/// Current FUEL counter: the number of turns this unit can still spend
-/// moving before needing to refuel. Drained by 1 at end of any turn the
-/// unit moved. A unit at Fuel = 0 cannot move until resupplied.
+/// Current FUEL counter: the number of turns this unit can still act in
+/// before needing to refuel. Drained by 1 at the end of any turn in which the
+/// unit moved, attacked or was supplied, as in the original game. A unit at
+/// Fuel = 0 cannot move until resupplied.
 /// </param>
 /// <param name="Ammo">Current SHELL (special-weapon ammo); standard weapon is unlimited.</param>
 /// <param name="MovesRemaining">Remaining movement points this turn.</param>
@@ -47,6 +48,9 @@ public sealed record Unit(
     /// <summary>True if the unit has zero HP.</summary>
     public bool IsDead => HitPoints <= 0;
 
+    /// <summary>True once the unit has moved, attacked or been supplied this turn, which costs it 1 FUEL.</summary>
+    public bool HasActed => HasMoved || HasAttacked || HasSupplied;
+
     /// <summary>The unit's functional category (shortcut for <c>Type.Category</c>).</summary>
     public UnitCategory Category => Type.Category;
 
@@ -60,13 +64,11 @@ public sealed record Unit(
 
     /// <summary>
     /// The weapons the unit can use now, the best one first: the special weapon
-    /// while it has SHELL left, and always the gun.
+    /// while it has SHELL left, and always the gun. Not every special weapon works
+    /// against every target; see <c>Combat.CombatResolver.WeaponsAgainst</c>.
     /// </summary>
     public IReadOnlyList<Weapon> AvailableWeapons
         => Type.SpecialWeapon is not null && Ammo > 0 ? [Weapon.Special, Weapon.Gun] : [Weapon.Gun];
-
-    /// <summary>The unit after it has used <paramref name="weapon"/> once.</summary>
-    internal Unit AfterUsing(Weapon weapon) => weapon == Weapon.Special ? this with { Ammo = Ammo - 1 } : this;
 
     /// <summary>Creates a brand-new full-strength unit of the given type.</summary>
     /// <param name="id">Identifier for the new unit.</param>

@@ -12,13 +12,13 @@ public sealed class StrategyAction
     /// <summary>The kind of action.</summary>
     public StrategyActionKind Kind { get; }
 
-    /// <summary>The unit involved (for Move/Attack/Supply).</summary>
+    /// <summary>The unit involved (for Move/Attack/Supply/AttackBuilding).</summary>
     public UnitId UnitId { get; }
 
     /// <summary>The defender (for Attack only).</summary>
     public UnitId TargetId { get; }
 
-    /// <summary>The destination hex (for Move) or build hex (for Build).</summary>
+    /// <summary>The destination hex (for Move), build hex (for Build) or target hex (for AttackBuilding).</summary>
     public HexCoord Hex { get; }
 
     /// <summary>The catalog unit-type id to produce (for Build only).</summary>
@@ -43,6 +43,10 @@ public sealed class StrategyAction
     /// <summary>Attack <paramref name="targetId"/> with <paramref name="attackerId"/>.</summary>
     public static StrategyAction Attack(UnitId attackerId, UnitId targetId)
         => new(StrategyActionKind.Attack, attackerId, targetId, default, string.Empty);
+
+    /// <summary>Attack the building at <paramref name="buildingHex"/> with <paramref name="attackerId"/>.</summary>
+    public static StrategyAction AttackBuilding(UnitId attackerId, HexCoord buildingHex)
+        => new(StrategyActionKind.AttackBuilding, attackerId, default, buildingHex, string.Empty);
 
     /// <summary>Invoke the once-per-turn supply on <paramref name="unitId"/>.</summary>
     public static StrategyAction Supply(UnitId unitId)

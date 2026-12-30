@@ -3,7 +3,6 @@
 @using Wolfgang.Conflict.Classic.Engine.Map
 @using Wolfgang.Conflict.Classic.Engine.Players
 @using Wolfgang.Conflict.Classic.Engine.Rules
-@using Wolfgang.Conflict.Classic.Engine.Units
 
 @*
     Production screen for one factory. Shows six slots; unlocked ones
@@ -24,7 +23,7 @@
     var side = State.GetBuildingOwner(Factory.Value) ?? State.NextToAct;
     var tile = State.Map.Tiles[Factory.Value];
     var buildingKind = tile.Building ?? BuildingKind.LandFactory;
-    var roster = ProductionRules.ProducibleAt(State.Catalog, buildingKind, side);
+    var roster = ProductionRules.ProducibleAt(State, buildingKind, side);
     var funds = State.Funds.TryGetValue(side, out var fp) ? fp : 0;
     // What the side ordered THIS turn (still pending materialisation on
     // the next turn). We mark its slot with the built-outline so the
@@ -126,7 +125,13 @@
         }
         else if (sideAlreadyBuilt)
         {
-            <div class="production-hint">Built this turn. Cancel to close.</div>
+            <div class="production-hint">
+                @if (pending is not null)
+                {
+                    <span>@State.Catalog.Get(pending.TypeId).Name ordered at the @FactoryName(State, pending.FactoryCoord). </span>
+                }
+                You can build in one factory per turn.
+            </div>
         }
         else if (factoryDestroyed)
         {
@@ -196,6 +201,9 @@
         state.Map.Tiles.Values.Any(t => t.Building == kind
             && state.GetBuildingOwner(t.Coord) == HumanSide
             && state.HasIntactBuilding(t.Coord));
+
+    private static string FactoryName(GameState state, HexCoord factory) =>
+        state.Map.Tiles[factory].Building == BuildingKind.AirFactory ? "air factory" : "land factory";
 
     private void SelectSlot(string typeId)
     {

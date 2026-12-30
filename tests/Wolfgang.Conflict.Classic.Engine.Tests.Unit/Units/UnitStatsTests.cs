@@ -15,6 +15,8 @@ public class UnitStatsTests
     [Theory]
     [InlineData(MovementDomain.Foot,  Terrain.Plains,   1)]
     [InlineData(MovementDomain.Foot,  Terrain.Shoal,    2)]
+    [InlineData(MovementDomain.Foot,  Terrain.Barren,   2)]
+    [InlineData(MovementDomain.Tread, Terrain.Barren,   2)]
     [InlineData(MovementDomain.Foot,  Terrain.Forest,   2)]
     [InlineData(MovementDomain.Foot,  Terrain.Mountain, 3)]
     [InlineData(MovementDomain.Foot,  Terrain.Bridge,   2)]
@@ -61,6 +63,8 @@ public class UnitStatsTests
     [InlineData(MovementDomain.Foot,    BuildingKind.City)]
     [InlineData(MovementDomain.Tread,   BuildingKind.Hq)]
     [InlineData(MovementDomain.Fighter, BuildingKind.City)]
+    [InlineData(MovementDomain.Fighter, BuildingKind.Airport)]
+    [InlineData(MovementDomain.Tread, BuildingKind.Airport)]
     public void TerrainCost_when_hex_has_passable_building_returns_one(MovementDomain domain, BuildingKind building)
     {
         Assert.Equal(1, UnitStats.TerrainCost(domain, Terrain.Plains, building));
@@ -69,6 +73,7 @@ public class UnitStatsTests
     [Theory]
     [InlineData(Terrain.Plains,   0)]
     [InlineData(Terrain.Shoal,    0)]
+    [InlineData(Terrain.Barren,   0)]
     [InlineData(Terrain.Forest,   3)]
     [InlineData(Terrain.Mountain, 3)]
     [InlineData(Terrain.Bridge,   1)]
@@ -81,9 +86,10 @@ public class UnitStatsTests
     [InlineData(BuildingKind.City,    2)]
     [InlineData(BuildingKind.Hq,      3)]
     [InlineData(BuildingKind.LandFactory, 2)]
-    [InlineData(BuildingKind.AirFactory, 0)]
+    [InlineData(BuildingKind.AirFactory, 2)]
     [InlineData(BuildingKind.Port,    0)]
-    public void DefenseBonus_when_building_is_given_matches_manual(BuildingKind building, int expected)
+    [InlineData(BuildingKind.Airport, 0)]
+    public void DefenseBonus_when_building_is_given_matches_the_original_game(BuildingKind building, int expected)
     {
         Assert.Equal(expected, UnitStats.DefenseBonus(Terrain.Plains, building));
     }

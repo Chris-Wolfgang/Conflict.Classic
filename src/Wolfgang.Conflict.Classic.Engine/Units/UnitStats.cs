@@ -6,7 +6,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// Shared, non-per-model unit constants and terrain interaction tables.
 /// Per-model stats (MOVING, FUEL, SHELL, F.P.) live in the data-driven
 /// <see cref="UnitCatalog"/>; matchup combat lives in
-/// <c>Combat.RelationsTable</c>.
+/// <c>Combat.BattleProfile</c>.
 /// </summary>
 public static class UnitStats
 {
@@ -41,20 +41,18 @@ public static class UnitStats
     {
         Terrain.Plains => 1,
         Terrain.Shoal => 2,
+        Terrain.Barren => 2,
         Terrain.Bridge => 2,
         Terrain.Forest => 2,
         Terrain.Mountain => 3,
-        Terrain.River => null,
-        Terrain.Sea => null,
-        Terrain.Reef => null,
-        _ => null,
+        _ => null, // rivers, sea and reefs
     };
 
     private static int? BuildingCost(MovementDomain domain, BuildingKind building) => building switch
     {
         // No unit moves onto a factory. One built there may stay or leave, not return.
         BuildingKind.LandFactory or BuildingKind.AirFactory => null,
-        BuildingKind.City => 1,
+        BuildingKind.City or BuildingKind.Airport => 1,
         BuildingKind.Hq => 1,
         BuildingKind.Port => domain is MovementDomain.Helicopter or MovementDomain.Fighter ? 1 : null,
         _ => null,
@@ -68,15 +66,14 @@ public static class UnitStats
     {
         BuildingKind.City => 2,
         BuildingKind.Hq => 3,
-        BuildingKind.AirFactory => 0,
-        BuildingKind.Port => 0,
+        BuildingKind.AirFactory => 2,
+        BuildingKind.Port or BuildingKind.Airport => 0,
         BuildingKind.LandFactory => 2,
         null => terrain switch
         {
             Terrain.Forest => 3,
             Terrain.Mountain => 3,
             Terrain.Bridge => 1,
-            Terrain.Shoal => 0,
             _ => 0,
         },
         _ => 0,

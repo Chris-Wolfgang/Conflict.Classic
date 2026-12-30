@@ -60,6 +60,23 @@ public class SupplyRulesTests : IClassFixture<CatalogFixture>
         Assert.Equal(SupplyRules.SupplySource.Building, SupplyRules.AvailableSource(state, fighter));
     }
 
+    [Theory]
+    [InlineData("f4e", null, true)]
+    [InlineData("ah1s", Side.Red, true)]
+    [InlineData("m60a3", Side.Blue, false)]
+    public void An_airport_supplies_aircraft_whoever_owns_it_but_no_ground_units(string typeId, Side? owner, bool supplied)
+    {
+        var tiles = MapDefinition.EnumerateCoords(3, 1)
+            .Select(c => c == new HexCoord(1, 0)
+                ? new Tile(c, Terrain.Plains, BuildingKind.Airport, owner)
+                : new Tile(c, Terrain.Plains, Building: null, Owner: null));
+        var unit = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get(typeId), new HexCoord(1, 0));
+
+        Assert.Equal(supplied, SupplyRules.AvailableSource(BuildState(tiles, 3, 1, unit), unit) == SupplyRules.SupplySource.Building);
+    }
+
+
+
     [Fact]
     public void AvailableSource_when_ground_unit_is_on_airbase_returns_null()
     {
@@ -132,6 +149,55 @@ public class SupplyRulesTests : IClassFixture<CatalogFixture>
         Assert.Equal(4 + SupplyRules.RepairAmount, supplied.HitPoints);
         Assert.True(supplied.HasSupplied);
     }
+
+    [Theory]
+    [InlineData("us-supply-truck", "m60a3", Side.Blue, 1, true)]
+    [InlineData("us-supply-truck", "us-infantry", Side.Blue, 1, true)]
+    [InlineData("us-supply-truck", "us-supply-truck", Side.Blue, 1, true)]
+    [InlineData("kc135", "f4e", Side.Blue, 1, true)]
+    [InlineData("kc135", "ah1s", Side.Blue, 1, true)]
+    [InlineData("us-supply-truck", "ah1s", Side.Blue, 1, false)]
+    [InlineData("kc135", "m60a3", Side.Blue, 1, false)]
+    [InlineData("m151", "m60a3", Side.Blue, 1, false)]
+    [InlineData("us-supply-truck", "m60a3", Side.Blue, 2, false)]
+    [InlineData("red-supply-truck", "m60a3", Side.Red, 1, false)]
+    public void A_friendly_truck_supplies_ground_units_beside_it_and_a_supply_plane_supplies_aircraft(
+        string supplierId, string unitId, Side supplierSide, int distance, bool supplied)
+    {
+        var tiles = MapDefinition.EnumerateCoords(4, 1).Select(c => new Tile(c, Terrain.Plains, Building: null, Owner: null));
+        var unit = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get(unitId), HexCoord.Zero);
+        var supplier = Unit.FullStrength(new UnitId(2), supplierSide, TestCatalog.Get(supplierId), new HexCoord(distance, 0));
+
+        var source = SupplyRules.AvailableSource(BuildState(tiles, 4, 1, unit, supplier), unit);
+
+        Assert.Equal(supplied ? SupplyRules.SupplySource.Vehicle : null, source);
+    }
+
+
+
+    [Fact]
+    public void A_supply_truck_does_not_supply_itself()
+    {
+        var tiles = MapDefinition.EnumerateCoords(3, 1).Select(c => new Tile(c, Terrain.Plains, Building: null, Owner: null));
+        var truck = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Get("us-supply-truck"), HexCoord.Zero);
+
+        Assert.Null(SupplyRules.AvailableSource(BuildState(tiles, 3, 1, truck), truck));
+    }
+
+
+
+    [Fact]
+    public void A_unit_on_a_city_beside_a_truck_is_supplied_by_the_city_which_also_repairs()
+    {
+        var tiles = MapDefinition.EnumerateCoords(3, 1)
+            .Select(c => new Tile(c, Terrain.Plains, c == HexCoord.Zero ? BuildingKind.City : null, Owner: null));
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, HexCoord.Zero);
+        var truck = Unit.FullStrength(new UnitId(2), Side.Blue, TestCatalog.Get("us-supply-truck"), new HexCoord(1, 0));
+
+        Assert.Equal(SupplyRules.SupplySource.Building, SupplyRules.AvailableSource(BuildState(tiles, 3, 1, tank, truck), tank));
+    }
+
+
 
     [Fact]
     public void ApplySupply_when_source_is_vehicle_does_not_repair()

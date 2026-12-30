@@ -1,10 +1,13 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Players;
+using Wolfgang.Conflict.Classic.Engine.Rules;
 using Wolfgang.Conflict.Classic.Engine.Strategy;
+using Wolfgang.Conflict.Classic.Engine.Units;
 using Wolfgang.Conflict.Classic.UI.Blazor.Components;
 using Wolfgang.Conflict.Classic.UI.Blazor.Pages;
 using Wolfgang.Conflict.Classic.UI.Blazor.Services;
@@ -81,7 +84,195 @@ public class PageTests : BunitContext
         Assert.Equal("Turn 1", page.Find(".turn").TextContent);
         Assert.Equal("Blue's turn", page.Find(".side").TextContent);
         Assert.Contains("Click one of your units", page.Find(".hint").TextContent, StringComparison.Ordinal);
-        Assert.Contains("Mission 01 started", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Mission 01: First Strike started at level 1", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Theory]
+    [InlineData(null, "Blue F.P.: 5000", "Red F.P.: 10000")]
+    [InlineData("Two", "Blue F.P.: 2000", "Red F.P.: 8000")]
+    [InlineData("Three", "Blue F.P.: 0", "Red F.P.: 5000")]
+    public void The_chosen_level_sets_the_starting_F_P(string? level, string blue, string red)
+    {
+        AddService();
+        var page = Render<Game>();
+        if (level is not null)
+        {
+            page.Find(".level-picker select").Change(level);
+        }
+
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Equal([blue, red], page.FindAll(".funds").Select(e => e.TextContent));
+    }
+
+
+
+    [Fact]
+    public async Task With_three_units_per_turn_the_page_counts_them_and_says_when_they_are_used()
+    {
+        var service = AddService();
+        var page = Render<Game>();
+        page.Find(".units-picker select").Change("few");
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+        Assert.Equal("Units used: 0 of 3", page.Find(".quota").TextContent);
+
+        for (var used = 1; used <= 3; used++)
+        {
+            var state = service.CurrentState!;
+            var unit = state.Units.Values.First(u => u.Side == Side.Blue && !u.HasActed && MovementRules.GetReachable(state, u).Count > 0);
+            await page.InvokeAsync(() =>
+            {
+                service.OnHexClicked(unit.Coord);
+                service.OnHexClicked(MovementRules.GetReachable(state, unit)[0]);
+                service.ClearSelection();
+            });
+        }
+
+        Assert.Equal("Units used: 3 of 3", page.Find(".quota").TextContent);
+        Assert.Contains("All units for this turn are used", page.Find(".hint").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Without_a_limit_no_units_are_counted()
+    {
+        var service = AddService();
+        service.UnitsPerTurn = 3;
+        var page = Render<Game>();
+        page.Find(".units-picker select").Change("all");
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Empty(page.FindAll(".quota"));
+    }
+
+
+
+    [Fact]
+    public async Task The_page_says_what_Red_is_building_until_that_is_hidden()
+    {
+        var state = (await TestGame.CreateAsync()).With(nextToAct: Side.Red);
+        var engine = new GameEngine();
+        AddService(engine.EndTurn(engine.BuildUnit(state, TestGame.RedLandFactory, "red-infantry")));
+        var page = Render<Game>();
+
+        Assert.StartsWith("Red is building: ", page.Find(".enemy-order").TextContent, StringComparison.Ordinal);
+        page.Find(".enemy-builds select").Change("hidden");
+        Assert.Empty(page.FindAll(".enemy-order"));
+        page.Find(".enemy-builds select").Change("shown");
+        Assert.Single(page.FindAll(".enemy-order"));
+    }
+
+
+
+    [Fact]
+    public async Task A_mission_file_can_be_played_instead_of_Mission_01()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForAssertion(() => Assert.Equal("My mission", page.Find("h1").TextContent));
+        Button(page, "Start My mission").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Contains("My mission started at level 1", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task After_choosing_a_mission_file_the_player_can_go_back_to_Mission_01()
+    {
+        AddService();
+        var page = Render<Game>();
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForState(() => page.FindAll(".mission-file button").Count == 1);
+
+        Button(page, "Back to Mission 01").Click();
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Equal("Mission 01: First Strike", page.Find("h1").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task After_a_game_another_mission_can_be_chosen()
+    {
+        AddService((await TestGame.CreateAsync()).With(phase: GamePhase.GameOver, winner: Side.Red));
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("Mission 01: First Strike", "My mission", StringComparison.Ordinal));
+        page.WaitForAssertion(() => Assert.Equal("Start My mission", page.Find(".start-button").TextContent));
+        Button(page, "Start My mission").Click();
+        page.WaitForState(() => page.FindAll(".game-over").Count == 0);
+
+        Assert.Equal("My mission", page.Find("h1").TextContent);
+    }
+
+
+
+    [Theory]
+    [InlineData("not a mission", "malformed")]
+    [InlineData("{}", "can't be played")]
+    public void A_file_that_is_no_mission_is_refused_with_the_reason(string content, string reason)
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, content);
+        page.WaitForElement(".file-error");
+
+        Assert.Contains(reason, page.Find(".file-error").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Mission 01: First Strike", page.Find("h1").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task A_mission_with_impossible_units_is_refused()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, (await Mission01Async()).Replace("\"type\": \"m151\"", "\"type\": \"sword\"", StringComparison.Ordinal));
+        page.WaitForElement(".file-error");
+
+        Assert.Contains("Unknown unit type 'sword'", page.Find(".file-error").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void A_file_over_1_MB_is_refused()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        ChooseFile(page, new string(' ', (1024 * 1024) + 1));
+
+        Assert.Contains("too big", page.Find(".file-error").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    private static void ChooseFile(IRenderedComponent<Game> page, string content)
+        => page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(content, "mission.json"));
+
+
+
+    private static async Task<string> Mission01Async()
+    {
+        await using var stream = typeof(MissionLoader).Assembly.GetManifestResourceStream("Wolfgang.Conflict.Classic.Engine.Maps.mission01.json")!;
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
     }
 
 
@@ -123,7 +314,40 @@ public class PageTests : BunitContext
 
         service.OnHexClicked(new HexCoord(4, 0));
 
-        Assert.Equal(outlook, page.FindAll(".outlook")[0].TextContent);
+        Assert.Equal($"Manual's chart: {outlook}", page.Find(".chart").TextContent);
+    }
+
+
+
+    [Fact]
+    public async Task The_supply_button_says_whether_the_supplier_can_repair()
+    {
+        var state = await TestGame.CreateAsync();
+        var service = AddService(state
+            .WithUnit(TestGame.BlueTank, u => u with { Fuel = 1 })
+            .WithUnit(TestGame.BlueInfantry, u => u with { Type = state.Catalog.Get("us-supply-truck"), Coord = new HexCoord(2, 0) }));
+        var page = Render<Game>();
+
+        service.OnHexClicked(new HexCoord(3, 0));
+        Assert.Equal("Supply (refuel + rearm)", Button(page, "Supply").TextContent.Trim());
+        Button(page, "Supply").Click();
+
+        var tank = service.CurrentState!.Units[TestGame.BlueTank];
+        Assert.Equal(tank.Type.MaxFuel, tank.Fuel);
+        Assert.Empty(page.FindAll("button.supply"));
+    }
+
+
+
+    [Fact]
+    public async Task The_supply_button_offers_repair_in_a_city()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+
+        service.OnHexClicked(TestGame.City);
+
+        Assert.Equal("Supply (refuel + repair)", Button(page, "Supply").TextContent.Trim());
     }
 
 
@@ -131,12 +355,12 @@ public class PageTests : BunitContext
     [Fact]
     public async Task The_attack_prompt_can_be_cancelled_or_confirmed()
     {
-        var service = AddService(await TestGame.CreateAsync());
+        var service = AddService((await TestGame.CreateAsync()).WithSeedFor(TestGame.RedTank, Weapon.Special, r => r.Units.ContainsKey(TestGame.BlueTank)));
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(TestGame.RedLandFactory);
         Assert.Equal("LandFactory", page.Find(".attack-confirm .red").TextContent);
-        Assert.Equal("At advantage", page.Find(".outlook").TextContent);
+        Assert.Equal("Manual's chart: At advantage", page.Find(".chart").TextContent);
 
         Button(page, "Cancel").Click();
         Assert.Empty(page.FindAll(".attack-confirm"));
@@ -153,14 +377,14 @@ public class PageTests : BunitContext
     [Fact]
     public async Task The_attack_prompt_offers_each_weapon_and_the_gun_costs_no_shell()
     {
-        var service = AddService(await TestGame.CreateAsync());
+        var service = AddService((await TestGame.CreateAsync()).WithSeedFor(TestGame.RedTank, Weapon.Gun, r => r.Units.ContainsKey(TestGame.BlueTank)));
         var page = Render<Game>();
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(new HexCoord(4, 0));
 
         Assert.Equal(["105mm Tank Gun", "12.7mm Machine Gun"], page.FindAll(".weapon").Select(w => w.TextContent));
-        Assert.Equal(["Even fight", "At disadvantage"], page.FindAll(".outlook").Select(o => o.TextContent));
-        Assert.Equal("Uses 1 of 14 SHELL", Assert.Single(page.FindAll(".shells")).TextContent);
+        Assert.Equal(["7-12 LIFE a hit", "1 LIFE a hit"], page.FindAll(".damage").Select(o => o.TextContent));
+        Assert.Equal("1 SHELL a shot, 14 left", Assert.Single(page.FindAll(".shells")).TextContent);
 
         Button(page, "12.7mm Machine Gun").Click();
         Assert.Equal(14, service.CurrentState!.Units[TestGame.BlueTank].Ammo);

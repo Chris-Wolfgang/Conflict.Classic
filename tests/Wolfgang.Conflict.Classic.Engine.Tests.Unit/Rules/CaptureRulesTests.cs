@@ -16,6 +16,7 @@ public class CaptureRulesTests : IClassFixture<CatalogFixture>
     [Theory]
     [InlineData(BuildingKind.City, true)]
     [InlineData(BuildingKind.AirFactory, false)]
+    [InlineData(BuildingKind.Airport, true)]
     [InlineData(BuildingKind.Port, true)]
     [InlineData(BuildingKind.Hq, false)]
     [InlineData(BuildingKind.LandFactory, false)]

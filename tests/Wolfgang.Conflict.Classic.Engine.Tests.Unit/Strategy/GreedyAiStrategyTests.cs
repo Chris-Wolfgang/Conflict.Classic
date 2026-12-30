@@ -73,6 +73,33 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         Assert.True(action.Hex.Q > 0);
     }
 
+    [Theory]
+    [InlineData(1, 14, 15, false, StrategyActionKind.Supply)]
+    [InlineData(8, 13, 15, false, StrategyActionKind.Supply)]
+    [InlineData(1, 1, 15, true, StrategyActionKind.Attack)]
+    [InlineData(8, 14, 15, false, StrategyActionKind.Attack)]
+    [InlineData(8, 14, 4, false, StrategyActionKind.Attack)]
+    public async Task A_unit_beside_a_truck_takes_what_it_lacks_once_before_it_attacks(
+        int fuel, int ammo, int life, bool hasSupplied, StrategyActionKind expected)
+    {
+        var tank = Unit.FullStrength(new UnitId(1), Side.Blue, TestCatalog.Tank, new HexCoord(1, 1)) with
+        {
+            Fuel = fuel,
+            Ammo = ammo,
+            HitPoints = life,
+            HasSupplied = hasSupplied,
+        };
+        var truck = Unit.FullStrength(new UnitId(2), Side.Blue, TestCatalog.Get("us-supply-truck"), new HexCoord(0, 1));
+        var enemy = Unit.FullStrength(new UnitId(3), Side.Red, TestCatalog.Tank, new HexCoord(2, 1));
+
+        var action = await new GreedyAiStrategy().ChooseNextActionAsync(OpenState(tank, truck, enemy), Side.Blue);
+
+        Assert.Equal(expected, action.Kind);
+        Assert.Equal(tank.Id, action.UnitId);
+    }
+
+
+
     [Fact]
     public async Task ChooseNextActionAsync_when_enemy_is_adjacent_to_commander_attacks_it()
     {
@@ -119,9 +146,9 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var action = await new GreedyAiStrategy().ChooseNextActionAsync(richRed, Side.Red);
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
-        Assert.Equal(new HexCoord(7, -2), action.Hex); // Red Airbase
+        Assert.Equal(new HexCoord(19, -7), action.Hex); // Red Airbase
         // Most expensive Red air roster: MiG-29 Fulcrum at 6200 F.P.
-        // (MiG-33 / Su-27 are catalog units but not in the curated 6.)
+        // (MiG-33 / Su-27 are catalog units but not on this map's list.)
         Assert.Equal("mig29", action.ProduceTypeId);
     }
 
@@ -132,15 +159,15 @@ public class GreedyAiStrategyTests : IClassFixture<CatalogFixture>
         var engine = new GameEngine();
         var start = engine.StartGame(mission, randomSeed: 1);
         var afterBlueEnd = engine.EndTurn(start);
-        // Nothing stands on the Red factory hex (9,-4), so it can produce.
+        // Nothing stands on the Red factory hex (19,-8), so it can produce.
         var turn2 = WithFundsAndTurn(afterBlueEnd, redFunds: 10_000, turnNumber: 2);
 
         var action = await new GreedyAiStrategy().ChooseNextActionAsync(turn2, Side.Red);
 
         Assert.Equal(StrategyActionKind.Build, action.Kind);
-        Assert.Equal(new HexCoord(9, -4), action.Hex); // Red Factory
-        // Most expensive Red land roster: SA-8 SAM at 4600 F.P. (the T-80 is not in the roster).
-        Assert.Equal("sa8", action.ProduceTypeId);
+        Assert.Equal(new HexCoord(19, -8), action.Hex); // Red Factory
+        // Most expensive Red land roster: T-80 at 6000 F.P.
+        Assert.Equal("t80", action.ProduceTypeId);
     }
 
     private static GameState WithFundsAndTurn(GameState s, int redFunds, int turnNumber) =>

@@ -1,4 +1,5 @@
 using Microsoft.JSInterop;
+using Wolfgang.Conflict.Classic.Engine.Combat;
 using Wolfgang.Conflict.Classic.Engine.Game;
 using Wolfgang.Conflict.Classic.Engine.Hex;
 using Wolfgang.Conflict.Classic.Engine.Map;
@@ -22,6 +23,8 @@ public sealed class ConflictService
     /// <summary>How long the AI's production-menu preview lingers before closing.</summary>
     private const int AiBuildPreviewMs = 3200;
 
+    private const string Mission01Name = "Mission 01: First Strike";
+
     private readonly GameEngine _engine = new();
     private readonly IPlayerStrategy _aiStrategy;
     private readonly IJSRuntime _js;
@@ -35,7 +38,7 @@ public sealed class ConflictService
     /// when <see cref="SaveLogAsync"/> saves the event log.
     /// </param>
     public ConflictService(IJSRuntime js)
-        : this(js, new GreedyAiStrategy(), TimeProvider.System)
+        : this(js, new OriginalAiStrategy(), TimeProvider.System)
     {
     }
 
@@ -52,6 +55,7 @@ public sealed class ConflictService
 
     /// <summary>Every event since the mission started; newest entries appended at the end.</summary>
     private readonly List<string> _eventLog = new();
+    private byte[]? _missionFile;
 
     /// <summary>
     /// Read-only view of the in-game event log. It is complete — the first
@@ -78,8 +82,47 @@ public sealed class ConflictService
         _eventLog.Add($"[{prefix}] {entry}");
     }
 
-    /// <summary>Which side is human-controlled in this UI session.</summary>
-    public Side HumanSide { get; } = Side.Blue;
+    /// <summary>
+    /// The side that the person at the screen plays now: always Blue against the
+    /// computer, and the side whose turn it is in a game for two.
+    /// </summary>
+    public Side HumanSide => _isGameForTwo && CurrentState is { } s ? s.NextToAct : Side.Blue;
+
+    /// <summary>
+    /// True if the next game is for two people who take turns at this screen;
+    /// false if the computer plays Red.
+    /// </summary>
+    public bool TwoPlayers { get; set; }
+
+    /// <summary>
+    /// How many units a side can give orders to each turn of the next game, as in
+    /// the original's "3 units" mode; <see langword="null"/> for all units.
+    /// </summary>
+    public int? UnitsPerTurn { get; set; }
+
+    /// <summary>
+    /// True to show the player what the other side builds: in its production
+    /// menu, in the event log and as <see cref="EnemyOrder"/>. When false, only
+    /// the fact that it built something is logged.
+    /// </summary>
+    public bool ShowsEnemyBuilds { get; set; } = true;
+
+    /// <summary>
+    /// What the other side has on order during the player's turn, or
+    /// <see langword="null"/> if nothing is or it is kept hidden.
+    /// </summary>
+    public PendingProductionOrder? EnemyOrder
+        => ShowsEnemyBuilds
+            && IsHumanTurn
+            && CurrentState!.PendingProduction.TryGetValue(EnemySide, out var order)
+                ? order
+                : null;
+
+    /// <summary>The side that <see cref="HumanSide"/> plays against.</summary>
+    public Side EnemySide => HumanSide == Side.Blue ? Side.Red : Side.Blue;
+
+    /// <summary>What <see cref="TwoPlayers"/> was when the current game started.</summary>
+    private bool _isGameForTwo;
 
     /// <summary>Fired whenever <see cref="CurrentState"/> changes.</summary>
     public event EventHandler? StateChanged;
@@ -112,18 +155,84 @@ public sealed class ConflictService
     public string? AiBuildPreviewTypeId { get; private set; }
 
     /// <summary>True if it is currently the human's turn.</summary>
-    public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide;
+    public bool IsHumanTurn => CurrentState is { Phase: GamePhase.PlayerTurn } s && s.NextToAct == HumanSide && Battle is null;
 
-    /// <summary>Starts a new Mission 01 game with a fresh RNG seed.</summary>
-    public async Task StartMission01Async(int? seed = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// True if the player gives the orders in battles, as in the original game's
+    /// NORMAL mode; false if units fight on their own, as in its AUTO mode.
+    /// </summary>
+    public bool CommandsBattles { get; set; }
+
+    /// <summary>The battle the player is fighting now, until <see cref="CloseBattle"/>.</summary>
+    public CommandedBattle? Battle { get; private set; }
+
+    /// <summary>Completed when the player closes a battle the AI started.</summary>
+    private TaskCompletionSource? _battleClosed;
+
+    /// <summary>The name of the mission <see cref="StartMissionAsync"/> starts.</summary>
+    public string MissionName { get; private set; } = Mission01Name;
+
+    /// <summary>True when the player chose a mission file of their own.</summary>
+    public bool HasMissionFile => _missionFile is not null;
+
+    /// <summary>
+    /// Makes the mission in a file the next one to start. A file that doesn't hold a
+    /// playable mission changes nothing.
+    /// </summary>
+    /// <param name="file">The mission file.</param>
+    /// <param name="cancellationToken">Token used to cancel reading the file.</param>
+    /// <exception cref="ArgumentException">The file does not hold a playable mission.</exception>
+    public async Task ChooseMissionFileAsync(Stream file, CancellationToken cancellationToken = default)
     {
-        var mission = await MissionLoader.LoadMission01Async(cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(file);
+
+        using var copy = new MemoryStream();
+        await file.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+        copy.Position = 0;
+
+        // Starting a game is what checks the units and build lists.
+        var mission = await MissionLoader.LoadFromStreamAsync(copy, MissionLevel.One, cancellationToken).ConfigureAwait(false);
+        _engine.StartGame(mission, randomSeed: 0);
+
+        _missionFile = copy.ToArray();
+        MissionName = mission.Map.Name;
+    }
+
+    /// <summary>Makes Mission 01 the next one to start.</summary>
+    public void ChooseMission01()
+    {
+        _missionFile = null;
+        MissionName = Mission01Name;
+    }
+
+    /// <summary>Starts a new game of the chosen mission, which is Mission 01 to begin with.</summary>
+    /// <param name="seed">The RNG seed, or <see langword="null"/> for a fresh one.</param>
+    /// <param name="level">The level, which sets the F.P. each side starts with.</param>
+    /// <param name="cancellationToken">Token used to cancel loading the mission.</param>
+    public async Task StartMissionAsync(
+        int? seed = null,
+        MissionLevel level = MissionLevel.One,
+        CancellationToken cancellationToken = default)
+    {
+        var mission = await LoadChosenMissionAsync(level, cancellationToken).ConfigureAwait(false);
         var rngSeed = seed ?? unchecked((int)DateTime.UtcNow.Ticks);
-        CurrentState = _engine.StartGame(mission, rngSeed);
+        CurrentState = _engine.StartGame(mission, rngSeed, UnitsPerTurn);
+        _isGameForTwo = TwoPlayers;
         ResetTransientUiState();
         _eventLog.Clear();
-        Log($"Mission 01 started (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
+        Log($"{mission.Map.Name} started at level {(int)level} (seed {rngSeed}). Blue F.P. {CurrentState.Funds[Side.Blue]}, Red F.P. {CurrentState.Funds[Side.Red]}.");
         Notify();
+    }
+
+    private async Task<MissionDefinition> LoadChosenMissionAsync(MissionLevel level, CancellationToken cancellationToken)
+    {
+        if (_missionFile is null)
+        {
+            return await MissionLoader.LoadMission01Async(level, cancellationToken).ConfigureAwait(false);
+        }
+
+        using var file = new MemoryStream(_missionFile);
+        return await MissionLoader.LoadFromStreamAsync(file, level, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -226,14 +335,22 @@ public sealed class ConflictService
     /// Returns true if the selected unit is currently eligible to invoke
     /// the once-per-turn Supply command.
     /// </summary>
-    public bool CanSupplySelected()
+    public bool CanSupplySelected() => SelectedSupplySource() is not null;
+
+
+
+    /// <summary>
+    /// Returns where the selected unit can take supplies from right now, or
+    /// <see langword="null"/> if it cannot.
+    /// </summary>
+    public SupplyRules.SupplySource? SelectedSupplySource()
     {
         if (CurrentState is null || !IsHumanTurn || SelectedUnitId is null)
         {
-            return false;
+            return null;
         }
         var unit = CurrentState.Units[SelectedUnitId.Value];
-        return SupplyRules.AvailableSource(CurrentState, unit) is not null;
+        return SupplyRules.AvailableSource(CurrentState, unit);
     }
 
     /// <summary>
@@ -261,26 +378,98 @@ public sealed class ConflictService
             return;
         }
 
-        var attacker = CurrentState.Units[pending.AttackerId];
-        var weaponName = attacker.Type.WeaponName(weapon);
+        var after = pending.TargetUnitId is { } target
+            ? _engine.AttackUnit(CurrentState, pending.AttackerId, target, weapon)
+            : _engine.AttackBuilding(CurrentState, pending.AttackerId, pending.TargetBuildingCoord!.Value, weapon);
+        FinishAttack(pending, after, CurrentState.Units[pending.AttackerId].Type.WeaponName(weapon));
+    }
+
+
+
+    /// <summary>Starts the pending attack as a battle in which the player gives the orders.</summary>
+    public void CommandAttack()
+    {
+        if (CurrentState is null || PendingAttack is not { } pending)
+        {
+            return;
+        }
+
+        PendingAttack = null;
+        Battle = Fight(CurrentState, pending, []);
+        Notify();
+    }
+
+
+
+    /// <summary>Gives the next order of the current battle.</summary>
+    /// <param name="order">One of the orders the battle's <see cref="BattleReport.Choice"/> offers.</param>
+    /// <exception cref="InvalidOperationException">The battle does not offer that order now.</exception>
+    public void GiveOrder(BattleOrder order)
+    {
+        if (Battle is not { Report.Choice: not null } battle)
+        {
+            return;
+        }
+
+        Battle = Fight(battle.Before, battle.Attack, [.. battle.Orders, order]);
+        Notify();
+    }
+
+
+
+    /// <summary>Leaves a battle that is over, so that the game goes on.</summary>
+    public void CloseBattle()
+    {
+        if (Battle is not { Report.After: { } after } battle)
+        {
+            return;
+        }
+
+        if (_battleClosed is not null)
+        {
+            _battleClosed.TrySetResult();
+            return;
+        }
+
+        Battle = null;
+        FinishAttack(battle.Attack, after, "own orders");
+    }
+
+
+
+    private IReadOnlyCollection<Side> CommandedSides => _isGameForTwo ? [Side.Blue, Side.Red] : [HumanSide];
+
+
+
+    private CommandedBattle Fight(GameState before, PendingAttackInfo attack, IReadOnlyList<BattleOrder> orders)
+    {
+        var report = attack.TargetUnitId is { } target
+            ? _engine.CommandAttack(before, attack.AttackerId, target, CommandedSides, orders)
+            : _engine.CommandAttack(before, attack.AttackerId, attack.TargetBuildingCoord!.Value, CommandedSides, orders);
+        return new CommandedBattle(before, attack, orders, report);
+    }
+
+
+
+    private void FinishAttack(PendingAttackInfo pending, GameState after, string how)
+    {
+        var before = CurrentState!;
+        var attacker = before.Units[pending.AttackerId];
+        var blueBefore = before.Funds[Side.Blue];
+        var redBefore = before.Funds[Side.Red];
+        CurrentState = after;
         if (pending.TargetUnitId is { } targetUnit)
         {
-            var defender = CurrentState.Units[targetUnit];
-            var blueBefore = CurrentState.Funds[Side.Blue];
-            var redBefore = CurrentState.Funds[Side.Red];
-            CurrentState = _engine.AttackUnit(CurrentState, pending.AttackerId, targetUnit, weapon);
+            var defender = before.Units[targetUnit];
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {defender.Type.ShortName} #{defender.Id.Value} : "
-                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
+                + $"{how}, atk {LifeLeft(pending.AttackerId)}, def {LifeLeft(targetUnit)}"
                 + FundsSwing(blueBefore, redBefore));
         }
         else if (pending.TargetBuildingCoord is { } buildingCoord)
         {
-            var blueBefore = CurrentState.Funds[Side.Blue];
-            var redBefore = CurrentState.Funds[Side.Red];
-            var building = CurrentState.Map.Tiles[buildingCoord].Building;
-            CurrentState = _engine.AttackBuilding(CurrentState, pending.AttackerId, buildingCoord, weapon);
+            var building = before.Map.Tiles[buildingCoord].Building;
             Log($"{attacker.Type.ShortName} #{attacker.Id.Value} -> {building} ({buildingCoord.Q},{buildingCoord.R}) : "
-                + $"{weaponName}, atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
+                + $"{how}, atk {LifeLeft(pending.AttackerId)}, factory {(CurrentState.HasIntactBuilding(buildingCoord) ? "survived" : "DESTROYED")}"
                 + FundsSwing(blueBefore, redBefore));
         }
 
@@ -384,7 +573,9 @@ public sealed class ConflictService
         try
         {
             CurrentState = _engine.BuildUnit(CurrentState, factory, typeId);
-            Log($"Build queued: {typeId} at ({factory.Q},{factory.R}) — appears next {HumanSide} turn.");
+            Log(ShowsEnemyBuilds || !_isGameForTwo
+                ? $"Build queued: {typeId} at ({factory.Q},{factory.R}) — appears next {HumanSide} turn."
+                : $"{HumanSide} has ordered a unit.");
         }
         catch (InvalidOperationException ex)
         {
@@ -508,7 +699,12 @@ public sealed class ConflictService
     {
         var action = await _aiStrategy.ChooseNextActionAsync(s, s.NextToAct, cancellationToken).ConfigureAwait(false);
 
-        if (action.Kind == StrategyActionKind.Build)
+        if (action.Kind == StrategyActionKind.Build && !ShowsEnemyBuilds)
+        {
+            CurrentState = ApplyAction(action, s);
+            Log($"AI {s.NextToAct} has ordered a unit.");
+        }
+        else if (action.Kind == StrategyActionKind.Build)
         {
             // Pop the factory menu open with the chosen unit highlighted
             // so the player can see what the AI is buying. The try/finally
@@ -536,8 +732,10 @@ public sealed class ConflictService
             LogAiAction(action, s);
             var blueBefore = s.Funds[Side.Blue];
             var redBefore = s.Funds[Side.Red];
-            CurrentState = ApplyAction(action, s);
-            if (action.Kind == StrategyActionKind.Attack)
+            CurrentState = PlayerCommandsDefense(action, s)
+                ? await LetPlayerDefendAsync(action, s, cancellationToken).ConfigureAwait(false)
+                : ApplyAction(action, s);
+            if (action.Kind is StrategyActionKind.Attack or StrategyActionKind.AttackBuilding)
             {
                 var blueDelta = CurrentState.Funds[Side.Blue] - blueBefore;
                 var redDelta = CurrentState.Funds[Side.Red] - redBefore;
@@ -558,11 +756,42 @@ public sealed class ConflictService
         }
     }
 
+    private bool PlayerCommandsDefense(StrategyAction action, GameState state)
+        => CommandsBattles
+            && (action.Kind == StrategyActionKind.Attack
+                || (action.Kind == StrategyActionKind.AttackBuilding && state.GetBuildingOwner(action.Hex) == HumanSide));
+
+
+
+    /// <summary>Shows a battle the AI started and waits until the player has fought and closed it.</summary>
+    private async Task<GameState> LetPlayerDefendAsync(StrategyAction action, GameState state, CancellationToken cancellationToken)
+    {
+        var attack = action.Kind == StrategyActionKind.Attack
+            ? PendingAttackInfo.Unit(action.UnitId, action.TargetId)
+            : PendingAttackInfo.Building(action.UnitId, action.Hex);
+        try
+        {
+            _battleClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Battle = Fight(state, attack, []);
+            Notify();
+            await _battleClosed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return Battle.Report.After!;
+        }
+        finally
+        {
+            _battleClosed = null;
+            Battle = null;
+        }
+    }
+
+
+
     private GameState ApplyAction(StrategyAction action, GameState state) => action.Kind switch
     {
         StrategyActionKind.EndTurn => _engine.EndTurn(state),
         StrategyActionKind.Move    => _engine.MoveUnit(state, action.UnitId, action.Hex),
-        StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId),
+        StrategyActionKind.Attack  => _engine.AttackUnit(state, action.UnitId, action.TargetId, attackerMayRetreat: true),
+        StrategyActionKind.AttackBuilding => _engine.AttackBuilding(state, action.UnitId, action.Hex),
         StrategyActionKind.Supply  => _engine.SupplyUnit(state, action.UnitId),
         StrategyActionKind.Build   => _engine.BuildUnit(state, action.Hex, action.ProduceTypeId),
         _ => throw new InvalidOperationException($"Unknown action kind {action.Kind}."),
@@ -585,6 +814,12 @@ public sealed class ConflictService
                     && before.Units.TryGetValue(action.TargetId, out var def))
                 {
                     Log($"AI {atk.Type.ShortName} #{atk.Id.Value} attacks {def.Type.ShortName} #{def.Id.Value}");
+                }
+                break;
+            case StrategyActionKind.AttackBuilding:
+                if (before.Units.TryGetValue(action.UnitId, out var raider))
+                {
+                    Log($"AI {raider.Type.ShortName} #{raider.Id.Value} attacks the {before.Map.Tiles[action.Hex].Building} at ({action.Hex.Q},{action.Hex.R})");
                 }
                 break;
             case StrategyActionKind.Supply:

@@ -171,7 +171,7 @@ public sealed class UnitCatalog
     }
 
     /// <summary>Returns <see langword="true"/> if a unit type with that id exists.</summary>
-    public bool Contains(string id) => id is not null && _byId.ContainsKey(id);
+    public bool Contains(string? id) => id is not null && _byId.ContainsKey(id);
 
     /// <summary>
     /// Returns the unit types a side may field — those with a matching

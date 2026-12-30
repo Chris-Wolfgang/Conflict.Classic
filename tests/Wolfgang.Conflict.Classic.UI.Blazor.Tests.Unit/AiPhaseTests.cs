@@ -88,6 +88,55 @@ public class AiPhaseTests
 
 
     [Fact]
+    public async Task An_AI_attack_on_a_factory_is_applied_and_logged()
+    {
+        var engine = new GameEngine();
+        var ai = ScriptedStrategy.Playing(StrategyAction.AttackBuilding(TestGame.RedTank, TestGame.BlueAirFactory), StrategyAction.EndTurn);
+        var service = await CreateAsync(ai, s =>
+        {
+            var beside = s.WithUnit(TestGame.RedTank, u => u with { Coord = new HexCoord(0, 2) });
+            return Enumerable
+                .Range(1, 1000)
+                .Select(seed => beside.With(randomSeed: seed))
+                .First(x => !engine.AttackBuilding(engine.EndTurn(x), TestGame.RedTank, TestGame.BlueAirFactory).HasIntactBuilding(TestGame.BlueAirFactory));
+        });
+
+        await service.EndTurnAsync();
+
+        Assert.False(service.CurrentState!.HasIntactBuilding(TestGame.BlueAirFactory));
+        Assert.Contains(service.EventLog, l => l.EndsWith("AI T-62 #5 attacks the AirFactory at (0,1)", StringComparison.Ordinal));
+        Assert.Contains(service.EventLog, l => l.Contains("F.P. swing: Blue -", StringComparison.Ordinal));
+    }
+
+
+
+    [Fact]
+    public async Task An_attacking_unit_of_the_AI_may_run_and_costs_it_1000_FP()
+    {
+        var engine = new GameEngine();
+        var ai = ScriptedStrategy.Playing(StrategyAction.Attack(TestGame.RedTank, TestGame.BlueTank), StrategyAction.EndTurn);
+        var service = await CreateAsync(ai, s =>
+        {
+            var helicopter = s
+                .WithUnit(TestGame.RedTank, u => u with { Type = s.Catalog.Get("mi24"), HitPoints = 9, Ammo = 8 })
+                .WithUnit(TestGame.BlueTank, u => u with { Type = s.Catalog.Get("f4e"), Ammo = 8 });
+            return Enumerable
+                .Range(1, 1000)
+                .Select(seed => helicopter.With(randomSeed: seed))
+                .First(x => Escaped(engine.AttackUnit(engine.EndTurn(x), TestGame.RedTank, TestGame.BlueTank, attackerMayRetreat: true)));
+        });
+
+        await service.EndTurnAsync();
+
+        Assert.True(Escaped(service.CurrentState!));
+        Assert.Contains(service.EventLog, l => l.EndsWith("F.P. swing: Blue +0, Red -1000", StringComparison.Ordinal));
+
+        static bool Escaped(GameState state) => state.Units.ContainsKey(TestGame.RedTank) && state.Funds[Side.Red] == 4000;
+    }
+
+
+
+    [Fact]
     public async Task An_AI_build_is_previewed_in_the_menu_which_then_closes()
     {
         var service = await CreateAsync(ScriptedStrategy.Playing(StrategyAction.Build(TestGame.RedLandFactory, "red-infantry"), StrategyAction.EndTurn));
@@ -100,6 +149,25 @@ public class AiPhaseTests
         Assert.Null(service.OpenedFactory);
         Assert.Null(service.AiBuildPreviewTypeId);
         Assert.Contains(service.EventLog, l => l.Contains("AI build queued: red-infantry", StringComparison.Ordinal));
+    }
+
+
+
+    [Fact]
+    public async Task A_hidden_AI_build_is_not_previewed_or_named()
+    {
+        var service = await CreateAsync(ScriptedStrategy.Playing(StrategyAction.Build(TestGame.RedLandFactory, "red-infantry"), StrategyAction.EndTurn));
+        service.ShowsEnemyBuilds = false;
+        var previews = new List<HexCoord?>();
+        service.StateChanged += (_, _) => previews.Add(service.OpenedFactory);
+
+        await service.EndTurnAsync();
+
+        Assert.All(previews, factory => Assert.Null(factory));
+        Assert.True(service.CurrentState!.PendingProduction.ContainsKey(Side.Red));
+        Assert.Null(service.EnemyOrder);
+        Assert.Contains(service.EventLog, l => l.EndsWith("AI Red has ordered a unit.", StringComparison.Ordinal));
+        Assert.DoesNotContain(service.EventLog, l => l.Contains("infantry", StringComparison.OrdinalIgnoreCase));
     }
 
 
@@ -124,7 +192,7 @@ public class AiPhaseTests
     public async Task An_action_for_a_unit_that_does_not_exist_ends_the_AI_turn()
     {
         var missing = new UnitId(99);
-        foreach (var action in new[] { StrategyAction.Move(missing, HexCoord.Zero), StrategyAction.Attack(missing, missing), StrategyAction.Supply(missing) })
+        foreach (var action in new[] { StrategyAction.Move(missing, HexCoord.Zero), StrategyAction.Attack(missing, missing), StrategyAction.AttackBuilding(missing, HexCoord.Zero), StrategyAction.Supply(missing) })
         {
             var service = await CreateAsync(new ScriptedStrategy(_ => action));
 
@@ -186,8 +254,8 @@ public class AiPhaseTests
     [Fact]
     public async Task The_real_AI_plays_its_turn_and_hands_it_back()
     {
-        var service = new ConflictService(new FakeJsRuntime(), new GreedyAiStrategy(), new FakeClock());
-        await service.StartMission01Async(seed: 1);
+        var service = new ConflictService(new FakeJsRuntime(), new OriginalAiStrategy(), new FakeClock());
+        await service.StartMissionAsync(seed: 1);
 
         await service.EndTurnAsync();
 

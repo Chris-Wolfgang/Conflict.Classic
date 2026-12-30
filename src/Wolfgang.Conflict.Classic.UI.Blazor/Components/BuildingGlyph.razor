@@ -8,7 +8,8 @@
 
     City        : two stacked apartment blocks with windows (densely populated).
     HQ          : flag-topped fortress.
-    AirFactory  : runway with stripes, a small control tower, and a hangar.
+    AirFactory  : hangar with an arched roof on a strip of tarmac.
+    Airport     : crossed runways and a control tower.
     Port        : dock with pylon.
     LandFactory : long building with a smoking chimney.
 
@@ -76,6 +77,17 @@
             <rect x="-9" y="7.5" width="4" height="1" fill="#fff" />
             <rect x="-1" y="7.5" width="4" height="1" fill="#fff" />
             <rect x="7" y="7.5" width="4" height="1" fill="#fff" />
+            break;
+
+        case BuildingKind.Airport:
+            @* Two crossed runways with centre lines *@
+            <path d="M -17,8 L 13,-14 M -13,-14 L 17,8" fill="none" stroke="#000" stroke-width="10" />
+            <path d="M -17,8 L 13,-14 M -13,-14 L 17,8" fill="none" stroke="#3a3a40" stroke-width="8" />
+            <path d="M -17,8 L 13,-14 M -13,-14 L 17,8" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 3" />
+            @* Control tower in the side colour *@
+            <rect x="-3" y="-6" width="6" height="16" fill="@OwnerDarkColor" stroke="#000" stroke-width="1.2" />
+            <polygon points="-8,-15 8,-15 6,-6 -6,-6" fill="@OwnerColor" stroke="#000" stroke-width="1.5" />
+            <rect x="-5" y="-12" width="10" height="3" fill="#fff8" />
             break;
 
         case BuildingKind.Port:
