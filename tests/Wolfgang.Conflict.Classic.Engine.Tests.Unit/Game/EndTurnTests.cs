@@ -96,13 +96,13 @@ public class EndTurnTests : IClassFixture<CatalogFixture>
         state = engine.MoveUnit(state, infantry.Id, new HexCoord(4, 5));
         Assert.Equal(fuelBefore, state.Units[infantry.Id].Fuel); // not yet drained
 
-        state = engine.EndTurn(state); // Blue ends -> drain happens for Blue movers
+        state = engine.EndTurn(state); // Blue ends -> drain happens for Blue units that acted
 
         Assert.Equal(fuelBefore - 1, state.Units[infantry.Id].Fuel);
     }
 
     [Fact]
-    public async Task EndTurn_when_unit_did_not_move_does_not_drain_fuel()
+    public async Task EndTurn_when_unit_did_not_act_does_not_drain_fuel()
     {
         var engine = new GameEngine();
         var mission = await MissionLoader.LoadMission01Async();

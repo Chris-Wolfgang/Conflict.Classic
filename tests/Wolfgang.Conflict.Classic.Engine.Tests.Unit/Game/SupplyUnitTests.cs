@@ -95,6 +95,59 @@ public class SupplyUnitTests : IClassFixture<CatalogFixture>
 
 
     [Theory]
+    [InlineData(false, false, 2)]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 7)]
+    [InlineData(true, true, 7)]
+    public void Attacking_or_being_supplied_costs_one_fuel_a_turn_without_moving(bool attacks, bool isSupplied, int expectedFuel)
+    {
+        var engine = new GameEngine();
+        var id = new UnitId(1);
+        var state = BuildStateBetweenTruckAndCity(seed: 1);
+
+        if (attacks)
+        {
+            state = engine.AttackUnit(state, id, new UnitId(3));
+        }
+        if (isSupplied)
+        {
+            state = engine.SupplyUnit(state, id);
+        }
+        state = engine.EndTurn(state);
+
+        Assert.Equal(expectedFuel, state.Units[id].Fuel);
+    }
+
+
+
+    [Fact]
+    public void Attacking_on_an_empty_tank_leaves_the_fuel_at_zero()
+    {
+        var engine = new GameEngine();
+        var id = new UnitId(1);
+        var state = BuildStateBetweenTruckAndCity(seed: 1);
+        var units = state.Units.ToDictionary(kv => kv.Key, kv => kv.Value);
+        units[id] = units[id] with { Fuel = 0 };
+        state = new GameState(
+            state.Map,
+            state.Catalog,
+            units,
+            state.BuildingOwners,
+            state.NextToAct,
+            state.TurnNumber,
+            state.Phase,
+            state.Funds,
+            state.Winner,
+            state.RandomSeed);
+
+        state = engine.EndTurn(engine.AttackUnit(state, id, new UnitId(3)));
+
+        Assert.Equal(0, state.Units[id].Fuel);
+    }
+
+
+
+    [Theory]
     [InlineData(StrategyActionKind.Supply, StrategyActionKind.Attack, null)]
     [InlineData(StrategyActionKind.Attack, StrategyActionKind.Supply, null)]
     [InlineData(StrategyActionKind.Supply, StrategyActionKind.Move, null)]
