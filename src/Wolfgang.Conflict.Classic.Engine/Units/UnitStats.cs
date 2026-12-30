@@ -41,6 +41,7 @@ public static class UnitStats
     {
         Terrain.Plains => 1,
         Terrain.Shoal => 2,
+        Terrain.Barren => 2,
         Terrain.Bridge => 2,
         Terrain.Forest => 2,
         Terrain.Mountain => 3,
