@@ -21,7 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT, FPS = 960, 540, 30
 NO_SHOT = 500  # shot frame of a clip in which nothing is fired
-STALL_SECONDS = 60  # without a new frame, the browser is started again
+STALL_SECONDS = 240  # without a new frame, the browser is started again; a busy or hot computer needs over a minute to start it
 TRIES = 3
 
 VEHICLES = {"m1a1": "M1A1", "t80": "T-80", "m60a3": "M60A3", "t62": "T-62", "m247": "M247", "zsu23": "ZSU-23",
@@ -120,6 +120,7 @@ class Studio:
         self.pool = ThreadPoolExecutor(4)
         self.lock = threading.Lock()
         self.browser = None
+        self.profile = None
         self.folder, self.shot = self.work, NO_SHOT
         self.tag, self.frames, self.errors, self.last = "", {}, [], 0.0
         studio = self
@@ -201,7 +202,7 @@ class Studio:
 
     def open_page(self, query):
         """Starts the browser on render.html."""
-        profile = tempfile.mkdtemp(prefix="profile-", dir=self.work)
+        self.profile = profile = tempfile.mkdtemp(prefix="profile-", dir=self.work)
         address = f"{self.server.server_address[0]}:{self.server.server_address[1]}"
         self.browser = subprocess.Popen(
             [
@@ -233,6 +234,8 @@ class Studio:
                 browser.terminate()
             try:
                 browser.wait(timeout=30)
+                # About 60 MB for every clip: a long run would fill the disk if these stayed until the end.
+                shutil.rmtree(self.profile, ignore_errors=True)
                 return
             except subprocess.TimeoutExpired:
                 pass
