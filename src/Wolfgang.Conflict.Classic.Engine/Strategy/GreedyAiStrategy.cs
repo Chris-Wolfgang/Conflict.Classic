@@ -52,7 +52,7 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
 
             // As in the original game, take supplies as soon as they are at
             // hand. They cost neither the move nor the attack.
-            if (NeedsAvailableSupply(state, unit))
+            if (SupplyRules.HelpsNow(state, unit))
             {
                 return StrategyAction.Supply(unit.Id);
             }
@@ -79,12 +79,6 @@ public sealed class GreedyAiStrategy : IPlayerStrategy
 
         return StrategyAction.EndTurn;
     }
-
-    private static bool NeedsAvailableSupply(GameState state, Unit unit)
-        => SupplyRules.AvailableSource(state, unit) is { } source
-            && SupplyRules.ApplySupply(unit, source) != unit with { HasSupplied = true };
-
-
 
     private static bool TryAttack(GameState state, Unit unit, out StrategyAction action)
     {
