@@ -62,6 +62,10 @@ h1 {
 
 .start-button { padding: 0.75rem 1.25rem; font-size: 1rem; }
 
+.level-picker { margin-right: 0.75rem; }
+
+.level-picker select { padding: 0.5rem; font-size: 1rem; }
+
 .start-button:hover, .action-button:hover { background: #4878d0; }
 
 .action-button:disabled {

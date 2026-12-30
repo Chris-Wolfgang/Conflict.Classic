@@ -87,6 +87,27 @@ public class PageTests : BunitContext
 
 
 
+    [Theory]
+    [InlineData(null, "Blue F.P.: 5000", "Red F.P.: 10000")]
+    [InlineData("Two", "Blue F.P.: 2000", "Red F.P.: 8000")]
+    [InlineData("Three", "Blue F.P.: 0", "Red F.P.: 5000")]
+    public void The_chosen_level_sets_the_starting_F_P(string? level, string blue, string red)
+    {
+        AddService();
+        var page = Render<Game>();
+        if (level is not null)
+        {
+            page.Find(".level-picker select").Change(level);
+        }
+
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        Assert.Equal([blue, red], page.FindAll(".funds").Select(e => e.TextContent));
+    }
+
+
+
     [Fact]
     public async Task The_side_panel_shows_the_selected_unit()
     {

@@ -25,6 +25,7 @@
             {
                 <div class="game-over">
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
+                    @LevelPicker
                     <button class="start-button" @onclick="StartAsync">Play again</button>
                 </div>
             }
@@ -33,7 +34,11 @@
 
     @if (Service.CurrentState is null)
     {
-        <button class="start-button" @onclick="StartAsync">Start Mission 01</button>
+        <div class="start-screen">
+            @LevelPicker
+            <button class="start-button" @onclick="StartAsync">Start Mission 01</button>
+            <p>The level sets how many F.P. each side starts with.</p>
+        </div>
     }
     else
     {
@@ -197,7 +202,18 @@
 
     private void HandleStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
-    private async Task StartAsync() => await Service.StartMission01Async();
+    private MissionLevel _level = MissionLevel.One;
+
+    private RenderFragment LevelPicker => @<label class="level-picker">
+        Level
+        <select @bind="_level">
+            <option value="@MissionLevel.One">1</option>
+            <option value="@MissionLevel.Two">2</option>
+            <option value="@MissionLevel.Three">3</option>
+        </select>
+    </label>;
+
+    private async Task StartAsync() => await Service.StartMission01Async(level: _level);
 
     private void HandleHexClick(HexCoord hex) => Service.OnHexClicked(hex);
 

@@ -2,6 +2,25 @@
   "name": "Mission 01: First Strike",
   "width": 24,
   "height": 12,
+  "startingFunds": [
+    { "Blue": 5000, "Red": 10000 },
+    { "Blue": 2000, "Red": 8000 },
+    { "Blue": 0, "Red": 5000 }
+  ],
+  "units": [
+    { "side": "Blue", "type": "m1a1", "q": 6, "r": 6, "commander": true },
+    { "side": "Blue", "type": "us-infantry", "q": 3, "r": 6 },
+    { "side": "Blue", "type": "us-commando", "q": 3, "r": 7 },
+    { "side": "Blue", "type": "m151", "q": 4, "r": 6 },
+    { "side": "Blue", "type": "ah1s", "q": 4, "r": 7 },
+    { "side": "Blue", "type": "us-supply-truck", "q": 6, "r": 5 },
+    { "side": "Red", "type": "t80", "q": 20, "r": -8, "commander": true },
+    { "side": "Red", "type": "red-infantry", "q": 21, "r": -8 },
+    { "side": "Red", "type": "red-commando", "q": 21, "r": -7 },
+    { "side": "Red", "type": "brdm2", "q": 18, "r": -7 },
+    { "side": "Red", "type": "mi24", "q": 20, "r": -7 },
+    { "side": "Red", "type": "red-supply-truck", "q": 18, "r": -6 }
+  ],
   "buildLists": [
     {
       "building": "LandFactory",
