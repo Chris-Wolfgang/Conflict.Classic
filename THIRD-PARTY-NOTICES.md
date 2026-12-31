@@ -16,14 +16,15 @@ this package, plus its transitive dependencies:
 
 | Package | Version | License | Copyright | Source |
 |---|---|---|---|---|
-| System.Text.Json | 8.0.5 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
-| Microsoft.Bcl.AsyncInterfaces (transitive) | 8.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
-| System.Text.Encodings.Web (transitive) | 8.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
-| System.Memory (transitive) | 4.5.5 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
-| System.Buffers (transitive) | 4.5.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
-| System.Numerics.Vectors (transitive) | 4.4.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
-| System.Runtime.CompilerServices.Unsafe (transitive) | 6.0.0 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
-| System.Threading.Tasks.Extensions (transitive) | 4.5.4 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/corefx |
+| System.Text.Json | 11.0.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
+| Microsoft.Bcl.AsyncInterfaces (transitive) | 11.0.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
+| System.Text.Encodings.Web (transitive) | 11.0.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
+| System.IO.Pipelines (transitive) | 11.0.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/runtime |
+| System.Memory (transitive) | 4.6.3 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
+| System.Buffers (transitive) | 4.6.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
+| System.Numerics.Vectors (transitive) | 4.6.1 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
+| System.Runtime.CompilerServices.Unsafe (transitive) | 6.1.2 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
+| System.Threading.Tasks.Extensions (transitive) | 4.6.3 | MIT | .NET Foundation and Contributors | https://github.com/dotnet/maintenance-packages |
 
 ## Wolfgang.Conflict.Classic.UI.Blazor
 
