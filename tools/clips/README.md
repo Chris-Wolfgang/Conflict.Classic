@@ -46,6 +46,7 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 | `d` | damage before the clip starts: `1` or `2` |
 | `mv` | `1` if the vehicle is driving when it is shot at |
 | `star` | `0` to leave out the star; without it, every unit shows a blue or red star |
+| `few` | `0` to leave out the extra trees and low brush nearby on the plains, as in the clips made before 2026-12-31 |
 | `ter` | `hill` to hide behind a hill; without it, behind brush |
 
 ## Rules the clips follow
