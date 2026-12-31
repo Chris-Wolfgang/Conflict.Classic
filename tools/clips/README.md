@@ -29,7 +29,7 @@ python clips.py stills "t62-side-*" --frames 5,30,60    # quick test pictures, o
 python clips.py review "m1a1-*"           # one video with captions, out/review.mp4
 ```
 
-A clip takes 40 to 100 seconds, so the whole list takes several hours. If `make` is stopped, run it again: it goes on with the clips that are missing. A clip is not the same to the last pixel each time, because the smoke and fire are simulated.
+A clip takes 40 to 100 seconds, so the whole list (more than 4,000 clips) takes many nights. If `make` is stopped, run it again: it goes on with the clips that are missing. A clip is not the same to the last pixel each time, because the smoke and fire are simulated.
 
 ## Names and settings
 
@@ -39,7 +39,7 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 
 | Setting | Values |
 |---|---|
-| `u` | vehicle: `m1`, `t80`, `m60`, `t62`, `m247`, `zsu`. Still pictures only so far: `infb`, `infr` (infantry), `comb`, `comr` (commandos), `jeep` (M151), `brdm` (BRDM-2), `trkb`, `trkr` (supply trucks); `b` is blue, `r` is red |
+| `u` | vehicle: `m1`, `t80`, `m60`, `t62`, `m247`, `zsu`, `jeep` (M151), `brdm` (BRDM-2), `trkb`, `trkr` (supply trucks). Still pictures only so far: `infb`, `infr` (infantry), `comb`, `comr` (commandos); `b` is blue, `r` is red |
 | `m` | what happens: `fire`, `miss`, `hit`, `kill`, `move`, `adjust`, `hide`, `turn`, `smoke`, `look` |
 | `v` | `front` for the front view; without it, the side view |
 | `w` | weapon: `mg`, `tow`, `hf` (Hellfire), `rpg`, `bomb`; without it, the cannon |
@@ -53,13 +53,14 @@ A line in `clips.txt` is `name|settings|frames|shot frame`. The clips have 30 fr
 
 - A side view is for a unit that is caught off guard, a front view for two units that attack each other.
 - In a side view the weapon comes from the camera's side and hits the side of the vehicle.
-- A destroyed vehicle loses its turret. A bomb leaves only pieces: no hull and no turret.
+- A destroyed vehicle loses its turret, if it has one. A bomb leaves only pieces: no hull and no turret. No people are shown in a wreck.
+- The M151 and the BRDM-2 fire missiles, the trucks a machine gun. Vehicles with wheels turn in three moves instead of on the spot.
 - Damage stays until the unit is repaired, so there are clips of damaged vehicles. A crater stays only within its own clip.
 - Bombs come in at about 50 degrees.
 - Only the M1A1 and the T-80 have smoke. The charges go up from the turret, burst, and the smoke comes down around the tank.
 - Look is seen from above the gun: over the cannon on tanks and flak, over the machine gun on trucks, over the windshield of the M151 and out of the front windows of the BRDM-2. Only the view turns: 45 degrees one way, 45 degrees past the centre the other way, and back. The gun and the turret stay still.
-- Every clip exists twice: on plains with shrubs and small trees, and in a forest (`ter=forest`, name starts with `forest-`). The same plants stand in every clip; the way and the tracks of the vehicle are kept free.
-- `render.html` can also draw `ter=desert`, `mountains`, `shoal`, `bridge`, `city` and `airport`. So far these were only looked at as stills of the M1A1 from the side, and the bridge also from the front; no clip in `clips.txt` uses them.
-- `m=hide` backs the vehicle into the hangar at the airport (about 215 frames) and into an alley in the city (about 170 frames). In the mountains the vehicle stands on a steep, rocky slope; only standing still and firing were drawn there, not driving or being hit.
+- Every clip exists in eight scenes: plains, forest, desert, mountains, shoal, bridge, city and airport. Except on the plains, the name starts with the scene: `forest-`, `desert-` and so on. The same plants and rocks stand in every clip; the way and the tracks of the vehicle are kept free.
+- Hide is behind brush on the plains, in the forest and off the end of the bridge, behind a dune in the desert, boulders in the mountains, rocks and reeds in the shoal, in an alley in the city and in a hangar at the airport.
+- A miss throws up what the ground is made of: earth, sand, grey rock, water or concrete. In the shoal there is no crater, and a moving vehicle makes waves and a wake.
 - `ter=landfactory` and `ter=airfactory` are the factories. The air factory builds F-16s for blue and MiG-29s for red; it belongs to the side of the vehicle unless `own=red` or `own=blue` says otherwise. `wl=` sets the depth of the shoal in metres (0.3 when left out).
-- On the bridge a miss blows a hole through the deck and the girder at its edge. A hit on the vehicle only dents the rail and marks the steel. Drawn for cannon shots; other weapons have not been looked at there.
+- On the bridge a miss blows a hole through the deck and the girder at its edge. A hit on the vehicle only dents the rail and marks the steel.

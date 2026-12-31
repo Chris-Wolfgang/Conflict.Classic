@@ -28,6 +28,8 @@ VEHICLES = {"m1a1": "M1A1", "t80": "T-80", "m60a3": "M60A3", "t62": "T-62", "m24
             "m151": "M151", "brdm2": "BRDM-2", "ustruck": "US supply truck", "redtruck": "Red supply truck"}
 WEAPONS = {"mg": "Machine gun", "tow": "TOW", "hellfire": "Hellfire", "rpg": "RPG", "bomb": "Bomb"}
 MANEUVERS = {"moves": "Move", "adjusts": "Adjust", "hides": "Hide", "turns": "Turn", "smoke": "Smoke", "looks": "Look"}
+SCENES = ("forest", "desert", "mountains", "shoal", "bridge", "city", "airport")
+MISSILE_CARRIERS = ("m151", "brdm2")
 RESULTS = {"missed": "missed", "hit": "hit, survives", "survives": "hit, survives", "destroyed": "destroyed"}
 
 
@@ -364,12 +366,14 @@ def check(clips, out):
 
 def caption(name):
     """What a clip shows, in words: m1a1-side-tow-missed-0 is 'M1A1 side: TOW, missed'."""
-    if name.startswith("forest-"):
-        return "Forest, " + caption(name.removeprefix("forest-"))
+    scene, _, rest_of_name = name.partition("-")
+    if scene in SCENES:
+        return f"{scene.capitalize()}, {caption(rest_of_name)}"
     vehicle, view, *rest = name.split("-")
     vehicle, rest = VEHICLES[vehicle], rest[:-1]
     if rest[0] == "fires":
-        return f"{vehicle} fires {'machine gun' if 'mg' in rest else 'main gun'}, {view}"
+        weapon = "machine gun" if "mg" in rest else "missile" if name.startswith(MISSILE_CARRIERS) else "main gun"
+        return f"{vehicle} fires {weapon}, {view}"
     if rest[0] in MANEUVERS:
         return f"{vehicle}: " + ", ".join([MANEUVERS[rest[0]]] + [RESULTS[r] for r in rest[1:]])
     return f"{vehicle} {view}: {WEAPONS.get(rest[0], 'Cannon')}, {RESULTS[rest[-1]]}"
