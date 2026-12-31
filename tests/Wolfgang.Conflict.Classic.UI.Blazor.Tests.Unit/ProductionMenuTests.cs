@@ -126,7 +126,22 @@ public class ProductionMenuTests : BunitContext
 
         Assert.Equal("Cmdo", menu.Find(".production-slot.built .slot-name").TextContent);
         Assert.All(menu.FindAll(".production-slot"), slot => Assert.True(slot.HasAttribute("disabled")));
-        Assert.Equal("Built this turn. Cancel to close.", Hint(menu));
+        Assert.Contains("Commando ordered at the land factory.", Hint(menu), StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public async Task After_a_build_the_other_factory_says_what_was_ordered_and_offers_nothing()
+    {
+        var state = new GameEngine().BuildUnit(await TestGame.CreateAsync(), TestGame.BlueLandFactory, "us-commando");
+
+        var menu = RenderMenu(state, TestGame.BlueAirFactory);
+
+        Assert.All(menu.FindAll(".production-slot"), slot => Assert.True(slot.HasAttribute("disabled")));
+        Assert.False(CanBuild(menu));
+        Assert.Contains("Commando ordered at the land factory.", Hint(menu), StringComparison.Ordinal);
+        Assert.Contains("one factory per turn", Hint(menu), StringComparison.Ordinal);
     }
 
 

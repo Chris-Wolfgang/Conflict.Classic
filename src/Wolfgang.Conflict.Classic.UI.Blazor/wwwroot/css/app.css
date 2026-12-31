@@ -339,6 +339,10 @@ h1 {
     cursor: default;
 }
 
+.production-slot:disabled:not(.built):not(.ai-preview) {
+    opacity: 0.4;
+}
+
 .production-slot.built {
     border-color: #fce18c;
     background: #2a2410;
