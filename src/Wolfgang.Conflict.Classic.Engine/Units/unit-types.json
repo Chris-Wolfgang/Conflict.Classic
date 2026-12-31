@@ -57,7 +57,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 4200,
-      "hasManeuver5": true,
+      "hasManeuver5": false,
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "105mm Tank Gun"
     },
@@ -328,7 +328,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 4200,
-      "hasManeuver5": true,
+      "hasManeuver5": false,
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "115mm Tank Gun"
     },

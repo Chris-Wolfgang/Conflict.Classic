@@ -12,6 +12,29 @@ updates:
         patterns:
           - "*"
 
+  # The source and test projects are on develop until it reaches main, and Dependabot
+  # looks only at the default branch unless told otherwise. This covers version updates;
+  # security updates always go to the default branch. Actions and pip updates are not
+  # repeated here: develop gets them when main is merged into it.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    groups:
+      dotnet-dependencies:
+        patterns:
+          - "*"
+    ignore:
+      # The netcoreapp3.1 / net5.0 test slots need xunit.runner.visualstudio 2.4.5: later 2.x
+      # versions find no tests there. Dependabot does not honour allowedVersions and would
+      # move the pin to 2.8.2, so block the 2.x range above it.
+      - dependency-name: "xunit.runner.visualstudio"
+        versions: [">= 2.5.0, < 3.0.0"]
+
   # Keep third-party GitHub Actions pinned in workflows up to date.
   - package-ecosystem: "github-actions"
     directory: "/"
