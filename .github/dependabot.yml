@@ -34,6 +34,14 @@ updates:
       # move the pin to 2.8.2, so block the 2.x range above it.
       - dependency-name: "xunit.runner.visualstudio"
         versions: [">= 2.5.0, < 3.0.0"]
+      # 17.13.0 is the last Microsoft.NET.Test.Sdk that supports netcoreapp3.1 - net7.0. From
+      # 17.14 on, those test slots fail to build.
+      - dependency-name: "Microsoft.NET.Test.Sdk"
+        versions: [">= 17.14.0"]
+      # The dev server runs on the .NET version it was built for, so its major version has to
+      # match the game's target framework. Move it by hand together with that.
+      - dependency-name: "Microsoft.AspNetCore.Components.WebAssembly.DevServer"
+        update-types: ["version-update:semver-major"]
 
   # Keep third-party GitHub Actions pinned in workflows up to date.
   - package-ecosystem: "github-actions"
