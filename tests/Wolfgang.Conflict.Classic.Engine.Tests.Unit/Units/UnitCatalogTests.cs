@@ -61,14 +61,20 @@ public class UnitCatalogTests
     }
 
     [Fact]
-    public async Task Only_the_newest_tanks_and_the_fighters_have_maneuver5()
+    public async Task Only_the_newest_tanks_and_the_newer_fighters_have_a_special_defense()
     {
         var catalog = await Catalog();
 
         foreach (var def in catalog.All)
         {
-            var expectM5 = def.Id is "m1a1" or "t80" || def.Category == UnitCategory.Fighter;
-            Assert.Equal(expectM5, def.HasManeuver5);
+            var expected = def.Id switch
+            {
+                "m1a1" or "t80" => SpecialDefense.Smoke,
+                "f16c" or "mig29" or "f15e" or "su27" => SpecialDefense.Chaff,
+                "f23" or "mig33" => SpecialDefense.Jam,
+                _ => SpecialDefense.None,
+            };
+            Assert.Equal(expected, def.SpecialDefense);
         }
     }
 
@@ -210,7 +216,7 @@ public class UnitCatalogTests
     private const string ValidUnit =
         """
         { "id": "x", "name": "X", "shortName": "X", "category": "Jeep", "side": null, "movementDomain": "Tread",
-          "movementPoints": 5, "maxFuel": 6, "maxAmmo": 0, "productionCost": 0, "hasManeuver5": false,
+          "movementPoints": 5, "maxFuel": 6, "maxAmmo": 0, "productionCost": 0, "specialDefense": "None",
           "standardWeapon": "Gun" }
         """;
 
@@ -232,7 +238,7 @@ public class UnitCatalogTests
         var def = Assert.Single(catalog.All);
         Assert.Equal
         (
-            new UnitTypeDefinition("x", "X", "X", UnitCategory.Jeep, Side: null, MovementDomain.Tread, 5, 6, 0, 0, HasManeuver5: false, "Gun", SpecialWeapon: null),
+            new UnitTypeDefinition("x", "X", "X", UnitCategory.Jeep, Side: null, MovementDomain.Tread, 5, 6, 0, 0, SpecialDefense.None, "Gun", SpecialWeapon: null),
             def
         );
     }
@@ -261,7 +267,9 @@ public class UnitCatalogTests
     [InlineData("\"productionCost\": 0,", "")]
     [InlineData("\"productionCost\": 0", "\"productionCost\": -1")]
     [InlineData("\"productionCost\": 0", "\"productionCost\": 0, \"lossPenalty\": -1")]
-    [InlineData("\"hasManeuver5\": false,", "")]
+    [InlineData("\"specialDefense\": \"None\",", "")]
+    [InlineData("\"specialDefense\": \"None\"", "\"specialDefense\": \"Flares\"")]
+    [InlineData("\"specialDefense\": \"None\"", "\"specialDefense\": \"99\"")]
     [InlineData(", \"standardWeapon\": \"Gun\"", "")]
     public async Task A_unit_type_with_a_missing_or_invalid_value_is_rejected(string valid, string invalid)
     {

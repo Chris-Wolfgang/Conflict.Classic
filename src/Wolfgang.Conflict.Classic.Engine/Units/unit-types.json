@@ -12,7 +12,7 @@
       "maxAmmo": 0,
       "productionCost": 0,
       "lossPenalty": 100,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
     },
@@ -27,7 +27,7 @@
       "maxFuel": 10,
       "maxAmmo": 4,
       "productionCost": 800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "Stinger ATM"
     },
@@ -42,7 +42,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 1000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "TOW ATM"
     },
@@ -57,7 +57,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 4200,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "105mm Tank Gun"
     },
@@ -72,7 +72,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 6000,
-      "hasManeuver5": true,
+      "specialDefense": "Smoke",
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "120mm Tank Gun"
     },
@@ -87,7 +87,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 3000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "40mm Machine Gun",
       "specialWeapon": null
     },
@@ -102,7 +102,7 @@
       "maxFuel": 6,
       "maxAmmo": 4,
       "productionCost": 4600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "SAM"
     },
@@ -117,7 +117,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 5000,
-      "hasManeuver5": true,
+      "specialDefense": "None",
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "Sparrow AAM"
     },
@@ -132,7 +132,7 @@
       "maxFuel": 6,
       "maxAmmo": 6,
       "productionCost": 6200,
-      "hasManeuver5": true,
+      "specialDefense": "Chaff",
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "Sidewinder AAM"
     },
@@ -147,7 +147,7 @@
       "maxFuel": 8,
       "maxAmmo": 8,
       "productionCost": 7000,
-      "hasManeuver5": true,
+      "specialDefense": "Chaff",
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "AMRAAM"
     },
@@ -162,7 +162,7 @@
       "maxFuel": 8,
       "maxAmmo": 8,
       "productionCost": 7800,
-      "hasManeuver5": true,
+      "specialDefense": "Jam",
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "AMRAAM"
     },
@@ -177,7 +177,7 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "M61 Vulcan",
       "specialWeapon": "MK83 Bomb"
     },
@@ -192,7 +192,7 @@
       "maxFuel": 6,
       "maxAmmo": 12,
       "productionCost": 5800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "30mm Gatling Gun",
       "specialWeapon": "MK83 Bomb"
     },
@@ -207,7 +207,7 @@
       "maxFuel": 5,
       "maxAmmo": 8,
       "productionCost": 2400,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "20mm Machine Gun",
       "specialWeapon": "TOW ATM"
     },
@@ -222,7 +222,7 @@
       "maxFuel": 5,
       "maxAmmo": 12,
       "productionCost": 3800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "30mm Chain Gun",
       "specialWeapon": "Fire Dart"
     },
@@ -237,7 +237,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 5600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "25mm Machine Gun",
       "specialWeapon": "MK83 Bomb"
     },
@@ -252,7 +252,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 3000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "20mm Machine Gun",
       "specialWeapon": null
     },
@@ -267,7 +267,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 1600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": null
     },
@@ -283,7 +283,7 @@
       "maxAmmo": 0,
       "productionCost": 0,
       "lossPenalty": 100,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": null
     },
@@ -298,7 +298,7 @@
       "maxFuel": 10,
       "maxAmmo": 4,
       "productionCost": 800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "RPG-7"
     },
@@ -313,7 +313,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 1000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "Swatter ATM"
     },
@@ -328,7 +328,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 4200,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": "115mm Tank Gun"
     },
@@ -343,7 +343,7 @@
       "maxFuel": 8,
       "maxAmmo": 14,
       "productionCost": 6000,
-      "hasManeuver5": true,
+      "specialDefense": "Smoke",
       "standardWeapon": "14.5mm Machine Gun",
       "specialWeapon": "125mm Tank Gun"
     },
@@ -358,7 +358,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 3000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": null
     },
@@ -373,7 +373,7 @@
       "maxFuel": 6,
       "maxAmmo": 4,
       "productionCost": 4600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "Carbine Gun",
       "specialWeapon": "Gecko SAM"
     },
@@ -388,7 +388,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 5000,
-      "hasManeuver5": true,
+      "specialDefense": "None",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Aphid AAM"
     },
@@ -403,7 +403,7 @@
       "maxFuel": 6,
       "maxAmmo": 6,
       "productionCost": 6200,
-      "hasManeuver5": true,
+      "specialDefense": "Chaff",
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "AA-11 AAM"
     },
@@ -418,7 +418,7 @@
       "maxFuel": 8,
       "maxAmmo": 8,
       "productionCost": 7000,
-      "hasManeuver5": true,
+      "specialDefense": "Chaff",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Alamo AAM"
     },
@@ -433,7 +433,7 @@
       "maxFuel": 8,
       "maxAmmo": 8,
       "productionCost": 7800,
-      "hasManeuver5": true,
+      "specialDefense": "Jam",
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Alamo AAM"
     },
@@ -448,7 +448,7 @@
       "maxFuel": 6,
       "maxAmmo": 10,
       "productionCost": 3400,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -463,7 +463,7 @@
       "maxFuel": 6,
       "maxAmmo": 12,
       "productionCost": 5800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -478,7 +478,7 @@
       "maxFuel": 5,
       "maxAmmo": 8,
       "productionCost": 2400,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Swatter ATM"
     },
@@ -493,7 +493,7 @@
       "maxFuel": 5,
       "maxAmmo": 12,
       "productionCost": 3800,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "30mm Machine Gun",
       "specialWeapon": "Spiral ATM"
     },
@@ -508,7 +508,7 @@
       "maxFuel": 6,
       "maxAmmo": 8,
       "productionCost": 5600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": "Bomb"
     },
@@ -523,7 +523,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 3000,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "23mm Machine Gun",
       "specialWeapon": null
     },
@@ -538,7 +538,7 @@
       "maxFuel": 6,
       "maxAmmo": 0,
       "productionCost": 1600,
-      "hasManeuver5": false,
+      "specialDefense": "None",
       "standardWeapon": "12.7mm Machine Gun",
       "specialWeapon": null
     }

@@ -33,20 +33,21 @@ internal sealed record BattleProfile(
     private const int Veteran = 51;
     private const int Ace = 77;
 
-    private static readonly BattleProfile CommanderTank = new(BattleClass.Armor, 21, 200, 15, Ace, 255, 0, ManeuverMenu.VehicleWithSmoke);
+    private static readonly BattleProfile CommanderTank = new(BattleClass.Armor, 21, 200, 15, Ace, 255, 0, ManeuverMenu.Vehicle.With(SpecialDefense.Smoke));
 
+    // Without the special defense of a type, which is in the unit catalog.
     private static readonly Dictionary<string, BattleProfile> ByType = Build
     (
         ("f4e", "mig23", new(BattleClass.Fighter, 24, 84, 6, Regular, 240, 16, ManeuverMenu.Aircraft)),
-        ("f16c", "mig29", new(BattleClass.Fighter, 24, 84, 6, Veteran, 248, 8, ManeuverMenu.AircraftWithChaff)),
-        ("f15e", "su27", new(BattleClass.Fighter, 24, 90, 6, Veteran, 248, 8, ManeuverMenu.AircraftWithChaff)),
-        ("f23", "mig33", new(BattleClass.Fighter, 24, 90, 8, Veteran, 248, 8, ManeuverMenu.AircraftWithJammer)),
+        ("f16c", "mig29", new(BattleClass.Fighter, 24, 84, 6, Veteran, 248, 8, ManeuverMenu.Aircraft)),
+        ("f15e", "su27", new(BattleClass.Fighter, 24, 90, 6, Veteran, 248, 8, ManeuverMenu.Aircraft)),
+        ("f23", "mig33", new(BattleClass.Fighter, 24, 90, 8, Veteran, 248, 8, ManeuverMenu.Aircraft)),
         ("a7", "su17", new(BattleClass.Attacker, 24, 180, 6, Regular, 240, 16, ManeuverMenu.Aircraft)),
         ("a10", "su25", new(BattleClass.Attacker, 36, 180, 8, Veteran, 248, 8, ManeuverMenu.Aircraft)),
         ("ah1s", "mi24", new(BattleClass.Attacker, 24, 84, 4, Regular, 240, 16, ManeuverMenu.LowFlier)),
         ("ah64", "mi28", new(BattleClass.Attacker, 36, 90, 6, Veteran, 248, 8, ManeuverMenu.LowFlier)),
         ("av8b", "yak38", new(BattleClass.Attacker, 30, 180, 6, Veteran, 248, 8, ManeuverMenu.LowFlier)),
-        ("m1a1", "t80", new(BattleClass.Armor, 20, 180, 14, Veteran, 248, 8, ManeuverMenu.VehicleWithSmoke)),
+        ("m1a1", "t80", new(BattleClass.Armor, 20, 180, 14, Veteran, 248, 8, ManeuverMenu.Vehicle)),
         ("m60a3", "t62", new(BattleClass.Armor, 15, 150, 12, Regular, 240, 16, ManeuverMenu.Vehicle)),
         ("m151", "brdm2", new(BattleClass.Armor, 8, 84, 4, Regular, 240, 16, ManeuverMenu.Vehicle)),
         ("m247", "zsu23", new(BattleClass.Flak, 56, 0, 10, Regular, 240, 16, ManeuverMenu.Vehicle)),
@@ -76,7 +77,9 @@ internal sealed record BattleProfile(
             throw new ArgumentException($"Unit type '{unit.Type.Id}' has no battle profile.", nameof(unit));
         }
 
-        return unit.IsCommander && unit.Category == UnitCategory.BattleTank ? CommanderTank : profile;
+        return unit.IsCommander && unit.Category == UnitCategory.BattleTank
+            ? CommanderTank
+            : profile with { Maneuvers = profile.Maneuvers.With(unit.Type.SpecialDefense) };
     }
 
 

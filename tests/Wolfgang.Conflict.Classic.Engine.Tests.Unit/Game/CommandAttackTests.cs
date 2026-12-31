@@ -179,6 +179,20 @@ public class CommandAttackTests : IClassFixture<CatalogFixture>
 
 
     [Fact]
+    public void An_old_fighter_has_no_countermeasure()
+    {
+        var state = WithOpening("f4e", "sa8", Side.Blue, c => c.Orders.Any(o => o.Maneuver is not null));
+
+        var names = Command(state, Side.Blue, NoOrders).Choice!.Orders
+            .Where(o => o.Action == BattleAction.Defend)
+            .Select(o => o.Maneuver!.Name);
+
+        Assert.Equal(["Loop", "Descend", "Roll", "Accelerate", "Look"], names);
+    }
+
+
+
+    [Fact]
     public void Without_SHELL_only_the_gun_is_offered()
     {
         var state = Enumerable.Range(1, 500)
