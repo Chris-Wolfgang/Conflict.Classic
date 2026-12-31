@@ -24,6 +24,10 @@
                 {
                     <span class="quota">Units used: @quota.Used of @quota.Limit</span>
                 }
+                @if (Service.EnemyOrder is { } order)
+                {
+                    <span class="enemy-order">@Service.EnemySide is building: @s.Catalog.Get(order.TypeId).Name</span>
+                }
             </div>
             @if (s.Phase == GamePhase.GameOver)
             {
@@ -48,6 +52,7 @@
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
             <p>The level sets how many F.P. each side starts with.</p>
             @BattleModePicker
+            @EnemyBuildsPicker
             @MissionFilePicker
         </div>
     }
@@ -187,6 +192,7 @@
                         }
                     </div>
                     @BattleModePicker
+                    @EnemyBuildsPicker
                 }
             </aside>
         </div>
@@ -247,6 +253,18 @@
                 @onchange="e => Service.CommandsBattles = OwnOrders.Equals(e.Value)">
             <option value="@Automatic">automatic</option>
             <option value="@OwnOrders">I give the orders</option>
+        </select>
+    </label>;
+
+    private const string Shown = "shown";
+    private const string Hidden = "hidden";
+
+    private RenderFragment EnemyBuildsPicker => @<label class="battle-mode enemy-builds">
+        Enemy builds
+        <select value="@(Service.ShowsEnemyBuilds ? Shown : Hidden)"
+                @onchange="e => Service.ShowsEnemyBuilds = Shown.Equals(e.Value)">
+            <option value="@Shown">shown</option>
+            <option value="@Hidden">hidden</option>
         </select>
     </label>;
 
