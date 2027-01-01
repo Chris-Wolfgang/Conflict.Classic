@@ -173,9 +173,9 @@ public class ComponentTests : BunitContext
 
         var commander = Render<UnitGlyph>(p => p.Add(x => x.Unit, state.Units[TestGame.RedCommander]));
         Assert.Equal(["T-80", "H"], commander.FindAll("text").Select(t => t.TextContent));
-        Assert.Equal("8.0", commander.Find("text").GetAttribute("font-size"));
+        Assert.Equal("7.0", commander.Find("text").GetAttribute("font-size"));
 
         var kc135 = state.Units[TestGame.BlueTank] with { Type = state.Catalog.Get("kc135") };
-        Assert.Equal("6.5", Render<UnitGlyph>(p => p.Add(x => x.Unit, kc135)).Find("text").GetAttribute("font-size"));
+        Assert.Equal("5.6", Render<UnitGlyph>(p => p.Add(x => x.Unit, kc135)).Find("text").GetAttribute("font-size"));
     }
 }

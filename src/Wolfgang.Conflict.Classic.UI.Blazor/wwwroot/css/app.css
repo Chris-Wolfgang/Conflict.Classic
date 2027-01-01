@@ -12,7 +12,13 @@ html, body {
     padding: 0;
     background: #000;
     color: #e0e0e0;
-    font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+
+/* Not on html too: its font size is what every rem is measured in. */
+body {
+    font: 0.75rem / 1.6 var(--pixel-font);
+    /* The font has one weight; a browser would smear it to fake others. */
+    font-synthesis: none;
 }
 
 main {
@@ -35,7 +41,7 @@ h1 {
 .game-header .status {
     display: flex;
     gap: 1.5rem;
-    font-size: 0.95rem;
+    font-size: 0.75rem;
     color: #cfd2d8;
 }
 
@@ -231,8 +237,7 @@ h1 {
 .attack-confirm h2 {
     color: #e86048;
     margin: 0 0 0.4rem 0;
-    font-size: 1.05rem;
-    letter-spacing: 0.06em;
+    font-size: 0.75rem;
 }
 
 .attack-confirm p { margin: 0.2rem 0; }
@@ -242,15 +247,15 @@ h1 {
 .attack-confirm .damage, .attack-confirm .shells { font-size: 0.625rem; }
 .attack-confirm .controls { margin-top: 0.5rem; }
 
-.battle h2 { color: #e86048; margin: 0 0 0.4rem 0; font-size: 1.05rem; }
-.battle h3 { margin: 0.6rem 0 0.3rem 0; font-size: 0.9rem; }
+.battle h2 { color: #e86048; margin: 0 0 0.4rem 0; font-size: 0.75rem; }
+.battle h3 { margin: 0.6rem 0 0.3rem 0; font-size: 0.625rem; }
 .battle .blue { color: #6890e8; }
 .battle .red { color: #e86060; }
 .battle .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .battle .orders .action-button { padding: 0.35rem 0.6rem; }
 .battle .orders .action-button > * { display: block; }
 .battle .chances { font-size: 0.5rem; }
-.battle .hint, .battle .rounds { font-size: 0.8rem; }
+.battle .hint, .battle .rounds { font-size: 0.625rem; }
 .battle .rounds { padding-left: 1.4rem; }
 
 .board-and-panel {
@@ -266,14 +271,13 @@ h1 {
     border: 2px solid #1c2030;
     padding: 0.75rem 1rem;
     color: #cfd2d8;
-    font-size: 0.9rem;
+    font-size: 0.625rem;
 }
 
 .side-panel h2 {
     color: #fce19c;
     margin: 0 0 0.5rem 0;
-    font-size: 1.1rem;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
 }
 
 .side-panel .unit-stats {
@@ -318,14 +322,13 @@ h1 {
 .game-over .red  { color: #e86060; }
 
 .unit-cue-card {
-    font-family: Consolas, monospace;
     background: #14182a;
     border: 2px solid #fce19c;
     border-radius: 4px;
     padding: 4px 6px;
     color: #e8e8e8;
-    font-size: 10px;
-    line-height: 1.35;
+    font-size: 7px;
+    line-height: 1.6;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
     pointer-events: none;
 }
@@ -336,7 +339,7 @@ h1 {
 .unit-cue-card .cue-name {
     font-weight: 700;
     color: #fce19c;
-    font-size: 11px;
+    font-size: 8px;
 }
 
 .unit-cue-card .cue-sub {
@@ -415,9 +418,8 @@ h1 {
 
 .production-header h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 0.75rem;
     color: #fce18c;
-    letter-spacing: 0.05em;
 }
 
 .production-funds {
@@ -480,7 +482,7 @@ h1 {
 }
 
 .slot-empty-marker {
-    font-size: 1.4rem;
+    font-size: 0.75rem;
     color: #444;
 }
 
@@ -493,7 +495,7 @@ h1 {
 
 .production-hint {
     color: #a0a0c0;
-    font-size: 0.85rem;
+    font-size: 0.625rem;
 }
 
 .footer-buttons {
@@ -576,8 +578,7 @@ h1 {
     display: flex;
     justify-content: space-between;
     color: #a0a0c0;
-    font-size: 0.8rem;
-    letter-spacing: 0.05em;
+    font-size: 0.625rem;
     margin-bottom: 0.3rem;
     text-transform: uppercase;
 }
@@ -589,9 +590,8 @@ h1 {
 .event-log-scroll {
     max-height: 220px;
     overflow-y: auto;
-    font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
-    font-size: 0.8rem;
-    line-height: 1.4;
+    font-size: 0.625rem;
+    line-height: 1.6;
     color: #d0d0e0;
 }
 
