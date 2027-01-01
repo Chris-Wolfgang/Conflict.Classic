@@ -59,9 +59,14 @@
     else
     {
         <div class="board-and-panel">
-            <HexBoardSvg State="Service.CurrentState"
-                         SelectedUnitId="Service.SelectedUnitId"
-                         OnHexClick="HandleHexClick" />
+            <div class="board-area">
+                <BoardZoom />
+                <div class="board-view">
+                    <HexBoardSvg State="Service.CurrentState"
+                                 SelectedUnitId="Service.SelectedUnitId"
+                                 OnHexClick="HandleHexClick" />
+                </div>
+            </div>
 
             @if (Service.OpenedFactory is { } fac)
             {

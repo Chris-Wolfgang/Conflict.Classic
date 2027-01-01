@@ -1,0 +1,80 @@
+@using System.Globalization
+@implements IDisposable
+@inject IJSRuntime Js
+
+@*
+    The zoom buttons above the board. The element right after this bar is the
+    window the board scrolls in; wwwroot/js/board-zoom.js resizes the board in
+    it. The board is not drawn again when the zoom changes, which keeps a pinch
+    smooth on a phone.
+*@
+
+<div class="board-zoom" role="group" aria-label="Zoom" @ref="_bar">
+    <button type="button" class="zoom-out" aria-label="Zoom out" disabled="@(_zoom <= Smallest)" @onclick="ZoomOutAsync">&minus;</button>
+    <span class="zoom-level" aria-live="polite">@_zoom.ToString("0%", CultureInfo.InvariantCulture)</span>
+    <button type="button" class="zoom-in" aria-label="Zoom in" disabled="@(_zoom >= Largest)" @onclick="ZoomInAsync">+</button>
+    <button type="button" class="zoom-fit" disabled="@IsAt(WholeMap)" @onclick="() => SetAsync(WholeMap)">Fit</button>
+</div>
+
+@code {
+    /// <summary>The zoom at which the board is as wide as its place on the page.</summary>
+    private const double WholeMap = 1.0;
+
+    /// <summary>A pinch can stop anywhere; within half a percent it counts as being at a step.</summary>
+    private const double Tolerance = 0.005;
+
+    private static readonly double[] Steps = [0.5, 0.75, WholeMap, 1.5, 2.0, 3.0, 4.0];
+
+    private static double Smallest => Steps[0];
+    private static double Largest => Steps[^1];
+
+    private ElementReference _bar;
+    private DotNetObjectReference<BoardZoom>? _self;
+    private double _zoom = WholeMap;
+
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("conflictBoardZoom.attach", _bar, _self, Smallest, Largest);
+        }
+    }
+
+
+
+    /// <summary>Shows the zoom the player reached with a pinch or with Ctrl and the mouse wheel.</summary>
+    /// <param name="zoom">The new zoom, where 1 shows the whole width of the map.</param>
+    [JSInvokable]
+    public void ShowZoom(double zoom)
+    {
+        _zoom = zoom;
+        StateHasChanged();
+    }
+
+
+
+    private Task ZoomInAsync() => SetAsync(Steps.First(s => s > _zoom + Tolerance || s >= Largest));
+
+
+
+    private Task ZoomOutAsync() => SetAsync(Steps.Last(s => s < _zoom - Tolerance || s <= Smallest));
+
+
+
+    private async Task SetAsync(double zoom)
+    {
+        _zoom = zoom;
+        await Js.InvokeVoidAsync("conflictBoardZoom.set", _bar, zoom);
+    }
+
+
+
+    private bool IsAt(double zoom) => Math.Abs(_zoom - zoom) < Tolerance;
+
+
+
+    public void Dispose() => _self?.Dispose();
+}
