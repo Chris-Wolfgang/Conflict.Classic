@@ -13,6 +13,16 @@ namespace Wolfgang.Conflict.Classic.UI.Blazor.Tests;
 
 public class ComponentTests : BunitContext
 {
+    private const string PaintLand = "conflictLandPainter.paint";
+
+    private readonly JSRuntimeInvocationHandler<string?> _landPainter;
+
+
+
+    public ComponentTests() => _landPainter = JSInterop.Setup<string?>(PaintLand, _ => true);
+
+
+
     private IRenderedComponent<HexBoardSvg> RenderBoard(GameState state, UnitId? selected = null, Action<HexCoord>? onClick = null)
         => Render<HexBoardSvg>(p => p
             .Add(x => x.State, state)
@@ -35,6 +45,77 @@ public class ComponentTests : BunitContext
         Assert.Equal(4, board.FindComponents<BuildingGlyph>().Count);
         Assert.Equal(5, board.FindComponents<UnitGlyph>().Count);
         Assert.Empty(board.FindAll("polygon[fill-opacity]"));
+    }
+
+
+
+    [Fact]
+    public async Task The_painted_land_takes_the_place_of_the_drawn_hexes_when_it_is_ready()
+    {
+        var board = RenderBoard(await TestGame.CreateAsync(), TestGame.BlueTank);
+        var marks = board.FindAll("polygon[fill-opacity]").Count;
+
+        Assert.Empty(board.FindAll("image"));
+        Assert.Equal(24, board.FindComponents<HexTile>().Count);
+
+        _landPainter.SetResult("blob:land");
+
+        board.WaitForAssertion(() => Assert.Equal("blob:land", board.Find("image.land-picture").GetAttribute("href")));
+        Assert.Empty(board.FindComponents<HexTile>());
+        Assert.Equal(24, board.FindAll(".hex-line").Count);
+        Assert.Equal(marks, board.FindAll("polygon[fill-opacity]").Count);
+        Assert.Equal(5, board.FindComponents<UnitGlyph>().Count);
+
+        board.Render(p => p.Add(x => x.ShowsHexes, value: false));
+        Assert.Empty(board.FindAll(".hex-line"));
+        Assert.Single(JSInterop.Invocations[PaintLand]);
+    }
+
+
+
+    [Fact]
+    public async Task The_painter_gets_the_ground_and_the_buildings_of_the_map()
+    {
+        RenderBoard(await TestGame.CreateAsync());
+
+        var land = Assert.IsType<HexBoardSvg.Land>(JSInterop.Invocations[PaintLand].Single().Arguments[0]);
+
+        Assert.Equal((8, 3, 375.0), (land.Width, land.Height, land.BoardWidth));
+        Assert.Equal(24, land.Tiles.Length);
+        Assert.Equal(4, land.Tiles.Count(t => t.HasBuilding));
+        Assert.All(land.Tiles, t => Assert.True(Enum.TryParse<Terrain>(t.Terrain, out _)));
+    }
+
+
+
+    [Fact]
+    public async Task The_drawn_hexes_stay_when_the_browser_cannot_paint_the_land()
+    {
+        var board = RenderBoard(await TestGame.CreateAsync());
+
+        _landPainter.SetResult(result: null);
+        board.Render();
+
+        Assert.Empty(board.FindAll("image"));
+        Assert.Equal(24, board.FindComponents<HexTile>().Count);
+    }
+
+
+
+    [Fact]
+    public async Task A_picture_that_is_ready_too_late_does_not_show_under_another_map()
+    {
+        var board = RenderBoard(await TestGame.CreateAsync());
+        var next = JSInterop.Setup<string?>(PaintLand, _ => true);
+        var other = await TestGame.CreateAsync();
+        board.Render(p => p.Add(x => x.State, other));
+
+        _landPainter.SetResult("blob:first");
+        board.Render();
+        Assert.Empty(board.FindAll("image"));
+
+        next.SetResult("blob:second");
+        board.WaitForAssertion(() => Assert.Equal("blob:second", board.Find("image").GetAttribute("href")));
     }
 
 
