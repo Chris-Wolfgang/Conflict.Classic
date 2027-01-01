@@ -15,6 +15,7 @@ public class AiPhaseTests
         var state = await TestGame.CreateAsync();
         return new ConflictService(new FakeJsRuntime(), ai, clock ?? new FakeClock())
         {
+            CommandsBattles = false,
             CurrentState = change is null ? state : change(state),
         };
     }
@@ -254,7 +255,7 @@ public class AiPhaseTests
     [Fact]
     public async Task The_real_AI_plays_its_turn_and_hands_it_back()
     {
-        var service = new ConflictService(new FakeJsRuntime(), new OriginalAiStrategy(), new FakeClock());
+        var service = new ConflictService(new FakeJsRuntime(), new OriginalAiStrategy(), new FakeClock()) { CommandsBattles = false };
         await service.StartMissionAsync(seed: 1);
 
         await service.EndTurnAsync();

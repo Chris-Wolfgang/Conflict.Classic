@@ -161,7 +161,7 @@ public sealed class ConflictService
     /// True if the player gives the orders in battles, as in the original game's
     /// NORMAL mode; false if units fight on their own, as in its AUTO mode.
     /// </summary>
-    public bool CommandsBattles { get; set; }
+    public bool CommandsBattles { get; set; } = true;
 
     /// <summary>The battle the player is fighting now, until <see cref="CloseBattle"/>.</summary>
     public CommandedBattle? Battle { get; private set; }

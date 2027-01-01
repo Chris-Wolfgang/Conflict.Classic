@@ -176,6 +176,20 @@ public class CommandedBattleTests : BunitContext
 
 
     [Fact]
+    public void Giving_the_orders_is_the_first_choice_and_the_default()
+    {
+        Services.AddSingleton(new ConflictService(new FakeJsRuntime()));
+
+        var choices = Render<Game>().FindAll(".battle-mode label");
+
+        Assert.Equal(["I give the orders", "automatic"], choices.Select(c => c.TextContent.Trim()));
+        Assert.True(choices[0].QuerySelector("input")!.HasAttribute("checked"));
+        Assert.False(choices[1].QuerySelector("input")!.HasAttribute("checked"));
+    }
+
+
+
+    [Fact]
     public async Task The_page_leads_through_a_whole_battle()
     {
         var service = Service(await TestGame.CreateAsync());
@@ -184,7 +198,7 @@ public class CommandedBattleTests : BunitContext
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
 
-        page.Find(".battle-mode select").Change("orders");
+        page.Choose(".battle-mode", "I give the orders");
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(new HexCoord(4, 0));
         page.FindAll("button").Single(b => string.Equals(b.TextContent.Trim(), "Start the battle", StringComparison.Ordinal)).Click();

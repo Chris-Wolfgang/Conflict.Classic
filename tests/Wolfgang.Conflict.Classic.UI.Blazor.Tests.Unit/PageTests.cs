@@ -23,7 +23,7 @@ public class PageTests : BunitContext
 
     private ConflictService AddService(GameState? state = null)
     {
-        var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CurrentState = state };
+        var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CommandsBattles = false, CurrentState = state };
         Services.AddSingleton(service);
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         return service;
@@ -110,15 +110,15 @@ public class PageTests : BunitContext
 
     [Theory]
     [InlineData(null, "Blue F.P.: 5000", "Red F.P.: 10000")]
-    [InlineData("Two", "Blue F.P.: 2000", "Red F.P.: 8000")]
-    [InlineData("Three", "Blue F.P.: 0", "Red F.P.: 5000")]
+    [InlineData("2", "Blue F.P.: 2000", "Red F.P.: 8000")]
+    [InlineData("3", "Blue F.P.: 0", "Red F.P.: 5000")]
     public void The_chosen_level_sets_the_starting_F_P(string? level, string blue, string red)
     {
         AddService();
         var page = Render<Game>();
         if (level is not null)
         {
-            page.Find(".level-picker select").Change(level);
+            page.Choose(".level-picker", level);
         }
 
         Button(page, "Start Mission 01").Click();
@@ -134,7 +134,7 @@ public class PageTests : BunitContext
     {
         var service = AddService();
         var page = Render<Game>();
-        page.Find(".units-picker select").Change("few");
+        page.Choose(".units-picker", "3");
         Button(page, "Start Mission 01").Click();
         page.WaitForElement("svg.hex-board");
         Assert.Equal("Units used: 0 of 3", page.Find(".quota").TextContent);
@@ -163,7 +163,7 @@ public class PageTests : BunitContext
         var service = AddService();
         service.UnitsPerTurn = 3;
         var page = Render<Game>();
-        page.Find(".units-picker select").Change("all");
+        page.Choose(".units-picker", "all");
         Button(page, "Start Mission 01").Click();
         page.WaitForElement("svg.hex-board");
 
@@ -181,9 +181,9 @@ public class PageTests : BunitContext
         var page = Render<Game>();
 
         Assert.StartsWith("Red is building: ", page.Find(".enemy-order").TextContent, StringComparison.Ordinal);
-        page.Find(".enemy-builds select").Change("hidden");
+        page.Choose(".enemy-builds", "hidden");
         Assert.Empty(page.FindAll(".enemy-order"));
-        page.Find(".enemy-builds select").Change("shown");
+        page.Choose(".enemy-builds", "shown");
         Assert.Single(page.FindAll(".enemy-order"));
     }
 
