@@ -196,6 +196,7 @@ public class CommandedBattleTests : BunitContext
         service.CommandsBattles = false;
         Services.AddSingleton(service);
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
+        JSInterop.Setup<string?>("conflictLandPainter.paint", _ => true).SetResult(result: null);
         var page = Render<Game>();
 
         page.Choose(".battle-mode", "I give the orders");

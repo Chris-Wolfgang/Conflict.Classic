@@ -26,6 +26,7 @@ public class PageTests : BunitContext
         var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CommandsBattles = false, CurrentState = state };
         Services.AddSingleton(service);
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
+        JSInterop.Setup<string?>("conflictLandPainter.paint", _ => true).SetResult(result: null);
         return service;
     }
 

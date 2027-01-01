@@ -106,6 +106,7 @@ public class TwoPlayerTests : BunitContext
         service.TwoPlayers = false;
         Services.AddSingleton(service);
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
+        JSInterop.Setup<string?>("conflictLandPainter.paint", _ => true).SetResult(result: null);
         var page = Render<Game>();
 
         page.Choose(".players-picker", "a second player");

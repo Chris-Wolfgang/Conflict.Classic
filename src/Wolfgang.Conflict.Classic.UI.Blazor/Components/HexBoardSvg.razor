@@ -6,11 +6,16 @@
 @using Wolfgang.Conflict.Classic.Engine.Units
 @using Wolfgang.Conflict.Classic.UI.Blazor.Rendering
 @implements IHandleEvent
+@inject IJSRuntime Js
 
 @*
     Top-level board renderer. Walks the map in z-order: terrain ->
     movement/attack overlays -> buildings -> units -> selection ring.
     Each hex is also a transparent click target.
+
+    The land is painted by wwwroot/js/land-painter.js. That takes a moment, so
+    the drawn hexes show until the picture is there, and stay where the browser
+    cannot make one.
 *@
 
 @{
@@ -29,20 +34,49 @@
     <rect width="100%" height="100%" fill="@NesPalette.Background" />
 
     @* Layer 1: terrain *@
-    @foreach (var (coord, tile) in OrderedTiles())
+    @if (_landPicture is null)
     {
-        var centre = HexLayout.Centre(coord);
-        <HexTile Tile="tile" Points="@HexLayout.PolygonPoints(centre)" Cx="centre.X" Cy="centre.Y" IsOutlined="ShowsHexes" />
+        @foreach (var (coord, tile) in OrderedTiles())
+        {
+            var centre = HexLayout.Centre(coord);
+            <HexTile Tile="tile" Points="@HexLayout.PolygonPoints(centre)" Cx="centre.X" Cy="centre.Y" IsOutlined="ShowsHexes" />
+        }
+    }
+    else
+    {
+        <image class="land-picture" href="@_landPicture"
+               width="@(size.Width.ToString("F2", Inv))" height="@(size.Height.ToString("F2", Inv))"
+               preserveAspectRatio="none" pointer-events="none" />
+        @if (ShowsHexes)
+        {
+            @foreach (var (coord, _) in OrderedTiles())
+            {
+                <polygon class="hex-line" points="@HexLayout.PolygonPoints(HexLayout.Centre(coord))"
+                         fill="none" stroke="#000000" stroke-opacity="0.3" stroke-width="1"
+                         pointer-events="none" />
+            }
+        }
     }
 
     @* Layer 2: movement and attack overlays *@
     @foreach (var hex in _reachable)
     {
         var centre = HexLayout.Centre(hex);
-        <polygon points="@HexLayout.PolygonPoints(centre)"
-                 fill="@NesPalette.BlueSide" fill-opacity="0.30"
-                 stroke="@NesPalette.BlueSide" stroke-width="1.2"
-                 pointer-events="none" />
+        @if (_landPicture is null)
+        {
+            <polygon points="@HexLayout.PolygonPoints(centre)"
+                     fill="@NesPalette.BlueSide" fill-opacity="0.30"
+                     stroke="@NesPalette.BlueSide" stroke-width="1.2"
+                     pointer-events="none" />
+        }
+        else
+        {
+            @* Blue would look like water here *@
+            <polygon points="@HexLayout.PolygonPoints(centre)"
+                     fill="#FFFFFF" fill-opacity="0.16"
+                     stroke="#DFF3FF" stroke-width="1.4"
+                     pointer-events="none" />
+        }
     }
     @foreach (var hex in _attackable)
     {
@@ -111,6 +145,9 @@
 
     private UnitHoverCard? _hoverCard;
 
+    private MapDefinition? _landMap;
+    private string? _landPicture;
+
     private GameState? _overlayState;
     private UnitId? _overlayUnitId;
     private HashSet<HexCoord> _reachable = [];
@@ -118,6 +155,11 @@
 
     protected override void OnParametersSet()
     {
+        if (!ReferenceEquals(_landMap, State.Map))
+        {
+            _landPicture = null;
+        }
+
         if (ReferenceEquals(_overlayState, State) && _overlayUnitId == SelectedUnitId)
         {
             return;
@@ -128,6 +170,44 @@
         _reachable = ReachableSet();
         _attackable = AttackableSet();
     }
+
+    /// <summary>Has the land painted the first time a map is shown.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var map = State.Map;
+        if (ReferenceEquals(_landMap, map))
+        {
+            return;
+        }
+
+        _landMap = map;
+        var picture = await Js.InvokeAsync<string?>("conflictLandPainter.paint", LandOf(map));
+
+        // The player may have opened another map in the meantime.
+        if (picture is not null && ReferenceEquals(State.Map, map))
+        {
+            _landPicture = picture;
+            StateHasChanged();
+        }
+    }
+
+    private static Land LandOf(MapDefinition map)
+    {
+        var size = HexLayout.BoardSize(map.Width, map.Height);
+        return new Land
+        (
+            map.Width,
+            map.Height,
+            size.Width,
+            size.Height,
+            [.. map.Tiles.Select(t => new LandTile(t.Key.Q, t.Key.R, t.Value.Terrain.ToString(), t.Value.Building is not null))]
+        );
+    }
+
+    /// <summary>What the painter needs to know about a map.</summary>
+    internal sealed record Land(int Width, int Height, double BoardWidth, double BoardHeight, LandTile[] Tiles);
+
+    internal sealed record LandTile(int Q, int R, string Terrain, bool HasBuilding);
 
     /// <summary>
     /// Runs the event handler without the re-render Blazor would do after it.
