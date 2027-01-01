@@ -23,7 +23,7 @@ public class PageTests : BunitContext
 
     private ConflictService AddService(GameState? state = null)
     {
-        var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CurrentState = state };
+        var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CommandsBattles = false, CurrentState = state };
         Services.AddSingleton(service);
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         return service;

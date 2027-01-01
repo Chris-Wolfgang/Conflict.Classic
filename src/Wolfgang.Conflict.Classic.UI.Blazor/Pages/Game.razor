@@ -252,7 +252,7 @@
                                                        Options="Levels"
                                                        @bind-Value="_level" />;
 
-    private static readonly (bool Value, string Text)[] BattleModes = [(false, "automatic"), (true, "I give the orders")];
+    private static readonly (bool Value, string Text)[] BattleModes = [(true, "I give the orders"), (false, "automatic")];
 
     private RenderFragment BattleModePicker => @<MenuChoice Class="battle-mode"
                                                             Label="Battles"
