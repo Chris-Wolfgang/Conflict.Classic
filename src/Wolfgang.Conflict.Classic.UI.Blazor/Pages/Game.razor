@@ -33,9 +33,11 @@
             {
                 <div class="game-over">
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
-                    @LevelPicker
-                    @PlayersPicker
-                    @UnitsPicker
+                    <div class="settings">
+                        @LevelPicker
+                        @PlayersPicker
+                        @UnitsPicker
+                    </div>
                     <button class="start-button" @onclick="StartAsync">@(Title == Service.MissionName ? "Play again" : $"Start {Service.MissionName}")</button>
                     @MissionFilePicker
                 </div>
@@ -46,13 +48,15 @@
     @if (Service.CurrentState is null)
     {
         <div class="start-screen">
-            @LevelPicker
-            @PlayersPicker
-            @UnitsPicker
+            <div class="settings">
+                @LevelPicker
+                <p class="setting-note">The level sets how many F.P. each side starts with.</p>
+                @PlayersPicker
+                @UnitsPicker
+                @BattleModePicker
+                @EnemyBuildsPicker
+            </div>
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
-            <p>The level sets how many F.P. each side starts with.</p>
-            @BattleModePicker
-            @EnemyBuildsPicker
             @MissionFilePicker
         </div>
     }

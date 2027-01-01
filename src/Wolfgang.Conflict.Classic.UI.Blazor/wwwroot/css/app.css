@@ -11,6 +11,8 @@ main {
 }
 
 h1 {
+    /* Small enough for a mission's name to fit on one line of a phone. */
+    font-size: clamp(1rem, 5.2vw, 2rem);
     color: #fce19c;
     letter-spacing: 0.1em;
 }
@@ -97,11 +99,86 @@ h1 {
 
 .start-button { padding: 0.75rem 1.25rem; font-size: 1rem; }
 
-.level-picker { margin-right: 0.75rem; }
+/* Start screen: one column with a setting on each row. */
+.start-screen, .game-over .settings { max-width: 30rem; }
 
-.level-picker select { padding: 0.5rem; font-size: 1rem; }
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
 
-.mission-file { margin-top: 1rem; }
+.start-screen .settings {
+    background: #14182a;
+    border: 2px solid #1c2030;
+    padding: 1rem;
+}
+
+.game-over .settings { margin-top: 0.75rem; }
+
+.settings label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin: 0;
+}
+
+.settings label select {
+    box-sizing: border-box;
+    flex: 0 0 14rem;
+    min-height: 2.75rem;
+    padding: 0.5rem;
+    background: #1c2030;
+    color: #e8e8e8;
+    border: 2px solid #5c6478;
+    font-family: inherit;
+    font-size: 1rem;
+}
+
+.settings .setting-note {
+    margin: -0.4rem 0 0;
+    color: #8a90a4;
+    font-size: 0.85rem;
+}
+
+.start-screen .start-button { width: 100%; }
+
+.mission-file {
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+}
+
+.mission-file input {
+    display: block;
+    max-width: 100%;
+    margin-top: 0.4rem;
+    font: inherit;
+}
+
+.mission-file input::file-selector-button {
+    min-height: 2.75rem;
+    margin-right: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: #1c2030;
+    color: #e8e8e8;
+    border: 2px solid #5c6478;
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    /* No room for the longest name and choice side by side. */
+    .settings label {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .settings label select { flex: none; width: 100%; }
+
+    .start-button { padding: 0.75rem 0.25rem; font-size: 0.95rem; }
+}
 
 .mission-file .file-error { color: #ff9080; }
 
