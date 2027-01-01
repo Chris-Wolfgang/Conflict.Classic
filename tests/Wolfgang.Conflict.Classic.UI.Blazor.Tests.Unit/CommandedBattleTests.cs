@@ -184,7 +184,7 @@ public class CommandedBattleTests : BunitContext
         JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
 
-        page.Find(".battle-mode select").Change("orders");
+        page.Choose(".battle-mode", "I give the orders");
         service.OnHexClicked(new HexCoord(3, 0));
         service.OnHexClicked(new HexCoord(4, 0));
         page.FindAll("button").Single(b => string.Equals(b.TextContent.Trim(), "Start the battle", StringComparison.Ordinal)).Click();
