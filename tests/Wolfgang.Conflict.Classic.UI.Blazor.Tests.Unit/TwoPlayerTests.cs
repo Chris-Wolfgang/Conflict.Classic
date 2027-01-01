@@ -105,6 +105,7 @@ public class TwoPlayerTests : BunitContext
         var service = Service();
         service.TwoPlayers = false;
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
 
         page.Find(".players-picker select").Change("two");

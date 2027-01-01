@@ -181,6 +181,7 @@ public class CommandedBattleTests : BunitContext
         var service = Service(await TestGame.CreateAsync());
         service.CommandsBattles = false;
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
 
         page.Find(".battle-mode select").Change("orders");

@@ -25,6 +25,7 @@ public class PageTests : BunitContext
     {
         var service = new ConflictService(_js, ScriptedStrategy.Playing(StrategyAction.EndTurn), new FakeClock()) { CurrentState = state };
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         return service;
     }
 
@@ -85,6 +86,24 @@ public class PageTests : BunitContext
         Assert.Equal("Blue's turn", page.Find(".side").TextContent);
         Assert.Contains("Click one of your units", page.Find(".hint").TextContent, StringComparison.Ordinal);
         Assert.Contains("Mission 01: First Strike started at level 1", page.Find(".event-log-line").TextContent, StringComparison.Ordinal);
+    }
+
+
+
+    /// <summary>board-zoom.js looks for the board in the element right after the buttons.</summary>
+    [Fact]
+    public void The_zoom_buttons_stand_right_before_the_window_with_the_board()
+    {
+        AddService();
+        var page = Render<Game>();
+
+        Button(page, "Start Mission 01").Click();
+        page.WaitForElement("svg.hex-board");
+
+        var window = page.Find(".board-zoom").NextElementSibling!;
+        Assert.Equal("board-view", window.ClassName);
+        Assert.Equal("0", window.GetAttribute("tabindex"));
+        Assert.NotNull(window.QuerySelector("svg.hex-board"));
     }
 
 
