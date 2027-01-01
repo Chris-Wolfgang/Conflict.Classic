@@ -224,10 +224,8 @@ public class ComponentTests : BunitContext
     [Theory]
     [InlineData(BuildingKind.LandFactory, Side.Blue, false, "land-factory-blue")]
     [InlineData(BuildingKind.LandFactory, Side.Red, true, "destroyed-land-factory-red")]
-    [InlineData(BuildingKind.LandFactory, null, false, "land-factory-neutral")]
     [InlineData(BuildingKind.AirFactory, Side.Red, false, "air-factory-red")]
     [InlineData(BuildingKind.AirFactory, Side.Blue, true, "destroyed-air-factory-blue")]
-    [InlineData(BuildingKind.AirFactory, null, true, "destroyed-air-factory-neutral")]
     [InlineData(BuildingKind.Airport, null, false, "airport")]
     public void A_picture_shows_what_the_building_is_and_whose(BuildingKind kind, Side? owner, bool destroyed, string picture)
     {
@@ -263,7 +261,7 @@ public class ComponentTests : BunitContext
             .Concat
             (
                 from kind in new[] { BuildingKind.LandFactory, BuildingKind.AirFactory }
-                from owner in new Side?[] { Side.Blue, Side.Red, null }
+                from owner in new[] { Side.Blue, Side.Red }
                 from destroyed in new[] { false, true }
                 select RenderBuilding(kind, owner, destroyed)
             )
@@ -271,7 +269,7 @@ public class ComponentTests : BunitContext
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(17, shown.Count);
+        Assert.Equal(13, shown.Count);
         Assert.All(shown, picture => Assert.True(File.Exists(Path.Combine(folder, picture)), picture));
     }
 

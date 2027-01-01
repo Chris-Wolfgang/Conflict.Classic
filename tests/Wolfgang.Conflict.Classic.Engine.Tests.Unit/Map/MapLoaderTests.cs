@@ -251,4 +251,21 @@ public class MapLoaderTests
     {
         Assert.Throws<ArgumentException>("json", () => MapLoader.LoadFromJson(json));
     }
+
+
+
+    [Theory]
+    [InlineData("LandFactory")]
+    [InlineData("AirFactory")]
+    public void A_factory_without_an_owner_is_refused(string factory)
+    {
+        static string Map(string building, string owner)
+            => $$"""{ "name": "m", "width": 1, "height": 1, "tiles": [ { "q": 0, "r": 0, "terrain": "Plains", "building": "{{building}}", "owner": {{owner}} } ] }""";
+
+        var refused = Assert.Throws<ArgumentException>(() => MapLoader.LoadFromJson(Map(factory, "null")));
+        Assert.Contains("The factory at (0,0) has no 'owner'", refused.Message, StringComparison.Ordinal);
+
+        Assert.Equal(Side.Red, MapLoader.LoadFromJson(Map(factory, "\"Red\"")).Tiles[new HexCoord(0, 0)].Owner);
+        Assert.Null(MapLoader.LoadFromJson(Map("City", "null")).Tiles[new HexCoord(0, 0)].Owner);
+    }
 }
