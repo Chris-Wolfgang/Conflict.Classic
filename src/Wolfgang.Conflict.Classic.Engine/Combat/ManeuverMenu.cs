@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Wolfgang.Conflict.Classic.Engine.Units;
 
 namespace Wolfgang.Conflict.Classic.Engine.Combat;
 
@@ -24,10 +25,26 @@ internal sealed record ManeuverMenu(
         : [CounterAttack, Hide, Extra, AgainstSpecial, AgainstGun, Search];
 
     public static ManeuverMenu Aircraft { get; } = new(Maneuver.Loop, Maneuver.Descend, Maneuver.Roll, Maneuver.Accelerate, Maneuver.Look);
-    public static ManeuverMenu AircraftWithChaff { get; } = Aircraft with { AgainstSpecial = Maneuver.Chaff, Extra = Maneuver.Roll };
-    public static ManeuverMenu AircraftWithJammer { get; } = Aircraft with { AgainstSpecial = Maneuver.Jam, Extra = Maneuver.Roll };
     public static ManeuverMenu LowFlier { get; } = new(Maneuver.Turn, Maneuver.Descend, Maneuver.Swing, Maneuver.Accelerate, Maneuver.Look);
     public static ManeuverMenu Vehicle { get; } = new(Maneuver.Turn, Maneuver.Hide, Maneuver.Move, Maneuver.Adjust, Maneuver.Look);
-    public static ManeuverMenu VehicleWithSmoke { get; } = Vehicle with { AgainstSpecial = Maneuver.Smoke, Extra = Maneuver.Move };
     public static ManeuverMenu Soldiers { get; } = Vehicle with { CounterAttack = Maneuver.TakeCover };
+
+
+
+    /// <summary>
+    /// Returns this menu with <paramref name="defense"/> as the way to avoid a special weapon.
+    /// The maneuver it replaces stays on the menu for a player who gives the orders.
+    /// </summary>
+    public ManeuverMenu With(SpecialDefense defense) => defense switch
+    {
+        SpecialDefense.Smoke => Replacing(Maneuver.Smoke),
+        SpecialDefense.Chaff => Replacing(Maneuver.Chaff),
+        SpecialDefense.Jam => Replacing(Maneuver.Jam),
+        _ => this,
+    };
+
+
+
+    private ManeuverMenu Replacing(Maneuver againstSpecial)
+        => this with { AgainstSpecial = againstSpecial, Extra = AgainstSpecial };
 }
