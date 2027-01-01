@@ -17,7 +17,7 @@ public class ConflictServiceTests
     private async Task<ConflictService> CreateAsync(Func<GameState, GameState>? change = null)
     {
         var state = await TestGame.CreateAsync();
-        return new ConflictService(_js) { CurrentState = change is null ? state : change(state), ShowsBattles = false };
+        return new ConflictService(_js) { CommandsBattles = false, ShowsBattles = false, CurrentState = change is null ? state : change(state) };
     }
 
 

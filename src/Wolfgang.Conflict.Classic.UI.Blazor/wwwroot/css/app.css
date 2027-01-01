@@ -1,9 +1,24 @@
+@font-face {
+    font-family: "Conflict Pixel";
+    src: url("../fonts/conflict-pixel.woff") format("woff");
+}
+
+:root {
+    --pixel-font: "Conflict Pixel", ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+
 html, body {
     margin: 0;
     padding: 0;
     background: #000;
     color: #e0e0e0;
-    font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+
+/* Not on html too: its font size is what every rem is measured in. */
+body {
+    font: 0.75rem / 1.6 var(--pixel-font);
+    /* The font has one weight; a browser would smear it to fake others. */
+    font-synthesis: none;
 }
 
 main {
@@ -11,12 +26,9 @@ main {
 }
 
 h1 {
+    /* Small enough for a mission's name to fit on one line of a phone. */
+    font: clamp(0.7rem, 3.7vw, 2rem) / 1.5 var(--pixel-font);
     color: #fce19c;
-    letter-spacing: 0.1em;
-}
-
-.game-page {
-    max-width: 1200px;
 }
 
 .game-header {
@@ -29,7 +41,7 @@ h1 {
 .game-header .status {
     display: flex;
     gap: 1.5rem;
-    font-size: 0.95rem;
+    font-size: 0.75rem;
     color: #cfd2d8;
 }
 
@@ -46,52 +58,174 @@ h1 {
     image-rendering: pixelated;
     background: #0a0a18;
     border: 2px solid #1c2030;
-    max-width: 100%;
+    /* At zoom 1 the board fills the place left beside the side panel (its 276px
+       and the 1rem gap) and its own border, on a page of at most 1200px. */
+    width: calc(min(var(--board-width), min(100cqw, 1200px) - 276px - 1rem - 4px) * var(--zoom, 1));
     height: auto;
 }
 
-.start-button, .action-button {
-    background: #3868c0;
-    color: #fff;
-    border: 2px solid #fce19c;
-    padding: 0.5rem 1rem;
-    font-family: inherit;
-    font-size: 0.95rem;
+.board-area {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.board-view {
+    overflow: auto;
+    /* One finger scrolls; board-zoom.js handles two. */
+    touch-action: pan-x pan-y;
+}
+
+.board-view.zoomed { max-height: 85vh; }
+
+.board-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.board-zoom button { min-width: 2.75rem; min-height: 2.75rem; }
+
+.board-zoom .zoom-level { min-width: 3.5rem; text-align: center; font: 0.75rem var(--pixel-font); }
+
+/* Buttons -------------------------------------------------------------- */
+
+/* Set on each element, not on :root, because --frame differs between them. */
+.start-button, .action-button, .board-zoom button, .file-button, .event-log-save,
+.factory-tab, .production-slot, .start-screen .settings, .production-menu {
+    /* A frame of square pixels with its corner pixels left out, as on the NES. */
+    --pixel-frame: 0 -4px 0 var(--frame), 0 4px 0 var(--frame), -4px 0 0 var(--frame), 4px 0 0 var(--frame);
+}
+
+.start-button, .action-button, .board-zoom button, .file-button, .event-log-save {
+    --frame: #fcfcfc;
+    --face: #0058f8;
+    --shade: #0000a8;
+    appearance: none;
+    box-sizing: border-box;
+    margin: 4px;
+    padding: 0.75rem;
+    background: var(--face);
+    color: #fcfcfc;
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--pixel-frame), inset -4px -4px 0 var(--shade);
+    font: 0.75rem / 1.5 var(--pixel-font);
+    text-align: center;
+    text-wrap: balance;
     cursor: pointer;
 }
 
-.start-button { padding: 0.75rem 1.25rem; font-size: 1rem; }
+.start-button:hover:not(:disabled), .action-button:hover:not(:disabled), .board-zoom button:hover:not(:disabled),
+.file-button:hover, .event-log-save:hover { --frame: #f8b800; }
 
-.level-picker { margin-right: 0.75rem; }
+.start-button:focus-visible, .action-button:focus-visible, .board-zoom button:focus-visible,
+.file-button:focus-within, .event-log-save:focus-visible {
+    --frame: #f8b800;
+    outline: none;
+}
 
-.level-picker select { padding: 0.5rem; font-size: 1rem; }
+.start-button:active:not(:disabled), .action-button:active:not(:disabled), .board-zoom button:active:not(:disabled),
+.file-button:active, .event-log-save:active {
+    box-shadow: var(--pixel-frame), inset 4px 4px 0 var(--shade);
+}
 
-.mission-file { margin-top: 1rem; }
-
-.mission-file .file-error { color: #ff9080; }
-
-.start-button:hover, .action-button:hover { background: #4878d0; }
-
-.action-button:disabled {
-    background: #283050;
-    color: #8090a8;
-    border-color: #5c6478;
+.start-button:disabled, .action-button:disabled, .board-zoom button:disabled {
+    --frame: #7c7c7c;
+    --face: #303030;
+    --shade: #181818;
+    color: #a0a0a0;
     cursor: not-allowed;
 }
 
-.action-button.supply {
-    background: #207040;
-    border-color: #3cd44c;
+.start-button { padding: 1rem; }
+
+.action-button.supply { --face: #007800; --shade: #004000; }
+
+.action-button.attack { --face: #c81000; --shade: #680000; }
+
+.board-zoom button, .file-button, .event-log-save { --face: #303030; --shade: #101010; }
+
+/* Menus: the choices stand side by side, with a cursor at the chosen one. */
+.menu-choice { font: 0.75rem / 1.5 var(--pixel-font); }
+
+.menu-name { color: #f8b800; }
+
+.menu-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
 }
 
-.action-button.supply:hover { background: #2a8050; }
-
-.action-button.attack {
-    background: #b03028;
-    border-color: #e86048;
+.menu-options label {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    color: #a8a8a8;
+    cursor: pointer;
 }
 
-.action-button.attack:hover { background: #c83a30; }
+.menu-options label::before { content: "\25BA"; visibility: hidden; margin-right: 0.5em; color: #f83800; }
+
+.menu-options label:has(:checked) { color: #fcfcfc; }
+
+.menu-options label:has(:checked)::before { visibility: visible; }
+
+.menu-options label:hover { color: #f8b800; }
+
+/* The cursor blinks where the keyboard is. */
+.menu-options label:has(:focus-visible)::before { animation: cursor-blink 0.5s steps(2, jump-none) infinite; }
+
+@keyframes cursor-blink { to { opacity: 0; } }
+
+/* Still there for the keyboard and for screen readers. */
+.menu-options input, .file-button input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.side-panel .menu-choice { margin-top: 1rem; }
+
+/* Start screen: one column with a setting on each row. */
+.start-screen, .game-over .settings { max-width: 36rem; }
+
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.start-screen .settings {
+    --frame: #fcfcfc;
+    margin: 4px 4px 1.25rem;
+    padding: 1.25rem;
+    background: #000;
+    box-shadow: var(--pixel-frame), inset 0 0 0 4px #000, inset 0 0 0 8px #0058f8;
+}
+
+.game-over .settings { margin-top: 0.75rem; }
+
+.settings .setting-note {
+    margin: -0.5rem 0 0.25rem;
+    color: #7c7c7c;
+    font: 0.625rem / 1.6 var(--pixel-font);
+}
+
+.start-screen .start-button { width: calc(100% - 8px); }
+
+.mission-file { margin-top: 1.25rem; }
+
+.file-button { display: inline-block; }
+
+@media (min-width: 700px) {
+    .settings .menu-choice, .start-button, .file-button { font-size: 1rem; }
+}
+
+.mission-file .file-error { color: #ff9080; }
 
 .attack-confirm {
     background: #2a1820;
@@ -103,35 +237,32 @@ h1 {
 .attack-confirm h2 {
     color: #e86048;
     margin: 0 0 0.4rem 0;
-    font-size: 1.05rem;
-    letter-spacing: 0.06em;
+    font-size: 0.75rem;
 }
 
 .attack-confirm p { margin: 0.2rem 0; }
 .attack-confirm .blue { color: #6890e8; }
 .attack-confirm .red  { color: #e86060; }
 .attack-confirm .attack > * { display: block; }
-.attack-confirm .shells { font-size: 0.8rem; }
+.attack-confirm .damage, .attack-confirm .shells { font-size: 0.625rem; }
 .attack-confirm .controls { margin-top: 0.5rem; }
 
-.battle h2 { color: #e86048; margin: 0 0 0.4rem 0; font-size: 1.05rem; }
-.battle h3 { margin: 0.6rem 0 0.3rem 0; font-size: 0.9rem; }
+.battle h2 { color: #e86048; margin: 0 0 0.4rem 0; font-size: 0.75rem; }
+.battle h3 { margin: 0.6rem 0 0.3rem 0; font-size: 0.625rem; }
 .battle .blue { color: #6890e8; }
 .battle .red { color: #e86060; }
 .battle .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .battle .orders .action-button { padding: 0.35rem 0.6rem; }
 .battle .orders .action-button > * { display: block; }
-.battle .chances { font-size: 0.7rem; }
-.battle .hint, .battle .rounds { font-size: 0.8rem; }
+.battle .chances { font-size: 0.5rem; }
+.battle .hint, .battle .rounds { font-size: 0.625rem; }
 .battle .rounds { padding-left: 1.4rem; }
-
-.battle-mode { display: block; margin-top: 0.75rem; }
-.battle-mode select { padding: 0.35rem; font-family: inherit; }
 
 .board-and-panel {
     display: flex;
     gap: 1rem;
     align-items: flex-start;
+    container-type: inline-size;
 }
 
 .side-panel {
@@ -140,14 +271,13 @@ h1 {
     border: 2px solid #1c2030;
     padding: 0.75rem 1rem;
     color: #cfd2d8;
-    font-size: 0.9rem;
+    font-size: 0.625rem;
 }
 
 .side-panel h2 {
     color: #fce19c;
     margin: 0 0 0.5rem 0;
-    font-size: 1.1rem;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
 }
 
 .side-panel .unit-stats {
@@ -192,14 +322,13 @@ h1 {
 .game-over .red  { color: #e86060; }
 
 .unit-cue-card {
-    font-family: Consolas, monospace;
     background: #14182a;
     border: 2px solid #fce19c;
     border-radius: 4px;
     padding: 4px 6px;
     color: #e8e8e8;
-    font-size: 10px;
-    line-height: 1.35;
+    font-size: 7px;
+    line-height: 1.6;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
     pointer-events: none;
 }
@@ -210,7 +339,7 @@ h1 {
 .unit-cue-card .cue-name {
     font-weight: 700;
     color: #fce19c;
-    font-size: 11px;
+    font-size: 8px;
 }
 
 .unit-cue-card .cue-sub {
@@ -269,17 +398,16 @@ h1 {
 }
 
 .production-menu {
-    width: min(560px, 92%);
-    background: #14182a;
-    border: 3px solid #3868c0;
-    border-radius: 6px;
-    padding: 1rem 1.25rem;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+    --frame: #fcfcfc;
+    box-sizing: border-box;
+    width: min(600px, 92%);
+    padding: 1.25rem;
+    background: #000;
+    box-shadow: var(--pixel-frame), inset 0 0 0 4px #000, inset 0 0 0 8px var(--side);
+    --side: #0058f8;
 }
 
-.production-menu.red {
-    border-color: #c83030;
-}
+.production-menu.red { --side: #c81000; }
 
 .production-header {
     display: flex;
@@ -290,9 +418,8 @@ h1 {
 
 .production-header h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 0.75rem;
     color: #fce18c;
-    letter-spacing: 0.05em;
 }
 
 .production-funds {
@@ -308,30 +435,31 @@ h1 {
 }
 
 .production-slot {
+    --frame: #7c7c7c;
     appearance: none;
-    background: #1c2030;
-    color: #e8e8e8;
-    border: 2px solid #2a3050;
-    border-radius: 4px;
-    padding: 0.7rem 0.4rem;
+    margin: 4px;
+    padding: 0.7rem 0.25rem;
     min-height: 70px;
+    background: #181818;
+    color: #fcfcfc;
+    border: 0;
+    box-shadow: var(--pixel-frame);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
+    gap: 0.4rem;
     cursor: pointer;
-    font-family: inherit;
-    transition: border-color 0.12s, background 0.12s;
+    font: 0.625rem / 1.4 var(--pixel-font);
 }
 
-.production-slot.affordable:hover:not(:disabled) {
-    border-color: #fce18c;
-    background: #232842;
+.production-slot.affordable:hover:not(:disabled), .production-slot:focus-visible {
+    --frame: #f8b800;
+    outline: none;
 }
 
 .production-slot.empty {
-    background: #0d1018;
+    background: #000;
     color: #555;
 }
 
@@ -343,24 +471,18 @@ h1 {
     opacity: 0.4;
 }
 
-.production-slot.built {
-    border-color: #fce18c;
-    background: #2a2410;
-    box-shadow: 0 0 0 3px rgba(252, 225, 140, 0.45) inset;
-}
-
-.slot-name {
-    font-weight: bold;
-    font-size: 0.95rem;
+.production-slot.built, .production-slot.selected:not(:disabled) {
+    --frame: #f8b800;
+    background: #503000;
 }
 
 .slot-cost {
-    font-size: 0.8rem;
-    color: #a0a0c0;
+    font-size: 0.5rem;
+    color: #a8a8a8;
 }
 
 .slot-empty-marker {
-    font-size: 1.4rem;
+    font-size: 0.75rem;
     color: #444;
 }
 
@@ -373,13 +495,7 @@ h1 {
 
 .production-hint {
     color: #a0a0c0;
-    font-size: 0.85rem;
-}
-
-.production-slot.selected:not(:disabled) {
-    border-color: #fce18c;
-    background: #2a2410;
-    box-shadow: 0 0 0 2px #fce18c inset;
+    font-size: 0.625rem;
 }
 
 .footer-buttons {
@@ -387,18 +503,7 @@ h1 {
     gap: 0.5rem;
 }
 
-.action-button.build {
-    background: #2a4a1c;
-    border: 1px solid #5c8030;
-    color: #e8f0d8;
-}
-
-.action-button.build:disabled {
-    background: #1a1f10;
-    border-color: #303820;
-    color: #555;
-    cursor: default;
-}
+.action-button.build:not(:disabled) { --face: #007800; --shade: #004000; }
 
 .factory-tabs {
     display: flex;
@@ -407,21 +512,23 @@ h1 {
 }
 
 .factory-tab {
+    --frame: #7c7c7c;
     appearance: none;
-    background: #1c2030;
-    color: #a0a0c0;
-    border: 1px solid #2a3050;
-    border-radius: 4px 4px 0 0;
-    padding: 0.4rem 0.9rem;
-    font-family: inherit;
-    font-size: 0.85rem;
+    margin: 4px;
+    padding: 0.6rem;
+    background: #181818;
+    color: #a8a8a8;
+    border: 0;
+    box-shadow: var(--pixel-frame);
+    font: 0.625rem / 1.4 var(--pixel-font);
     cursor: pointer;
 }
 
+.factory-tab:focus-visible { --frame: #f8b800; outline: none; }
+
 .factory-tab.active {
-    background: #2a3050;
-    color: #fce18c;
-    border-color: #fce18c;
+    --frame: #fcfcfc;
+    color: #f8b800;
 }
 
 .factory-tab:disabled {
@@ -456,7 +563,6 @@ h1 {
 
 .production-slot.ai-preview .slot-name {
     color: #d8ffd8;
-    font-size: 1.05rem;
 }
 
 .event-log {
@@ -472,8 +578,7 @@ h1 {
     display: flex;
     justify-content: space-between;
     color: #a0a0c0;
-    font-size: 0.8rem;
-    letter-spacing: 0.05em;
+    font-size: 0.625rem;
     margin-bottom: 0.3rem;
     text-transform: uppercase;
 }
@@ -485,9 +590,8 @@ h1 {
 .event-log-scroll {
     max-height: 220px;
     overflow-y: auto;
-    font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
-    font-size: 0.8rem;
-    line-height: 1.4;
+    font-size: 0.625rem;
+    line-height: 1.6;
     color: #d0d0e0;
 }
 
@@ -497,19 +601,28 @@ h1 {
     white-space: pre-wrap;
 }
 
-.event-log-save {
-    appearance: none;
-    background: #1c2030;
-    color: #e8e8e8;
-    border: 1px solid #2a3050;
-    border-radius: 3px;
-    padding: 0.2rem 0.6rem;
-    font-family: inherit;
-    font-size: 0.75rem;
-    cursor: pointer;
-}
+.event-log-save { padding: 0.4rem 0.6rem; font-size: 0.5rem; }
 
-.event-log-save:hover {
-    border-color: #fce18c;
-    color: #fce18c;
+/* Narrow screens --------------------------------------------------------- */
+
+@media (max-width: 700px) {
+    main { padding: 0.5rem; }
+
+    .game-header .status {
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+    }
+
+    /* The side panel goes below the board, which gets the full width. */
+    .board-and-panel {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hex-board { width: calc(min(var(--board-width), 100cqw - 4px) * var(--zoom, 1)); }
+
+    /* Leaves room to see the panel and to scroll the page beside the board. */
+    .board-view.zoomed { max-height: 60vh; }
+
+    .side-panel { flex: none; }
 }

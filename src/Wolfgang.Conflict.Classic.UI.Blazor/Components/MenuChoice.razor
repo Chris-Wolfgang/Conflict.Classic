@@ -1,0 +1,40 @@
+@typeparam TValue
+
+@*
+    One line of a console-style menu: every choice is on the screen and a
+    cursor points at the chosen one. Underneath they are radio buttons, so the
+    arrow keys and screen readers work as for any other choice.
+*@
+
+<div class="menu-choice @Class" role="radiogroup" aria-label="@Label">
+    <span class="menu-name" aria-hidden="true">@Label</span>
+    <div class="menu-options">
+        @foreach (var option in Options)
+        {
+            <label @key="option.Text">
+                <input type="radio"
+                       name="@Class"
+                       checked="@(EqualityComparer<TValue>.Default.Equals(option.Value, Value))"
+                       @onchange="() => ValueChanged.InvokeAsync(option.Value)" />
+                <span>@option.Text</span>
+            </label>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>What the choice is about.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+
+    /// <summary>The CSS classes of this choice, which also keep its radio buttons apart from those of other choices.</summary>
+    [Parameter, EditorRequired] public string Class { get; set; } = default!;
+
+    /// <summary>Everything there is to choose from, in order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(TValue Value, string Text)> Options { get; set; } = default!;
+
+    /// <summary>The chosen value.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Called with the new value when the player chooses another one.</summary>
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+}

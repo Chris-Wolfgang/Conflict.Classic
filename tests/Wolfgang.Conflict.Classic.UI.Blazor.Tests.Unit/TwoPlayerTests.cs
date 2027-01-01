@@ -105,9 +105,10 @@ public class TwoPlayerTests : BunitContext
         var service = Service();
         service.TwoPlayers = false;
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
 
-        page.Find(".players-picker select").Change("two");
+        page.Choose(".players-picker", "a second player");
         page.Find(".start-button").Click();
         page.WaitForElement("svg.hex-board");
         page.FindAll("button").Single(b => string.Equals(b.TextContent.Trim(), "End Turn", StringComparison.Ordinal)).Click();

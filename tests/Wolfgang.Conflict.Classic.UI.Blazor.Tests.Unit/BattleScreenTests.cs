@@ -18,7 +18,7 @@ namespace Wolfgang.Conflict.Classic.UI.Blazor.Tests;
 public class BattleScreenTests : BunitContext
 {
     private static ConflictService Service(GameState state, params StrategyAction[] aiActions)
-        => new(new FakeJsRuntime(), ScriptedStrategy.Playing([.. aiActions, StrategyAction.EndTurn]), new FakeClock()) { CurrentState = state };
+        => new(new FakeJsRuntime(), ScriptedStrategy.Playing([.. aiActions, StrategyAction.EndTurn]), new FakeClock()) { CommandsBattles = false, CurrentState = state };
 
 
 
@@ -76,6 +76,7 @@ public class BattleScreenTests : BunitContext
         var before = await TestGame.CreateAsync();
         var service = Service(before);
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
         await page.InvokeAsync(() =>
         {
@@ -120,16 +121,17 @@ public class BattleScreenTests : BunitContext
     {
         var service = Service(await TestGame.CreateAsync());
         Services.AddSingleton(service);
+        JSInterop.SetupVoid("conflictBoardZoom.attach", _ => true).SetVoidResult();
         var page = Render<Game>();
         var seen = new List<(string? Shown, bool Shows, bool Commands)>();
 
-        foreach (var mode in new[] { "result", "orders", "automatic" })
+        foreach (var mode in new[] { "result only", "I give the orders", "automatic" })
         {
-            page.Find(".battle-mode select").Change(mode);
-            seen.Add((page.Find(".battle-mode select").GetAttribute("value"), service.ShowsBattles, service.CommandsBattles));
+            page.Choose(".battle-mode", mode);
+            seen.Add((page.Find(".battle-mode label:has(input[checked])").TextContent.Trim(), service.ShowsBattles, service.CommandsBattles));
         }
 
-        Assert.Equal([("result", false, false), ("orders", true, true), ("automatic", true, false)], seen);
+        Assert.Equal([("result only", false, false), ("I give the orders", true, true), ("automatic", true, false)], seen);
     }
 
 
