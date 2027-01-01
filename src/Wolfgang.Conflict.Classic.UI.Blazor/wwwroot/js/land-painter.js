@@ -408,7 +408,9 @@ void main()
             const at = ((r + (q >> 1)) * width + q) * 4;
             // A bridge runs between the two opposite sides that have the most land.
             const ends = [[1, 0], [1, -1], [0, -1]].map(([dq, dr]) => isLand(q + dq, r + dr) + isLand(q - dq, r - dr));
-            pixels.set([kinds[ground] ?? kinds.Plains, hasBuilding ? 1 : 0, ends.indexOf(Math.max(...ends)), 255], at);
+            // A building in the mountains stands on flat ground: rocks would stick out around it.
+            const kind = hasBuilding && ground === "Mountain" ? kinds.Plains : kinds[ground] ?? kinds.Plains;
+            pixels.set([kind, hasBuilding ? 1 : 0, ends.indexOf(Math.max(...ends)), 255], at);
         }
         return pixels;
     };

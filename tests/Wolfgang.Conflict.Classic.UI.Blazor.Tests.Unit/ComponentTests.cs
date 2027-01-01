@@ -55,12 +55,12 @@ public class ComponentTests : BunitContext
         var board = RenderBoard(await TestGame.CreateAsync(), TestGame.BlueTank);
         var marks = board.FindAll("polygon[fill-opacity]").Count;
 
-        Assert.Empty(board.FindAll("image"));
+        Assert.Empty(board.FindAll(".land-picture"));
         Assert.Equal(24, board.FindComponents<HexTile>().Count);
 
         _landPainter.SetResult("blob:land");
 
-        board.WaitForAssertion(() => Assert.Equal("blob:land", board.Find("image.land-picture").GetAttribute("href")));
+        board.WaitForAssertion(() => Assert.Equal("blob:land", board.Find(".land-picture").GetAttribute("href")));
         Assert.Empty(board.FindComponents<HexTile>());
         Assert.Equal(24, board.FindAll(".hex-line").Count);
         Assert.Equal(marks, board.FindAll("polygon[fill-opacity]").Count);
@@ -96,7 +96,7 @@ public class ComponentTests : BunitContext
         _landPainter.SetResult(result: null);
         board.Render();
 
-        Assert.Empty(board.FindAll("image"));
+        Assert.Empty(board.FindAll(".land-picture"));
         Assert.Equal(24, board.FindComponents<HexTile>().Count);
     }
 
@@ -112,10 +112,10 @@ public class ComponentTests : BunitContext
 
         _landPainter.SetResult("blob:first");
         board.Render();
-        Assert.Empty(board.FindAll("image"));
+        Assert.Empty(board.FindAll(".land-picture"));
 
         next.SetResult("blob:second");
-        board.WaitForAssertion(() => Assert.Equal("blob:second", board.Find("image").GetAttribute("href")));
+        board.WaitForAssertion(() => Assert.Equal("blob:second", board.Find(".land-picture").GetAttribute("href")));
     }
 
 
@@ -202,13 +202,9 @@ public class ComponentTests : BunitContext
 
 
     [Theory]
-    [InlineData(BuildingKind.City)]
     [InlineData(BuildingKind.Hq)]
-    [InlineData(BuildingKind.AirFactory)]
-    [InlineData(BuildingKind.Airport)]
     [InlineData(BuildingKind.Port)]
-    [InlineData(BuildingKind.LandFactory)]
-    public void A_building_shows_its_owner_until_it_is_destroyed(BuildingKind kind)
+    public void A_drawn_building_shows_its_owner_until_it_is_destroyed(BuildingKind kind)
     {
         string Draw(Side? owner, bool destroyed = false)
             => Render<BuildingGlyph>(p => p.Add(x => x.Kind, kind).Add(x => x.Owner, owner).Add(x => x.Destroyed, destroyed)).Markup;
@@ -221,6 +217,79 @@ public class ComponentTests : BunitContext
         Assert.Contains(NesPalette.DestroyedBuilding, ruin, StringComparison.Ordinal);
         Assert.Contains(NesPalette.Damage, ruin, StringComparison.Ordinal);
         Assert.DoesNotContain($"\"{NesPalette.BlueSide}\"", ruin, StringComparison.Ordinal);
+    }
+
+
+
+    [Theory]
+    [InlineData(BuildingKind.LandFactory, Side.Blue, false, "land-factory-blue")]
+    [InlineData(BuildingKind.LandFactory, Side.Red, true, "destroyed-land-factory-red")]
+    [InlineData(BuildingKind.LandFactory, null, false, "land-factory-neutral")]
+    [InlineData(BuildingKind.AirFactory, Side.Red, false, "air-factory-red")]
+    [InlineData(BuildingKind.AirFactory, Side.Blue, true, "destroyed-air-factory-blue")]
+    [InlineData(BuildingKind.AirFactory, null, true, "destroyed-air-factory-neutral")]
+    [InlineData(BuildingKind.Airport, null, false, "airport")]
+    public void A_picture_shows_what_the_building_is_and_whose(BuildingKind kind, Side? owner, bool destroyed, string picture)
+    {
+        var building = RenderBuilding(kind, owner, destroyed);
+
+        Assert.Equal($"images/buildings/{picture}.webp", building.Find(".building-picture").GetAttribute("href"));
+        Assert.Empty(building.FindAll(".building-flag"));
+        Assert.Empty(building.FindAll($"[stroke='{NesPalette.Damage}']"));
+    }
+
+
+
+    [Theory]
+    [InlineData(BuildingKind.City)]
+    [InlineData(BuildingKind.Airport)]
+    public void A_captured_building_flies_the_flag_of_its_owner(BuildingKind kind)
+    {
+        Assert.Empty(RenderBuilding(kind, owner: null).FindAll(".building-flag"));
+        Assert.Single(RenderBuilding(kind, Side.Blue).FindAll($".building-flag [fill='{NesPalette.BlueSide}']"));
+        Assert.Single(RenderBuilding(kind, Side.Red).FindAll($".building-flag [fill='{NesPalette.RedSide}']"));
+    }
+
+
+
+    [Fact]
+    public void Every_picture_of_a_building_is_part_of_the_game()
+    {
+        var folder = Path.Combine(RepositoryRoot(), "src", "Wolfgang.Conflict.Classic.UI.Blazor", "wwwroot");
+        var shown = MapDefinition.EnumerateCoords(8, 6)
+            .Select(HexLayout.Centre)
+            .Select(c => Render<BuildingGlyph>(p => p.Add(x => x.Kind, BuildingKind.City).Add(x => x.Cx, c.X).Add(x => x.Cy, c.Y)))
+            .Append(RenderBuilding(BuildingKind.Airport, owner: null))
+            .Concat
+            (
+                from kind in new[] { BuildingKind.LandFactory, BuildingKind.AirFactory }
+                from owner in new Side?[] { Side.Blue, Side.Red, null }
+                from destroyed in new[] { false, true }
+                select RenderBuilding(kind, owner, destroyed)
+            )
+            .Select(b => b.Find(".building-picture").GetAttribute("href")!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(17, shown.Count);
+        Assert.All(shown, picture => Assert.True(File.Exists(Path.Combine(folder, picture)), picture));
+    }
+
+
+
+    private IRenderedComponent<BuildingGlyph> RenderBuilding(BuildingKind kind, Side? owner, bool destroyed = false)
+        => Render<BuildingGlyph>(p => p.Add(x => x.Kind, kind).Add(x => x.Owner, owner).Add(x => x.Destroyed, destroyed));
+
+
+
+    private static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(folder.FullName, "src")))
+        {
+            folder = folder.Parent ?? throw new DirectoryNotFoundException("The repository was not found.");
+        }
+        return folder.FullName;
     }
 
 
