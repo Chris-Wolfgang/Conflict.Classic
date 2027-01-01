@@ -25,7 +25,7 @@ namespace Wolfgang.Conflict.Classic.Engine.Units;
 /// Manual "F.P." value. Building is free: this is the F.P. a side must hold to
 /// unlock the type. <see cref="LossPenalty"/> is what losing the unit costs.
 /// </param>
-/// <param name="HasManeuver5">Whether the unit can use Defense Maneuver 5.</param>
+/// <param name="SpecialDefense">The extra way the unit has to avoid a special weapon, if any.</param>
 /// <param name="StandardWeapon">Name of the unlimited-ammo standard weapon, <see cref="Weapon.Gun"/>.</param>
 /// <param name="SpecialWeapon">Name of the SHELL-limited special weapon, <see cref="Weapon.Special"/>, or null if the unit only has its gun.</param>
 public sealed record UnitTypeDefinition(
@@ -39,7 +39,7 @@ public sealed record UnitTypeDefinition(
     int MaxFuel,
     int MaxAmmo,
     int ProductionCost,
-    bool HasManeuver5,
+    SpecialDefense SpecialDefense,
     string StandardWeapon,
     string? SpecialWeapon)
 {
