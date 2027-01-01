@@ -33,9 +33,11 @@
             {
                 <div class="game-over">
                     Game over &mdash; <strong class="@(s.Winner == Side.Blue ? "blue" : "red")">@s.Winner</strong> wins.
-                    @LevelPicker
-                    @PlayersPicker
-                    @UnitsPicker
+                    <div class="settings">
+                        @LevelPicker
+                        @PlayersPicker
+                        @UnitsPicker
+                    </div>
                     <button class="start-button" @onclick="StartAsync">@(Title == Service.MissionName ? "Play again" : $"Start {Service.MissionName}")</button>
                     @MissionFilePicker
                 </div>
@@ -46,22 +48,29 @@
     @if (Service.CurrentState is null)
     {
         <div class="start-screen">
-            @LevelPicker
-            @PlayersPicker
-            @UnitsPicker
+            <div class="settings">
+                @LevelPicker
+                <p class="setting-note">The level sets how many F.P. each side starts with.</p>
+                @PlayersPicker
+                @UnitsPicker
+                @BattleModePicker
+                @EnemyBuildsPicker
+            </div>
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
-            <p>The level sets how many F.P. each side starts with.</p>
-            @BattleModePicker
-            @EnemyBuildsPicker
             @MissionFilePicker
         </div>
     }
     else
     {
         <div class="board-and-panel">
-            <HexBoardSvg State="Service.CurrentState"
-                         SelectedUnitId="Service.SelectedUnitId"
-                         OnHexClick="HandleHexClick" />
+            <div class="board-area">
+                <BoardZoom />
+                <div class="board-view" tabindex="0" role="region" aria-label="Map">
+                    <HexBoardSvg State="Service.CurrentState"
+                                 SelectedUnitId="Service.SelectedUnitId"
+                                 OnHexClick="HandleHexClick" />
+                </div>
+            </div>
 
             @if (Service.OpenedFactory is { } fac)
             {
@@ -235,66 +244,46 @@
 
     private MissionLevel _level = MissionLevel.One;
 
-    private RenderFragment LevelPicker => @<label class="level-picker">
-        Level
-        <select @bind="_level">
-            <option value="@MissionLevel.One">1</option>
-            <option value="@MissionLevel.Two">2</option>
-            <option value="@MissionLevel.Three">3</option>
-        </select>
-    </label>;
+    private static readonly (MissionLevel Value, string Text)[] Levels =
+        [(MissionLevel.One, "1"), (MissionLevel.Two, "2"), (MissionLevel.Three, "3")];
 
-    private const string Automatic = "automatic";
-    private const string OwnOrders = "orders";
+    private RenderFragment LevelPicker => @<MenuChoice Class="level-picker"
+                                                       Label="Level"
+                                                       Options="Levels"
+                                                       @bind-Value="_level" />;
 
-    private RenderFragment BattleModePicker => @<label class="battle-mode">
-        Battles
-        <select value="@(Service.CommandsBattles ? OwnOrders : Automatic)"
-                @onchange="e => Service.CommandsBattles = OwnOrders.Equals(e.Value)">
-            <option value="@Automatic">automatic</option>
-            <option value="@OwnOrders">I give the orders</option>
-        </select>
-    </label>;
+    private static readonly (bool Value, string Text)[] BattleModes = [(true, "I give the orders"), (false, "automatic")];
 
-    private const string Shown = "shown";
-    private const string Hidden = "hidden";
+    private RenderFragment BattleModePicker => @<MenuChoice Class="battle-mode"
+                                                            Label="Battles"
+                                                            Options="BattleModes"
+                                                            @bind-Value="Service.CommandsBattles" />;
 
-    private RenderFragment EnemyBuildsPicker => @<label class="battle-mode enemy-builds">
-        Enemy builds
-        <select value="@(Service.ShowsEnemyBuilds ? Shown : Hidden)"
-                @onchange="e => Service.ShowsEnemyBuilds = Shown.Equals(e.Value)">
-            <option value="@Shown">shown</option>
-            <option value="@Hidden">hidden</option>
-        </select>
-    </label>;
+    private static readonly (bool Value, string Text)[] EnemyBuilds = [(true, "shown"), (false, "hidden")];
 
-    private const string OnePlayer = "one";
-    private const string TwoPlayers = "two";
+    private RenderFragment EnemyBuildsPicker => @<MenuChoice Class="enemy-builds"
+                                                             Label="Enemy builds"
+                                                             Options="EnemyBuilds"
+                                                             @bind-Value="Service.ShowsEnemyBuilds" />;
 
-    private RenderFragment PlayersPicker => @<label class="level-picker players-picker">
-        Red is played by
-        <select value="@(Service.TwoPlayers ? TwoPlayers : OnePlayer)"
-                @onchange="e => Service.TwoPlayers = TwoPlayers.Equals(e.Value)">
-            <option value="@OnePlayer">the computer</option>
-            <option value="@TwoPlayers">a second player</option>
-        </select>
-    </label>;
+    private static readonly (bool Value, string Text)[] RedPlayers = [(false, "the computer"), (true, "a second player")];
 
-    /// <summary>The limit in the original's "3 units" mode.</summary>
-    private const int FewUnits = 3;
+    private RenderFragment PlayersPicker => @<MenuChoice Class="players-picker"
+                                                         Label="Red is played by"
+                                                         Options="RedPlayers"
+                                                         @bind-Value="Service.TwoPlayers" />;
 
-    private RenderFragment UnitsPicker => @<label class="level-picker units-picker">
-        Units per turn
-        <select value="@(Service.UnitsPerTurn is null ? "all" : "few")"
-                @onchange="@(e => Service.UnitsPerTurn = "few".Equals(e.Value) ? FewUnits : null)">
-            <option value="all">all</option>
-            <option value="few">@FewUnits</option>
-        </select>
-    </label>;
+    /// <summary>All units, or the limit in the original's "3 units" mode.</summary>
+    private static readonly (int? Value, string Text)[] UnitLimits = [(null, "all"), (3, "3")];
+
+    private RenderFragment UnitsPicker => @<MenuChoice Class="units-picker"
+                                                       Label="Units per turn"
+                                                       Options="UnitLimits"
+                                                       @bind-Value="Service.UnitsPerTurn" />;
 
     private RenderFragment MissionFilePicker => @<div class="mission-file">
-        <label>
-            Play a mission file of your own
+        <label class="file-button">
+            <span>Play a mission file of your own</span>
             <InputFile accept=".json" OnChange="ChooseFileAsync" />
         </label>
         @if (Service.HasMissionFile)

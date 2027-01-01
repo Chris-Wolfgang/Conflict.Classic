@@ -28,9 +28,9 @@
           stroke-width="1" />
 
     @* Dark contrast plate behind the label. *@
-    <rect x="@((-Half.W - 3).ToString("F2", Inv))"
+    <rect x="@((-Half.W - 6).ToString("F2", Inv))"
           y="-7"
-          width="@((Width + 6).ToString("F2", Inv))"
+          width="@((Width + 12).ToString("F2", Inv))"
           height="14"
           rx="2"
           fill="#101018"
@@ -72,6 +72,9 @@
     [Parameter] public double Cy { get; set; }
 
     private static double Width => HexLayout.HexSize * HexLayout.UnitTileScale;
+
+    /// <summary>The room for the name on its plate, which is 6 wider than the tile on each side.</summary>
+    private static double NameWidth => Width + 10;
     private static double Height => HexLayout.HexHeight * HexLayout.UnitTileScale;
     private static (double W, double H) Half => (Width / 2.0, Height / 2.0);
 
@@ -84,12 +87,12 @@
     {
         get
         {
-            // Horizontal, bold, white on the dark plate. Font shrinks a step
-            // for longer designations so they stay inside the plate.
-            var fontSize = UnitName.Length >= 6 ? 6.5 : 8.0;
+            // Horizontal, white on the dark plate. A letter of the pixel font is
+            // as wide as the font size, so longer designations get smaller type.
+            var fontSize = Math.Min(7.0, NameWidth / UnitName.Length);
             var svg = $"<text x=\"0\" y=\"3\" fill=\"#ffffff\" " +
-                      $"font-family=\"Consolas,monospace\" font-weight=\"700\" " +
-                      $"font-size=\"{fontSize.ToString("0.0", Inv)}\" letter-spacing=\"-0.3\" " +
+                      $"" +
+                      $"font-size=\"{fontSize.ToString("0.0", Inv)}\" " +
                       $"text-anchor=\"middle\">{UnitName}</text>";
             return new MarkupString(svg);
         }
@@ -102,7 +105,7 @@
             var x = (-Half.W + 6).ToString("F2", Inv);
             var y = (-Half.H + 8).ToString("F2", Inv);
             var svg = $"<text x=\"{x}\" y=\"{y}\" " +
-                      $"fill=\"#000\" font-family=\"Consolas,monospace\" font-weight=\"700\" " +
+                      $"fill=\"#000\" " +
                       $"font-size=\"8\" text-anchor=\"middle\">H</text>";
             return new MarkupString(svg);
         }
