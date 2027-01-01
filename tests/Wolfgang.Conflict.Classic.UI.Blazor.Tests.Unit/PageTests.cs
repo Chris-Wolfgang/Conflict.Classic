@@ -190,6 +190,28 @@ public class PageTests : BunitContext
 
 
     [Fact]
+    public async Task The_lines_between_the_hexes_can_be_hidden_without_the_marks_for_moves()
+    {
+        var service = AddService(await TestGame.CreateAsync());
+        var page = Render<Game>();
+        service.OnHexClicked(new HexCoord(3, 0));
+        int Lines() => page.FindAll(".hex-board polygon[stroke-width='1']").Count(p => !string.Equals(p.GetAttribute("stroke"), p.GetAttribute("fill"), StringComparison.Ordinal));
+        int Marks() => page.FindAll(".hex-board polygon[fill-opacity]").Count;
+        var hexes = service.CurrentState!.Map.Tiles.Count;
+        var marks = Marks();
+
+        Assert.Equal(hexes, Lines());
+        page.Choose(".hexes", "hidden");
+        Assert.Equal(0, Lines());
+        Assert.NotEqual(0, marks);
+        Assert.Equal(marks, Marks());
+        page.Choose(".hexes", "shown");
+        Assert.Equal(hexes, Lines());
+    }
+
+
+
+    [Fact]
     public async Task A_mission_file_can_be_played_instead_of_Mission_01()
     {
         AddService();

@@ -11,7 +11,7 @@
 <g>
     <polygon points="@Points"
              fill="@TerrainColors.FillFor(Tile.Terrain)"
-             stroke="@TerrainColors.StrokeFor(Tile.Terrain)"
+             stroke="@(IsOutlined ? TerrainColors.StrokeFor(Tile.Terrain) : TerrainColors.FillFor(Tile.Terrain))"
              stroke-width="1" />
 
     @switch (Tile.Terrain)
@@ -111,6 +111,12 @@
     [Parameter] public string Points { get; set; } = string.Empty;
     [Parameter] public double Cx { get; set; }
     [Parameter] public double Cy { get; set; }
+
+    /// <summary>
+    /// True to draw a line around the hex. Without it the line gets the color
+    /// of the terrain, so that no gaps show between the hexes.
+    /// </summary>
+    [Parameter] public bool IsOutlined { get; set; } = true;
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 

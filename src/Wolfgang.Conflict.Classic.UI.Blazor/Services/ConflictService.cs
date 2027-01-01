@@ -107,6 +107,9 @@ public sealed class ConflictService
     /// </summary>
     public bool ShowsEnemyBuilds { get; set; } = true;
 
+    /// <summary>True to draw the lines between the hexes of the map.</summary>
+    public bool ShowsHexes { get; set; } = true;
+
     /// <summary>
     /// What the other side has on order during the player's turn, or
     /// <see langword="null"/> if nothing is or it is kept hidden.

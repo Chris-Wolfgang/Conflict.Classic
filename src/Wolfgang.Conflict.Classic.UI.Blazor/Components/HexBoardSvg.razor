@@ -32,7 +32,7 @@
     @foreach (var (coord, tile) in OrderedTiles())
     {
         var centre = HexLayout.Centre(coord);
-        <HexTile Tile="tile" Points="@HexLayout.PolygonPoints(centre)" Cx="centre.X" Cy="centre.Y" />
+        <HexTile Tile="tile" Points="@HexLayout.PolygonPoints(centre)" Cx="centre.X" Cy="centre.Y" IsOutlined="ShowsHexes" />
     }
 
     @* Layer 2: movement and attack overlays *@
@@ -104,6 +104,9 @@
 
     [Parameter] public GameState State { get; set; } = default!;
     [Parameter] public UnitId? SelectedUnitId { get; set; }
+
+    /// <summary>True to draw the lines between the hexes. The marks for moves, attacks and the selection are always drawn.</summary>
+    [Parameter] public bool ShowsHexes { get; set; } = true;
     [Parameter] public EventCallback<HexCoord> OnHexClick { get; set; }
 
     private UnitHoverCard? _hoverCard;
