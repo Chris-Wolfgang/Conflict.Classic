@@ -130,7 +130,7 @@ public sealed class UnitCatalog
             MaxFuel: AtLeast(1, document.MaxFuel, "maxFuel"),
             MaxAmmo: AtLeast(0, document.MaxAmmo, "maxAmmo"),
             ProductionCost: AtLeast(0, document.ProductionCost, "productionCost"),
-            HasManeuver5: document.HasManeuver5 ?? throw Invalid("hasManeuver5"),
+            SpecialDefense: Defined(document.SpecialDefense, "specialDefense"),
             StandardWeapon: Text(document.StandardWeapon, "standardWeapon"),
             SpecialWeapon: document.SpecialWeapon
         );
@@ -241,8 +241,8 @@ public sealed class UnitCatalog
         [JsonPropertyName("lossPenalty")]
         public int? LossPenalty { get; set; }
 
-        [JsonPropertyName("hasManeuver5")]
-        public bool? HasManeuver5 { get; set; }
+        [JsonPropertyName("specialDefense")]
+        public SpecialDefense? SpecialDefense { get; set; }
 
         [JsonPropertyName("standardWeapon")]
         public string? StandardWeapon { get; set; }
