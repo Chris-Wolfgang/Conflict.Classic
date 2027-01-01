@@ -15,10 +15,6 @@ h1 {
     letter-spacing: 0.1em;
 }
 
-.game-page {
-    max-width: 1200px;
-}
-
 .game-header {
     display: flex;
     flex-direction: column;
@@ -46,9 +42,48 @@ h1 {
     image-rendering: pixelated;
     background: #0a0a18;
     border: 2px solid #1c2030;
-    max-width: 100%;
+    /* At zoom 1 the board fills the place left beside the side panel (its 276px
+       and the 1rem gap) and its own border, on a page of at most 1200px. */
+    width: calc(min(var(--board-width), min(100cqw, 1200px) - 276px - 1rem - 4px) * var(--zoom, 1));
     height: auto;
 }
+
+.board-area {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.board-view {
+    overflow: auto;
+    /* One finger scrolls; board-zoom.js handles two. */
+    touch-action: pan-x pan-y;
+}
+
+.board-view.zoomed { max-height: 85vh; }
+
+.board-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.board-zoom button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    background: #1c2030;
+    color: #e8e8e8;
+    border: 2px solid #5c6478;
+    font-family: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.board-zoom button:hover:not(:disabled) { border-color: #fce19c; }
+
+.board-zoom button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.board-zoom .zoom-level { min-width: 3.5rem; text-align: center; }
 
 .start-button, .action-button {
     background: #3868c0;
@@ -132,6 +167,7 @@ h1 {
     display: flex;
     gap: 1rem;
     align-items: flex-start;
+    container-type: inline-size;
 }
 
 .side-panel {
@@ -512,4 +548,28 @@ h1 {
 .event-log-save:hover {
     border-color: #fce18c;
     color: #fce18c;
+}
+
+/* Narrow screens --------------------------------------------------------- */
+
+@media (max-width: 700px) {
+    main { padding: 0.5rem; }
+
+    .game-header .status {
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+    }
+
+    /* The side panel goes below the board, which gets the full width. */
+    .board-and-panel {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hex-board { width: calc(min(var(--board-width), 100cqw - 4px) * var(--zoom, 1)); }
+
+    /* Leaves room to see the panel and to scroll the page beside the board. */
+    .board-view.zoomed { max-height: 60vh; }
+
+    .side-panel { flex: none; }
 }
