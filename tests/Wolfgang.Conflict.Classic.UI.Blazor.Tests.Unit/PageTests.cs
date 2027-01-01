@@ -102,6 +102,7 @@ public class PageTests : BunitContext
 
         var window = page.Find(".board-zoom").NextElementSibling!;
         Assert.Equal("board-view", window.ClassName);
+        Assert.Equal("0", window.GetAttribute("tabindex"));
         Assert.NotNull(window.QuerySelector("svg.hex-board"));
     }
 

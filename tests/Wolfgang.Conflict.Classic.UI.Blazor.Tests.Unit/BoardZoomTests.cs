@@ -123,4 +123,20 @@ public class BoardZoomTests : BunitContext
 
         Assert.Equal([2.0], ZoomsSent());
     }
+
+
+
+    /// <summary>The board still has its zoomed-in window then, which only Fit takes away.</summary>
+    [Fact]
+    public async Task Fit_still_works_when_a_pinch_stops_just_above_the_whole_map()
+    {
+        var zoom = RenderZoom();
+
+        await zoom.InvokeAsync(() => zoom.Instance.ShowZoom(1.0025));
+        Assert.Equal("100%", Level(zoom));
+        Press(zoom, "zoom-fit");
+
+        Assert.Equal([1.0], ZoomsSent());
+        Assert.True(IsDisabled(zoom, "zoom-fit"));
+    }
 }

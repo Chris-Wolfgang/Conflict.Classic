@@ -13,7 +13,7 @@
     <button type="button" class="zoom-out" aria-label="Zoom out" disabled="@(_zoom <= Smallest)" @onclick="ZoomOutAsync">&minus;</button>
     <span class="zoom-level" aria-live="polite">@_zoom.ToString("0%", CultureInfo.InvariantCulture)</span>
     <button type="button" class="zoom-in" aria-label="Zoom in" disabled="@(_zoom >= Largest)" @onclick="ZoomInAsync">+</button>
-    <button type="button" class="zoom-fit" disabled="@IsAt(WholeMap)" @onclick="() => SetAsync(WholeMap)">Fit</button>
+    <button type="button" class="zoom-fit" disabled="@(_zoom is WholeMap)" @onclick="() => SetAsync(WholeMap)">Fit</button>
 </div>
 
 @code {
@@ -69,10 +69,6 @@
         _zoom = zoom;
         await Js.InvokeVoidAsync("conflictBoardZoom.set", _bar, zoom);
     }
-
-
-
-    private bool IsAt(double zoom) => Math.Abs(_zoom - zoom) < Tolerance;
 
 
 
