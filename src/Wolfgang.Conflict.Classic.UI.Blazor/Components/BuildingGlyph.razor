@@ -82,16 +82,9 @@
         _ => null,
     };
 
+    /// <summary>A factory always has an owner: MapLoader refuses a map in which one has none.</summary>
     private string FactoryPicture(string name)
-    {
-        var owner = Owner switch
-        {
-            Side.Blue => "blue",
-            Side.Red => "red",
-            _ => "neutral",
-        };
-        return $"{(Destroyed ? "destroyed-" : "")}{name}-{owner}";
-    }
+        => $"{(Destroyed ? "destroyed-" : "")}{name}-{(Owner == Side.Red ? "red" : "blue")}";
 
     private string OwnerColor => Owner switch
     {

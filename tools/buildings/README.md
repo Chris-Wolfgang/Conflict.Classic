@@ -7,4 +7,4 @@ pip install -r tools/buildings/requirements.txt
 python tools/buildings/paint.py
 ```
 
-Without arguments it writes all 17 pictures to `src/Wolfgang.Conflict.Classic.UI.Blazor/wwwroot/images/buildings`. To try something, give another folder and the names of some pictures: `paint.py out city-1 airport`.
+Without arguments it writes all 13 pictures to `src/Wolfgang.Conflict.Classic.UI.Blazor/wwwroot/images/buildings`. To try something, give another folder and the names of some pictures: `paint.py out city-1 airport`.

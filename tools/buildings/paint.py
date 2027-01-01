@@ -20,7 +20,7 @@ P = 8               # the same while painting; the picture is made smaller at th
 SLANT = .45         # how far a spot moves up the picture for each unit of height
 GROUND = .5         # height of the land around a building
 N = SIZE * P
-COLORS = {'blue': (.10, .24, .58), 'red': (.60, .10, .08), 'neutral': (.45, .43, .40)}
+COLORS = {'blue': (.10, .24, .58), 'red': (.60, .10, .08)}
 PLAIN, WINDOWS, CHIMNEY, RUBBLE = 2, 1, 3, 6     # what the side of a wall looks like
 
 Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / P

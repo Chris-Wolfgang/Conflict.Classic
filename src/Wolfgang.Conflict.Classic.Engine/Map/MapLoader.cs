@@ -226,6 +226,11 @@ public static class MapLoader
         {
             throw new ArgumentException($"The map tile at ({q},{r}) has an unknown 'owner'.", paramName);
         }
+        // No unit can move onto a factory, so nobody could ever capture one that starts without an owner.
+        if (tile is { Building: BuildingKind.LandFactory or BuildingKind.AirFactory, Owner: null })
+        {
+            throw new ArgumentException($"The factory at ({q},{r}) has no 'owner'. A factory must belong to Blue or Red, because it cannot be captured.", paramName);
+        }
 
         return new Tile(new HexCoord(q, r), terrain, tile.Building, tile.Owner);
     }
