@@ -55,6 +55,7 @@
                 @UnitsPicker
                 @BattleModePicker
                 @EnemyBuildsPicker
+                @HexesPicker
             </div>
             <button class="start-button" @onclick="StartAsync">Start @Service.MissionName</button>
             @MissionFilePicker
@@ -68,6 +69,7 @@
                 <div class="board-view" tabindex="0" role="region" aria-label="Map">
                     <HexBoardSvg State="Service.CurrentState"
                                  SelectedUnitId="Service.SelectedUnitId"
+                                 ShowsHexes="Service.ShowsHexes"
                                  OnHexClick="HandleHexClick" />
                 </div>
             </div>
@@ -202,6 +204,7 @@
                     </div>
                     @BattleModePicker
                     @EnemyBuildsPicker
+                    @HexesPicker
                 }
             </aside>
         </div>
@@ -265,6 +268,13 @@
                                                              Label="Enemy builds"
                                                              Options="EnemyBuilds"
                                                              @bind-Value="Service.ShowsEnemyBuilds" />;
+
+    private static readonly (bool Value, string Text)[] Hexes = [(true, "shown"), (false, "hidden")];
+
+    private RenderFragment HexesPicker => @<MenuChoice Class="hexes"
+                                                       Label="Hexes"
+                                                       Options="Hexes"
+                                                       @bind-Value="Service.ShowsHexes" />;
 
     private static readonly (bool Value, string Text)[] RedPlayers = [(false, "the computer"), (true, "a second player")];
 
